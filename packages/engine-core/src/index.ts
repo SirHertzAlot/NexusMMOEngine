@@ -46,6 +46,19 @@ export {
   NO_JUMP,
   PART_STATES,
   Wound,
+  // A game reaches these the same way the engine does (ES6a): a kit outside
+  // the engine cannot ask for a component the engine keeps to itself.
+  Animation,
+  AudioEmitter,
+  Breakable,
+  CharacterRef,
+  FarVisible,
+  FlowRef,
+  God,
+  Needs,
+  Noclip,
+  Stamina,
+  VfxEmitter,
 } from "./components.js";
 export * from "./items/index.js";
 
@@ -91,6 +104,11 @@ export {
 } from "./systems.js";
 export type { SimSystem, PhysicsBackend, PhysicsAddBatch, WaterSurface } from "./systems.js";
 export type { AccessRef, SystemAccess } from "./system-access.js";
+// The host's own record of what a scene placed and what has happened to it
+// (`places.db`): an opened chest, a broken part, a resident who moved in. A
+// kit's systems take it as a type, so it is exported here rather than
+// reachable only through the `interact` barrel (`ES5n`).
+export type { PlaceKind, PlaceRecord, PlacesStore } from "./interact/places-store.js";
 export { waterSurfaceFromMaps } from "./terrain/water-surface.js";
 
 export {
@@ -134,6 +152,7 @@ export type { GatewayOptions } from "./net/gateway.js";
 export { makeDebugSource } from "./net/debug-source.js";
 export type { DebugSource, DebugSourceDeps } from "./net/debug-source.js";
 export { encodeIntentMessage, decodeIntentMessage, sanitizeIntent } from "./net/intent.js";
+export { InteractActionSchema, type InteractAction } from "./net/requests.js";
 export type { DecodedIntentMessage } from "./net/intent.js";
 
 export {
@@ -408,29 +427,113 @@ export { SqlitePartyStore } from "./party-store.js";
 export { memorySocialStore, SqliteSocialStore, type SocialStore } from "./social-store.js";
 export { SqliteFriendStore } from "./friend-store.js";
 
-export { DeathSystem, type DeathBody } from "./death.js";
+/**
+ * The fighting is not here. `CombatSystem`, `DeathSystem`, `BodySystem`,
+ * `MagicSystem`, `AbilitySystem`, `TelegraphSystem`, `StatusSystem`,
+ * `DuelSystem` and `StaminaSystem` are `@mmo-engine/kit-combat` now: a host
+ * asks for the `combat`, `life`, `abilities`, `telegraphs`, `statuses` and
+ * `duels` ports and takes whatever offers them, so the engine no longer names
+ * the systems that answer. What a game's fighting *says* — `HitEvent`,
+ * `LifeEvent`, `BlowResult` and the rest — is still here, in the vocabulary
+ * below, because the engine's own protocol and persistence speak it.
+ */
+
+/**
+ * The contract a kit is written against (ES6a).
+ *
+ * A game that supplies its own fighting — or its own economy, or one system
+ * of either — declares the port the host asks for, registers the services the
+ * rest of the engine reads, and loads the rules it tunes from. All three were
+ * reachable only from inside the engine while the systems lived here; they are
+ * public now because the systems do not.
+ */
+export { GATEWAY_PORTS } from "./net/ports.js";
+export type {
+  AbilityPort,
+  AuctionPort,
+  BodyPort,
+  BreakPort,
+  ChestPort,
+  CombatPort,
+  DuelPort,
+  GatewayPorts,
+  GatheringPort,
+  LifePort,
+  MagicPort,
+  ResidentPort,
+  StatusPort,
+  TelegraphPort,
+  TradePort,
+  VendorPort,
+  WalletPort,
+} from "./net/ports.js";
+/**
+ * What a gateway extension is, for a kit that writes one.
+ *
+ * A port is a system the gateway ticks and asks (`net/ports.ts`); an
+ * extension is a system that speaks to a player directly — it is handed the
+ * player on join and leave and its own messages while they are online. The
+ * quests kit's service is one, and `QuestExtension` is the three questions
+ * the gateway asks of whatever registers under `"quest"`, declared here so
+ * that a kit can satisfy it by name rather than by guessing (`ES5o`).
+ */
+export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/extension.js";
+/**
+ * The engine's deterministic integer mixer: the one every procgen layer
+ * derives its seed from. A kit that generates anything — a quest for a day,
+ * a creature for a region — takes this rather than its own, because two runs
+ * of the same world have to agree.
+ */
+export { hash } from "./procgen/ecology.js";
+export { openEngineServices, SERVICE_TABLE } from "./services.js";
+export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, QuestRecords, QuestService, TelegraphService } from "./services.js";
+export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";
+export type { GameRules, GameRulesSource } from "./rules/boot.js";
 export type {
   AbilityEvent,
   AbilityState,
+  AuctionEvent,
+  AuctionEventState,
+  BlowResult,
+  BodyView,
+  ChestCheck,
+  ChestResult,
+  ChestSpec,
+  CombatSkills,
   DuelEndReason,
   DuelEvent,
+  GatherResult,
   HitEvent,
   LifeEvent,
+  LessonOffer,
+  LessonTerms,
+  Listing,
+  ListingView,
+  MagicCreatureInfo,
+  MagicSystemHooks,
+  PartView,
+  RepairCheck,
+  RepairResult,
+  ResidentInfo,
+  ResidentTier,
+  ResourceNodeSpec,
+  SpellEvent,
   StatusChange,
   TelegraphEvent,
   TelegraphShape,
+  TelegraphSpec,
+  Trade,
+  TradeEvent,
+  TradeState,
+  TreatmentEvent,
   TriggerResult,
+  VendorDef,
+  VendorStock,
+  VendorView,
+  WalletChange,
   Weapon,
 } from "./vocabulary.js";
-export {
-  MagicSystem,
-  type SpellEvent,
-  type ActiveIceRing,
-  type MagicCreatureInfo,
-  type MagicSystemHooks,
-} from "./magic.js";
-export { blowRng, BodySystem, restoreBody, type BlowResult, type BodyView, type PartView } from "./body.js";
-export { aimFromLookPitch, PITCH_AIM_DEADZONE, PITCH_AIM_HIGH, PITCH_AIM_LOW, CombatSystem, GUARD_FACTOR, type CombatDamage, type CombatSkills, FIGHT_DIFFICULTY } from "./combat.js";
+export { restoreBody } from "./components.js";
 export { BotSystem } from "./bots.js";
 export { AnimationSystem, ensureAnimation } from "./animation.js";
 export { loadStrings, t, pseudoLocalize, type Strings } from "./strings.js";
@@ -574,3 +677,32 @@ export {
 
 export * from "./civic/index.js";
 export * from "./pools/index.js";
+
+// What a kit needs of the engine beyond the components and the world
+// (roadmap ES5g). The movement rules a combat system reads, the respawn
+// pool a death system binds to, and the dungeon slot a combat kit fills:
+// internal paths until now, because only engine-core's own files reached
+// them. A kit is a package, so it reaches them through the index like any
+// other consumer.
+export { DEFAULT_MOVEMENT, type MovementRules } from "./movement.js";
+export {
+  INVALID_POOL_HANDLE,
+  RespawnKind,
+  SlotState,
+  SpawnPoolSoA,
+  type SpawnPoolOptions,
+} from "./pools/spawn-pool-soa.js";
+export {
+  NO_DUNGEON_COMBAT,
+  type ArmourKind,
+  type DungeonCombat,
+  type DungeonCombatContext,
+  type DungeonCombatFactory,
+} from "./dungeons/combat-slot.js";
+export {
+  NO_DUNGEON_WORLD,
+  type DungeonVein,
+  type DungeonWorld,
+  type DungeonWorldContext,
+  type DungeonWorldFactory,
+} from "./dungeons/world-slot.js";

@@ -57,11 +57,25 @@ A system is declared `{ "name": "...", "after": [...], "before": [...], "optiona
 
 - `after` and `before` name other systems by id, and may be a string or a list.
 - `optional: true` lets the entry leave the system out (bots when there are none, the crowd when no navigation backend provides one). The tick order drops it like any unbuilt system. Without `optional`, a declared system the entry does not return stops the boot.
-- The real orders are in the manifests. `core` fixes its own (`reloader`, `streamer`, `gathering`, `chests`, `breaks`); `combat` runs `stamina`, `body`, `magic`, `abilities`, `status`, `telegraphs`, `duels`, `combat`, `death`; `physics` pins the character bridge between `integrate` and `prop-collision`:
+- The real orders are in the manifests. `core` holds what no module owns (`reloader`, `streamer`, `collapse`), and `gathering` and `props` tick back into the middle of the old list from their own modules — `{ "after": "streamer", "before": "collapse" }` and `{ "before": "collapse" }` — which is how a module slots a system into an order it does not own. Both anchor on `collapse` rather than on each other, because `core` is always enabled and an edge to another optional module's system would make a module refuse to boot without it; `combat` runs `stamina`, `body`, `magic`, `abilities`, `status`, `telegraphs`, `duels`, `combat`, `death`; `physics` pins the character bridge between `integrate` and `prop-collision`:
 
 ```json
 { "name": "character-bridge", "after": "integrate", "before": "prop-collision" }
 ```
+
+**Where a module sits in the set matters.** The resolver takes the lowest
+*declaration* index that is ready, and indices run `core` first and then the
+enabled set in order, so two systems that no edge separates run in set order.
+A system whose module is listed late therefore ticks late, however early its
+`after` anchor is — and a `before` edge can pull the system it points at
+*later*, because that one now has to wait. `gathering` is listed immediately
+after `core` for exactly this reason: moving it out of `core` without that
+dropped it, and `chests`, `breaks` and `collapse` with it, from third in the
+tick to the far end. If a module's systems have to run at a particular point,
+give them edges **and** put the module where those edges want it, then check
+the boot's `[modules] … | tick order: …` line. Point the edges at a `core`
+system where you can: an edge naming another optional module's system makes
+yours refuse to boot whenever that one is off.
 
 ## Writing a server module
 
@@ -106,7 +120,7 @@ A system is a `SimSystem`: a `name` and a `step(sim, dt)` that runs once per tic
 | `ctx.sim` | The `SimWorld`: the ECS and the tick number. |
 | `ctx.log(message)` | Log a line. |
 | `ctx.config` | Per-module bootstrap data: what the server wires (game rules, data dirs, callbacks) with the game's own settings under it (see below). Optional: tolerate its absence. |
-| `ctx.stores` | Shared domain stores. A module that owns a store (economy's wallet, the character store) publishes it here for the server to wire to the gateway. |
+| `ctx.stores` | What a module hands back. A module that owns a store (economy's wallet, the character store) publishes it here for the server to wire to the gateway, and so does a module that owns an *answer* the host needs rather than a system: `gatheringRecords` is what rides a character's world record, `lessonTerms` is what a lesson is worth. The host reads these through an accessor that returns `null` when no module published one, so an absent module is a feature the server does without rather than a boot failure. A module with an early return publishes an answer **before** it, when the answer does not depend on what the module spawned. |
 
 A module may also export `dispose(ctx)`; on shutdown the server runs every module's `dispose` in reverse dependency order.
 
@@ -171,6 +185,13 @@ export class MyCombatSystem implements SimSystem {
 }
 ```
 
+Nothing in `ports.ts` names a system. A port's signatures mention only the
+shared vocabulary (`packages/engine-core/src/vocabulary.ts` — the events and
+views the engine and your systems must agree on), the protocol's wire types,
+and `SimWorld` where what a port answers depends on where things stand. So
+you can write a system against a port without importing the engine's own, and
+the engine never imports yours.
+
 Replace the engine's combat system with your own and the gateway finds yours,
 because it never looked for a class in the first place. Offer a port without
 the methods it needs and the boot ends naming the system and the methods it
@@ -178,9 +199,82 @@ lacks; offer none of them and the gateway simply sends none of those messages,
 which is what a game with no duels wants. A game with its own gateway declares
 its own ports over `openPorts` from `@mmo-engine/sdk`.
 
+The engine's own fighting is a package like yours would be:
+`@mmo-engine/kit-combat` holds the nine systems — combat, abilities,
+telegraphs, status, duels, bodies, magic, stamina and death — and nothing in
+`engine-core` imports it. `modules/combat/server.js` builds them from that
+package, which is the same thing your module would do with your own. Take the
+kit as it is, fork it, or replace one system in it and keep the other eight:
+each of the nine builds without the rest, so dropping one costs you that
+feature and nothing else. Its `README` says what each system does and what the
+three ways to change it cost.
+
+The economy is the second such package. `@mmo-engine/kit-economy` holds eight
+systems — gathering, chests, breakables, wallets, trade, vendors, auctions and
+settlement residents — plus what a master teaches and what persists, and
+nothing in `engine-core` imports it either. Five modules build from it:
+`modules/gathering/`, `modules/props/`, `modules/economy/`,
+`modules/residents/` and `modules/dungeons/` for the run's world slot. What
+stayed on the engine's side is worth knowing before you fork it: `places.db`,
+because a break and an opened chest ride the range snapshot; the respawn pool
+everything respawning shares; the loot a table rolls; and `CollapseSystem`,
+because a broken part is what topples a building and toppling is the world's
+business. Each of those a system here takes as an argument rather than owning.
+
+The quests are the third. `@mmo-engine/kit-quests` holds one system and the
+pieces it is built from — the log's rules, the generator, the content schema
+and the store — and `modules/quests/server.js` builds it from the package.
+This one is not a port: a port is a system the gateway ticks and asks, and
+this one speaks to a player directly, so it registers as the `"quest"`
+extension and the host asks the registry for a `QuestService` of two calls,
+`place` and `onDeath`. What stayed on the engine's side is the journey rather
+than the rules: a character's log rides their world record between regions, so
+`QuestRecords` moves rows the host never reads inside, and the kit keeps the
+validator for them, because the only thing that can say which rows are valid
+is whatever wrote them.
+
+A dungeon run is its own host, so it cannot ask for a system by port: it was
+the one building them. It declares two slots instead, and a module fills
+them. `dungeons/combat-slot.ts` is its fighting and `dungeons/world-slot.ts`
+is its chests, breakables and veins; each takes everything the run can say
+about itself and gives back the systems to tick plus the few things the run
+has to ask afterwards. `modules/dungeons/server.js` passes the two the engine
+ships with in — `defaultDungeonCombat` from `kit-combat` and
+`defaultDungeonWorld` from `kit-economy` — and a game passes its own in their
+place. Pass neither and
+a run still boots and ticks: it just has no fighting and no props, which is
+the rule the ports follow.
+
 **3. Try it.** Add `"sample-heartbeat"` to `content/modules.json` (or tick it in the editor's Modules workspace and press **Apply modules**). The boot line lists the system between `crowd` and `intent`, and the log shows the heartbeat.
 
 Game rules belong in data, not in a module's code: put tunables in `content/rules/` and read them through the rules package ([ARCHITECTURE.md](ARCHITECTURE.md#game-rules-are-data)).
+
+### Where a store lives
+
+A module that persists anything opens its own SQLite file, and the host says
+where: `ctx.config.<module>.dataDir`. `server.ts` resolves that from
+`game.json`'s `paths.dataDir` — the SDK seam whose default is `./data` — and
+creates the directory before it assembles anything, so in a real run the
+directory is already there and every module's files sit together.
+
+Absent is the interesting case. A test, an editor harness or a partial boot
+may build a module with no `dataDir` at all, and a module that treated that as
+`.` wrote its database into whatever the process's working directory happened
+to be: a run started from the repo root left `economy.db` beside the lockfile,
+twice. So the fallback is `./data` — the same place the configured path
+resolves to, and a directory `.gitignore` already covers — and each module
+creates it before opening:
+
+```js
+const configured = ctx.config?.social?.dataDir;
+const dataDir = typeof configured === "string" ? configured : "./data";
+fs.mkdirSync(dataDir, { recursive: true });
+```
+
+Seven shipped modules open a store this way (character, civic, dungeons,
+economy, gathering, quests, social). `packages/engine-core/test/server-modules.test.ts`
+finds them by looking for `new Sqlite` rather than from a list, so a module
+added later is held to the same rule without anyone remembering to add it.
 
 ## Other kinds of module
 
@@ -301,12 +395,14 @@ Generated from `modules/*/module.json`; the 34 below are what `content/modules.j
 | `characters` | editor | `core` | Editor module: the Characters workspace's Records panel |
 | `chat` | — | none | Region chat (S1): shape validation, per-channel range and rate limits, text-filter hook |
 | `combat` | server: `stamina`, `body`, `magic`, `abilities`, `status`, `telegraphs`, `duels`, `combat`, `death` | none | Combat domain (M2/M5): stamina, body parts, magic, abilities, status effects, telegraphs, duels, combat resolution, an… |
-| `core` | server: `reloader`, `streamer`, `gathering`, `chests`, `breaks`; editor | none | The engine's own contribution: the server's systems in their fixed tick order |
+| `core` | server: `reloader`, `streamer`, `collapse`; editor | none | The engine's own contribution: what no module owns, in its fixed tick order |
 | `creatures` | server: `creatures`, `bots`, `crowd`, `needs` | `physics` | Creatures domain (AI1): creature AI, bots, crowd steering, and needs |
 | `database` | editor | `core` | Editor module: Database workspace: data grid, query console, audit log |
 | `debug` | editor | `core` | Editor module: Debug: play-mode viewport |
 | `dungeons` | editor; gateway extensions | `character` | Dungeon instances (D1): pool, content, InstanceManager as a gateway extension |
 | `economy` | server: `wallet`, `trade`, `vendor`, `auction` | none | Gold wallets, player trades, NPC vendors, and the auction house (EC1) |
+| `gathering` | server: `gathering` | none | Resource nodes and the materials pouch (EG1): tree stands, ore veins, fishing spots, and what a player carries from them |
+| `props` | server: `chests`, `breaks` | none | The world's chests and doors (IX1) and the props that break in it (IX4, IX5): barrels, crates, urns, and a building's parts |
 | `ecs` | editor | `core` | Editor module: ECS inspector viewport for the Scene workspace |
 | `flow` | editor | `core` | Editor module: the Flow workspace's flow graph editor |
 | `gameplay` | editor | `core` | Editor module: Gameplay data tooling: data grids, content browser, tables, rules |
@@ -318,7 +414,7 @@ Generated from `modules/*/module.json`; the 34 below are what `content/modules.j
 | `physics` | server: `physics`, `navigation`, `obstacles`, `integrate`, `character-bridge`, `prop-collision`, `collider` | none | Physics domain: Jolt physics, navigation mesh, obstacle cutting, collision, and integration |
 | `quests` | gateway extensions | none | Quests and dialogue (P1): the gateway's quest extension and a system checking places and bags |
 | `release` | editor | `core` | Editor module: Release: build pipeline and playtests |
-| `residents` | server: `residents` | none | Settlement residents (SG3b): the baked towns' people live a day in the world |
+| `residents` | server: `residents` | none | Settlement residents (SG3b): the baked towns' people live a day in the world. Also what this game's teaching is worth: it reads `lessons.json` and publishes a `LessonTerms` on `ctx.stores.lessonTerms`, above its own early returns, so a trainer can teach in a world with no baked towns in it |
 | `sample-heartbeat` | server: `sample-heartbeat` | `core` | Sample server module: one system that logs a heartbeat every 600 ticks |
 | `sample-sidecar` | sidecar | none | Sample sidecar module (EA11): a tiny HTTP health-check server demonstrating the sidecar lifecycle |
 | `scenes` | editor | `core` | Editor module: the Scenes workspace's Scene document panel |

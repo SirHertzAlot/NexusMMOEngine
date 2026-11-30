@@ -1,11 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { ENGINE_ROOT, openGameProject } from "@mmo-engine/sdk";
 import { assembleServerSystems, mergeModuleConfig } from "../src/modules.js";
+import { discoverModules, resolveModuleSet } from "@mmo-engine/modules";
 import type { SimSystem } from "../src/systems.js";
 
 const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -16,8 +17,17 @@ const MODULES = join(REPO, "modules");
  * tick order. The rest of the old server.ts list moved out into the modules
  * that own them (combat, creatures, physics, ...), each building its own
  * systems; core only holds what server.ts still builds for the whole host.
+ *
+ * `gathering` left for its own module at `ES5k` and `chests`/`breaks` for
+ * `props` at `ES5l`; all three tick back in their old places through the
+ * `after`/`before` edges those modules declare, which `TICK_ORDER` below
+ * pins. What is left here is what no module owns: the rules reloader, the
+ * chunk streamer, and the collapse system every `before` edge anchors on.
  */
-const CORE_ORDER = ["reloader", "streamer", "gathering", "chests", "breaks", "collapse"];
+const CORE_ORDER = ["reloader", "streamer", "collapse"];
+
+/** content/rules/gathering.json, enough of it for the module to open. */
+const GATHERING_RULES = { reachM: 2.5, cooldownSeconds: 1.2, castSeconds: 2, pouchMax: 999, trainDifficultyPerTier: 0.2 };
 
 const fake = (name: string): SimSystem => ({ name, step() {} });
 const coreProvided = (skip: string[] = []): Record<string, SimSystem | undefined> =>
@@ -37,8 +47,8 @@ describe("server modules: the core module", () => {
     assert.deepEqual(r.order.map((s) => s.name), CORE_ORDER);
   });
   it("skips core systems the host did not build, keeping the rest in order", async () => {
-    const r = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["core"]), provided: { core: coreProvided(["gathering", "auction"]) }, ctx });
-    assert.deepEqual(r.systems.map((s) => s.name), CORE_ORDER.filter((n) => n !== "gathering" && n !== "auction"));
+    const r = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["core"]), provided: { core: coreProvided(["collapse", "auction"]) }, ctx });
+    assert.deepEqual(r.systems.map((s) => s.name), CORE_ORDER.filter((n) => n !== "collapse" && n !== "auction"));
   });
   it("refuses an instance the manifest does not list", async () => {
     await assert.rejects(
@@ -52,6 +62,223 @@ describe("server modules: the core module", () => {
     // instances agree, which is what a drifting manifest breaks.
     const listed = JSON.parse(readFileSync(join(MODULES, "core", "module.json"), "utf8")).server.systems.map((s: { name: string }) => s.name);
     assert.deepEqual(listed, CORE_ORDER);
+  });
+});
+
+/**
+ * The whole tick, as the repo's own module set resolves it (`ES5k`).
+ *
+ * The order tests above each check one module's list. This one is the only
+ * thing that catches the order *between* modules, and it is here because
+ * `ES5k` broke it and nothing noticed: moving `gathering` out of `core`
+ * dropped it — and, through its `before: chests` edge, `chests`, `breaks`
+ * and `collapse` with it — from third in the tick to the far end, past
+ * physics, combat and intent. Kahn's algorithm takes the lowest ready
+ * declaration index, and a module declared late in `content/modules.json`
+ * has late indices, so where a module *sits in the set* decides where a
+ * freely-ordered system ticks. `gathering` and `props` are listed right
+ * after `core` for exactly that reason, and both anchor their `before` edges
+ * on `collapse`, a `core` system: an edge to another optional module's
+ * system would make either refuse to boot without the other.
+ *
+ * Update this list when a change is meant to move the tick, and read it
+ * carefully when a change is not.
+ */
+const TICK_ORDER = [
+  "reloader", "streamer", "gathering", "chests", "breaks", "collapse",
+  "wallet", "trade", "vendor", "auction", "items",
+  "character", "animation", "mastery", "stats",
+  "stamina", "body", "magic", "abilities", "status", "telegraphs", "duels", "combat", "death",
+  "physics", "navigation", "obstacles", "integrate", "character-bridge", "prop-collision", "collider",
+  "creatures", "bots", "crowd", "needs", "residents", "intent", "civic",
+];
+
+describe("server modules: the repo's own set", () => {
+  it("resolves the whole tick in the order the open world runs", () => {
+    const found = discoverModules(MODULES);
+    const enabled = (JSON.parse(readFileSync(join(REPO, "content", "modules.json"), "utf8")) as { modules: string[] }).modules;
+    const r = resolveModuleSet(found.valid, enabled);
+    assert.ok(r.ok, `the repo's own module set should resolve: ${JSON.stringify(r.ok ? [] : r.problems.slice(0, 3))}`);
+    if (!r.ok) return;
+    assert.deepEqual(r.systems.map((s) => s.name), TICK_ORDER);
+  });
+});
+
+describe("server modules: the gathering module (ES5k)", () => {
+  // `gathering` used to be one of core's six, built by server.ts. It is a
+  // module now, which moves where it is *declared* but must not move where
+  // it *ticks*: a node's regrow and a pouch write between the streamer and
+  // the chests is the order the open world has always run. The module says
+  // so with `after: streamer` / `before: chests`, and this is the pin.
+  it("ticks back in its old place, before the chests", async () => {
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "gathering"]),
+      provided: { core: coreProvided() },
+      ctx: { ...ctx, config: { gathering: { dataDir: mkdtempSync(join(tmpdir(), "mmo-gathering-")), rules: GATHERING_RULES } } },
+    });
+    // `chests` and `breaks` are the props module's (ES5l), not enabled here.
+    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "gathering", "collapse"]);
+  });
+  it("hands the host what the world record needs, and nothing else", async () => {
+    // The pouch and the node stocks ride a character's record and the range
+    // snapshot (PL3b, PL3a). The host carries them without reading inside,
+    // so the module publishes the three calls and validates on its own side.
+    const dataDir = mkdtempSync(join(tmpdir(), "mmo-gathering-"));
+    const stores: Record<string, unknown> = {};
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "gathering"]),
+      provided: { core: coreProvided() },
+      ctx: { ...ctx, stores, config: { gathering: { dataDir, rules: GATHERING_RULES, recalledNodes: () => [{ key: "vein-1", stock: 2, regrowAt: null }, { key: "bad" }] } } },
+    });
+    const records = stores["gatheringRecords"] as {
+      loadPouch(id: number): Record<string, number>;
+      replacePouch(id: number, pouch: unknown): void;
+      allNodes(): readonly unknown[];
+    };
+    assert.deepEqual(Object.keys(records).sort(), ["allNodes", "loadPouch", "replacePouch"]);
+    // The recalled rows were seeded as the store opened, and the row that is
+    // not a node stock was dropped rather than stored or thrown over.
+    assert.deepEqual(records.allNodes(), [{ key: "vein-1", stock: 2, regrowAt: null }]);
+    // A recalled pouch comes in as whatever the record held; the module keeps
+    // the whole counts and drops the rest.
+    records.replacePouch(7, { oak: 3, nonsense: -1, fractional: 0.5 });
+    assert.deepEqual(records.loadPouch(7), { oak: 3 });
+    await r.disposeModules();
+  });
+});
+
+describe("server modules: the residents module teaches (ES5m)", () => {
+  // The lessons file was the last thing `server.ts` loaded out of a kit
+  // module: it read `lessons.json`, ran it through `lessonTerms` and handed
+  // the gateway the result. The curve that prices a lesson is a game's own
+  // answer, so the module reads the file and publishes the terms.
+  const LESSONS = { version: 1, peak: 10, cost: 100, professions: { smith: "smithing" } };
+  const lessonsFile = (): string => {
+    const f = join(mkdtempSync(join(tmpdir(), "mmo-lessons-")), "lessons.json");
+    writeFileSync(f, JSON.stringify(LESSONS));
+    return f;
+  };
+
+  it("publishes the terms even when no town spawned", async () => {
+    // The point of publishing above the module's early returns: this set has
+    // no scene and no manifests, so `residents` itself does not tick. A town
+    // that did not spawn does not change what a lesson costs, and a trainer
+    // can still teach.
+    const stores: Record<string, unknown> = {};
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "residents"]),
+      provided: { core: coreProvided() },
+      ctx: { ...ctx, stores, config: { residents: { lessonsFile: lessonsFile() } } },
+    });
+    assert.deepEqual(r.systems.map((s) => s.name), CORE_ORDER);
+    const terms = stores["lessonTerms"] as { skillOf(m: string): string | undefined; offer(m: string, l: number, max: number, g: boolean): unknown };
+    assert.deepEqual(Object.keys(terms).sort(), ["offer", "skillOf"]);
+    assert.equal(terms.skillOf("smith"), "smithing");
+    assert.equal(terms.skillOf("cooper"), undefined, "a profession the file does not teach has no skill");
+    // A pupil at the top has nothing left to learn, which is a null offer
+    // rather than a zero-point one (the gateway answers unsupported).
+    assert.equal(terms.offer("smith", 100, 100, false), null);
+    assert.notEqual(terms.offer("smith", 30, 100, false), null);
+    await r.disposeModules();
+  });
+
+  it("leaves no terms when the module is absent, and none when the file is", async () => {
+    // Both absences are the same feature: there is nothing to teach. This is
+    // the answer the gateway has always given when `lessons.json` is missing.
+    const without = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["core"]), provided: { core: coreProvided() }, ctx: { ...ctx, stores: {} } });
+    await without.disposeModules();
+
+    const stores: Record<string, unknown> = {};
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "residents"]),
+      provided: { core: coreProvided() },
+      ctx: { ...ctx, stores, config: { residents: { lessonsFile: join(mkdtempSync(join(tmpdir(), "mmo-lessons-")), "absent.json") } } },
+    });
+    assert.equal(stores["lessonTerms"], undefined, "no file is no teaching, not an empty offer");
+    await r.disposeModules();
+  });
+
+  it("prices this game's own lessons.json the way it always did", async () => {
+    // The engine's own content, through the module rather than through
+    // `server.ts`: the same file, the same curve, the same gold.
+    const stores: Record<string, unknown> = {};
+    const own = resolve(MODULES, "..", "content", "lessons.json");
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "residents"]),
+      provided: { core: coreProvided() },
+      ctx: { ...ctx, stores, config: { residents: { lessonsFile: own } } },
+    });
+    const terms = stores["lessonTerms"] as { offer(m: string, l: number, max: number, g: boolean): { skill: string; points: number; cost: number } | null };
+    const file = JSON.parse(readFileSync(own, "utf8")) as { professions: Record<string, string> };
+    const mastery = Object.keys(file.professions)[0] as string;
+    const offer = terms.offer(mastery, 30, 100, false);
+    assert.ok(offer, `${mastery} should still have something to teach a pupil at 30`);
+    assert.equal(offer.skill, file.professions[mastery]);
+    // A grand master's lesson is worth more, and the top of the curve costs
+    // more gold than the bottom: the two properties the curve exists for.
+    assert.ok(terms.offer(mastery, 30, 100, true)!.points > offer.points);
+    assert.ok(terms.offer(mastery, 90, 100, false)!.cost > offer.cost);
+    await r.disposeModules();
+  });
+});
+
+describe("server modules: the props module (ES5l)", () => {
+  // `chests` and `breaks` were two of core's six, built by server.ts. The
+  // props module builds them now, and the three things that matter are that
+  // the old tick order survives, that the module says what it needs of the
+  // host rather than failing later, and that `core` keeps `collapse` —
+  // which is what both other modules' `before` edges anchor on, so neither
+  // has to require the other to be enabled.
+  const hostConfig = () => ({
+    placesStore: { apply: () => {}, record: () => {}, all: () => [] },
+    has: () => false,
+    take: () => false,
+    drop: () => 0,
+    materials: { count: () => 0, spend: () => false },
+    killerOf: () => undefined,
+    onBreak: () => {},
+  });
+
+  it("puts the chests and the breakables back where they ticked", async () => {
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "gathering", "props"]),
+      provided: { core: coreProvided() },
+      ctx: {
+        ...ctx,
+        config: {
+          gathering: { dataDir: mkdtempSync(join(tmpdir(), "mmo-gathering-")), rules: GATHERING_RULES },
+          props: hostConfig(),
+        },
+      },
+    });
+    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "gathering", "chests", "breaks", "collapse"]);
+    await r.disposeModules();
+  });
+
+  it("says what it needs of the host instead of failing a tick later", async () => {
+    // `places.db` stays the host's, because a break and an opened chest ride
+    // the range snapshot. Without it the module cannot keep either, and it
+    // should say so at boot by name.
+    await assert.rejects(
+      assembleServerSystems({
+        modulesDir: MODULES,
+        setFile: setFile(["core", "props"]),
+        provided: { core: coreProvided() },
+        ctx: { ...ctx, config: { props: {} } },
+      }),
+      /placesStore/,
+    );
+  });
+
+  it("leaves the open world without chests or breakables when it is off", async () => {
+    const r = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["core"]), provided: { core: coreProvided() }, ctx });
+    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "collapse"]);
   });
 });
 
@@ -192,7 +419,7 @@ describe("server modules: refusals", () => {
   const mod = (extra: object) => ({ name: "m", version: "0.1.0", server: { entry: "server/index.js", systems: [{ name: "x", ...extra }] } });
 
   it("a cycle stops the boot and names it", async () => {
-    const root = temp({ m: mod({ after: "gathering", before: "reloader" }) }, { m: sys });
+    const root = temp({ m: mod({ after: "collapse", before: "reloader" }) }, { m: sys });
     await assert.rejects(assembleServerSystems({ modulesDir: root, setFile: setFile(["m"]), provided: { core: coreProvided() }, ctx }), /cycle/);
   });
   it("an unknown id stops the boot and names it", async () => {
@@ -604,5 +831,117 @@ describe("server modules: edge routes (EA12)", () => {
       ctx,
     });
     assert.deepEqual(r.edgeRoutes, {});
+  });
+});
+
+describe("server modules: where a store lives", () => {
+  // `server.ts` resolves `GAME.paths.dataDir` and creates it before assembly,
+  // so a real run always says where a store belongs. A module built by a
+  // harness that configures nothing used to fall back to `.`, the process's
+  // working directory: a run started from the repo root left its database
+  // beside the lockfile, which is how a stray `economy.db` turned up twice.
+  // The fallback is `./data` now — the same directory the SDK's `dataDir`
+  // seam resolves to, and one `.gitignore` already covers.
+  it("falls back to ./data rather than the working directory", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "mmo-cwd-"));
+    const was = process.cwd();
+    process.chdir(cwd);
+    try {
+      // `social` is the cheapest of the seven to build: three stores and no
+      // other config at all, so an empty `config` is a fair test of absence.
+      const r = await assembleServerSystems({
+        modulesDir: MODULES,
+        setFile: setFile(["core", "social"]),
+        provided: { core: coreProvided() },
+        ctx: { ...ctx, stores: {}, config: {} },
+      });
+      assert.deepEqual(readdirSync(cwd), ["data"], "nothing should be written beside the working directory");
+      assert.deepEqual(
+        readdirSync(join(cwd, "data")).filter((f) => f.endsWith(".db")).sort(),
+        ["guilds.db", "parties.db", "social.db"],
+      );
+      await r.disposeModules();
+    } finally {
+      process.chdir(was);
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("every module that opens a store derives its directory the same way", () => {
+    // Derived, not listed: a module added later that opens a store is held to
+    // the same rule without anyone remembering to add it here. A module that
+    // only *reads* from `dataDir` (items loads its defs) opens nothing and is
+    // not in the set.
+    const openers = readdirSync(MODULES)
+      .map((name) => [name, join(MODULES, name, "server.js")] as const)
+      .filter(([, file]) => {
+        try {
+          return readFileSync(file, "utf8").includes("new Sqlite");
+        } catch {
+          return false;
+        }
+      });
+    assert.ok(openers.length >= 7, `expected the known store openers, found ${openers.length}`);
+    for (const [name, file] of openers) {
+      const src = readFileSync(file, "utf8");
+      assert.match(src, /: "\.\/data"/, `${name} should fall back to ./data`);
+      assert.match(src, /fs\.mkdirSync\(dataDir, \{ recursive: true \}\)/, `${name} should create its data directory`);
+      assert.doesNotMatch(src, /dataDir \?\? "\."/, `${name} should not fall back to the working directory`);
+    }
+  });
+});
+
+describe("server modules: the quests module keeps the log (ES5o)", () => {
+  // A character's quest log rides its world record between regions (PL3b).
+  // `server.ts` did that by holding the module's `SqliteQuestStore` off
+  // `ctx.stores` and calling `questRecordsOf` on the way back in, which is
+  // the host validating a game's rows with a game's validator — the same
+  // knot `ES5k` untied for the gathering pouch. The module publishes the two
+  // calls now and validates on its own side.
+  const questsCtx = (stores: Record<string, unknown>) => ({
+    ...ctx,
+    stores,
+    config: { quests: { dataDir: mkdtempSync(join(tmpdir(), "mmo-quests-")) } },
+  });
+  const record = (id: string) => ({ def: { id }, state: "active", step: 1, progress: 2, acceptedAt: 1000 });
+
+  it("publishes the two calls the world record needs, and nothing else", async () => {
+    const stores: Record<string, unknown> = {};
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core", "quests"]),
+      provided: { core: coreProvided() },
+      ctx: questsCtx(stores),
+    });
+    const records = stores["questRecords"] as {
+      loadQuests(id: number): readonly unknown[];
+      replaceQuests(id: number, rows: unknown): void;
+    };
+    assert.deepEqual(Object.keys(records).sort(), ["loadQuests", "replaceQuests"]);
+    // The host hands back whatever the record held; the module keeps the
+    // rows that are quests and drops the rest, rather than throwing over a
+    // recalled log it does not recognise.
+    records.replaceQuests(7, [record("wolves"), { nonsense: true }, null, record("rats")]);
+    assert.deepEqual(
+      records.loadQuests(7).map((q) => (q as { def: { id: string } }).def.id).sort(),
+      ["rats", "wolves"],
+    );
+    // Not an array at all is the same case: nothing recognised, nothing kept.
+    records.replaceQuests(7, "not a log");
+    assert.deepEqual(records.loadQuests(7), []);
+    await r.disposeModules();
+  });
+
+  it("absent module: no log rides a character's record", async () => {
+    const stores: Record<string, unknown> = {};
+    const r = await assembleServerSystems({
+      modulesDir: MODULES,
+      setFile: setFile(["core"]),
+      provided: { core: coreProvided() },
+      ctx: questsCtx(stores),
+    });
+    assert.equal(stores["questRecords"], undefined);
+    assert.deepEqual(r.systems.map((s) => s.name), CORE_ORDER);
+    await r.disposeModules();
   });
 });
