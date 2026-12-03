@@ -23,9 +23,10 @@ before(() => {
   mkdirSync(join(ROOT, "content", "rules"), { recursive: true });
   cpSync(join(REPO, "content", "quests"), join(ROOT, "content", "quests"), { recursive: true });
   for (const f of ["items", "creatures"]) cpSync(join(REPO, "content", "rules", `${f}.json`), join(ROOT, "content", "rules", `${f}.json`));
-  // The server's quest loader is read from <root>/packages/engine-core/dist: borrow the real build.
+  // The server's quest loader is read from <root>/packages/kit-quests/dist
+  // (the quests left the engine in ES5o): borrow the real build.
   mkdirSync(join(ROOT, "packages"), { recursive: true });
-  symlinkSync(join(REPO, "packages", "engine-core"), join(ROOT, "packages", "engine-core"), "junction");
+  for (const pkg of ["engine-core", "kit-quests"]) symlinkSync(join(REPO, "packages", pkg), join(ROOT, "packages", pkg), "junction");
 });
 after(() => rmSync(ROOT, { recursive: true, force: true }));
 
