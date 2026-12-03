@@ -86,7 +86,10 @@ describe("saveStoryFile", () => {
     const reread = readStoryFile(ROOT, "quests").content as Any;
     assert.equal(reread.quests["rat-problem"].name, "Rat problem");
 
-    const mod = (await import(pathToFileURL(join(ROOT, "packages", "engine-core", "dist", "src", "quests", "content.js")).href)) as {
+    // The quests live in @mmo-engine/kit-quests (ES5p), which is where the
+    // host's own loader reads them from: the same built file, so this
+    // assertion is about the content on disk and not about a path.
+    const mod = (await import(pathToFileURL(join(ROOT, "packages", "kit-quests", "dist", "src", "content.js")).href)) as {
       loadQuestContent(dir: string): { quests: Record<string, unknown>; dialogs: Record<string, { nodes: Record<string, unknown> }> };
     };
     const loaded = mod.loadQuestContent(join(ROOT, "content", "quests"));
