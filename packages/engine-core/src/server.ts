@@ -238,7 +238,7 @@ import { DEFAULT_WILDLIFE_TABLE, loadWildlifeTable, planWildlifeChunk } from "./
 import { loadNaturalWeapons, wildlifeCreatures, withWildlife } from "./procgen/wildlife-creatures.js";
 import { townSettlements } from "./procgen/wildlife-settlements.js";
 import type { RaidSettlement } from "./creatures.js";
-import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type QuestRecords, type QuestService } from "./services.js";
+import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type QuestRecords, type QuestService, type SocialBooks } from "./services.js";
 
 /**
  * A numeric `MMO_*` variable, or `undefined` when it is unset or empty — so
@@ -1582,6 +1582,8 @@ async function main(): Promise<void> {
   const guildStore = moduleCtx.stores!.guildStore as import("./guild-store.js").SqliteGuildStore | undefined;
   const socialStore = moduleCtx.stores!.socialStore as import("./index.js").SqliteSocialStore | undefined;
   const partyStore = moduleCtx.stores!.partyStore as import("./index.js").SqlitePartyStore | undefined;
+  /** How this game's guilds, parties and friend lists are built (`ES5u`). */
+  const books = moduleCtx.stores!.socialBooks as SocialBooks | undefined;
   const instanceResults = moduleCtx.stores!.instanceResults as import("./dungeons/results.js").SqliteInstanceResultStore | undefined;
   /**
    * What this game's quests have saved, as the world record needs it
@@ -1604,6 +1606,21 @@ async function main(): Promise<void> {
         })
       : null;
   await socialSync?.boot();
+  /**
+   * The guilds, parties and friend lists, opened over whichever stores this
+   * boot settled on (`ES5u`). No social module means no books: the gateway
+   * refuses each op with a reason rather than keeping a set in memory that
+   * looks like it works and persists nothing.
+   */
+  const socialBooks =
+    books && guildStore && partyStore && socialStore
+      ? books.open({
+          guilds: socialSync?.guildStore ?? guildStore,
+          parties: socialSync?.partyStore ?? partyStore,
+          social: socialSync?.socialStore ?? socialStore,
+          clock: () => Date.now(),
+        })
+      : {};
   spawnBootScene();
   if (respawnPool.activeCount > 0) {
     const poolCreatures = creaturesOf().instantiateFromPool(
@@ -1782,9 +1799,13 @@ async function main(): Promise<void> {
     worldInfo: worldInfoFor(store, tiles, CHUNK_SIZE) ?? undefined,
     credentialStore,
     characterStore: effectiveCharacterStore,
-    guildStore: socialSync?.guildStore ?? guildStore,
+    // `ES5u`: the gateway is handed the three books rather than three stores
+    // to build them from. Which store each is built over is the host's call
+    // and nobody else's — in fleet mode the world sync's tracked stores
+    // stand in front of the module's — so the module publishes the factory
+    // and this is where it is called.
+    ...socialBooks,
     socialStore: socialSync?.socialStore ?? socialStore,
-    partyStore: socialSync?.partyStore ?? partyStore,
     characterCatalog,
     playerAbilities,
     dayClock: dayClock ?? undefined,
