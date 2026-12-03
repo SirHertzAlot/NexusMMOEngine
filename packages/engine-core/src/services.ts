@@ -32,11 +32,13 @@
  */
 
 import { openServiceRegistry, type ServiceDecl, type ServiceRegistry } from "@mmo-engine/sdk";
+import type { BodyPort, MagicPort, ResidentPort, VendorPort, WalletPort } from "./net/ports.js";
+import type { Breakable } from "@mmo-engine/scatter";
+import type { GatheringRules } from "@mmo-engine/rules";
+import type { ChestSpec, ResourceNodeSpec } from "./vocabulary.js";
+import type { SimWorld } from "./world.js";
+import type { TelegraphSpec } from "./vocabulary.js";
 import type { PhysicsSystem } from "./systems.js";
-import type { TelegraphSystem } from "./telegraph.js";
-import type { CombatSystem } from "./combat.js";
-import type { BodySystem } from "./body.js";
-import type { MagicSystem } from "./magic.js";
 import type { CreatureSystem } from "./creatures.js";
 import type { BotSystem } from "./bots.js";
 import type { CrowdSystem } from "./navigation/crowd-system.js";
@@ -45,22 +47,165 @@ import type { CharacterSystem } from "./index.js";
 import type { MasterySystem } from "./stats/mastery-system.js";
 import type { ItemService } from "./items/index.js";
 import type { LootDropper } from "./items/loot-dropper.js";
-import type { WalletSystem } from "./economy/wallet.js";
-import type { VendorSystem } from "./economy/vendor.js";
 import type { InstanceManager } from "./dungeons/manager.js";
-import type { QuestService } from "./quests/quest-service.js";
 import type { CivicService } from "./civic/index.js";
-import type { ResidentSystem } from "./residents/index.js";
+import type { GatewayExtension } from "./net/extension.js";
+import type { LifeEvent } from "./vocabulary.js";
+
+/**
+ * What the host itself calls on a game's combat and telegraphs (`ES5f`).
+ *
+ * These are not the gateway's ports. The gateway drains hits and events;
+ * `server.ts` asks who struck last — for a fall's credit, for a broken
+ * prop's loot — and asks for a warning cone to be cast or cancelled. Two
+ * readers, two demands, both written out rather than naming the systems that
+ * answer them: the registry was the last place in the engine's own
+ * wiring that did. `body` is the gateway's `BodyPort`, because the host
+ * resolves it here and passes that same object down.
+ */
+export interface CombatService {
+  /** The last entity to damage `e`, if known. */
+  lastAttacker(e: number): number | undefined;
+}
+
+export interface TelegraphService {
+  /** Warn of an attack that lands later; returns its id. */
+  cast(sim: SimWorld, spec: TelegraphSpec, tick: number): number;
+  /** Drop every telegraph `source` raised; returns how many. */
+  cancelFrom(source: number, tick: number): number;
+}
+
+/**
+ * What the host asks of a game's gathering (`ES5k`).
+ *
+ * Not the gateway's `GatheringPort`, which is about a player reaching a node
+ * — views, a gather, a cast bar, a pouch message. These are the host's own
+ * nine: the pouch is where mending a building spends its materials, where a
+ * quest's reward lands, and what the world record carries, and the host
+ * registers a scene's nodes as it spawns them and re-reads the rules when
+ * they reload.
+ */
+export interface GatheringService {
+  /** How much of `material` `holder` is carrying. */
+  countOf(holder: number, material: string): number;
+  /** Take `qty` of `material` out of the pouch; false if it isn't there. */
+  take(holder: number, material: string, qty: number): boolean;
+  /** Put `qty` of `material` in; false if the pouch has no room. */
+  grant(holder: number, material: string, qty: number): boolean;
+  /** Whether `qty` more of `material` would fit. Changes nothing. */
+  hasRoom(holder: number, material: string, qty: number): boolean;
+  /** Spend `qty` of `material` on something; false if it isn't there. */
+  spend(holder: number, material: string, qty: number): boolean;
+  /** Make entity `eid` the node `key` (a scene's tree stand, ore vein, fishing spot). */
+  register(eid: number, key: string, spec: ResourceNodeSpec): void;
+  /** Re-read the gathering rules after a hot reload (EG11). */
+  setRules(rules: GatheringRules): void;
+  /** Drop a character's cached pouch, so the next read loads it again. */
+  forgetPouch(holder: number): void;
+}
+
+/**
+ * What the host asks of a game's chests and doors (`ES5l`).
+ *
+ * Not the gateway's `ChestPort`, which is a player opening one. This is the
+ * one call the host makes: a scene's nodes become chests as it spawns them.
+ */
+export interface ChestService {
+  /** Make entity `eid` the chest or door `key`. */
+  register(eid: number, key: string, spec: ChestSpec, sim?: SimWorld): void;
+}
+
+/**
+ * What the host asks of a game's breakable props (`ES5l`).
+ *
+ * Not the gateway's `BreakPort` either. The host registers a scene's
+ * breakables, and the combat path asks three questions of them: whether a
+ * blow may land on this target at all, how much a damage kind counts for
+ * against it, and what the client should be told about damage stages.
+ */
+export interface BreakService {
+  /** Make entity `eid` the breakable `key`, as its archetype describes it. */
+  register(sim: SimWorld, eid: number, key: string, def: Breakable): void;
+  /** Whether `attacker` may strike `target`; a building refuses the weak. */
+  canHit(sim: SimWorld, attacker: number, target: number): boolean;
+  /** How much a blow of `kind` counts for against `target`. */
+  kindScale(target: number, kind: string): number;
+  /** The damage stages the client draws, by archetype; undefined: none. */
+  damageStages(): Record<string, number[]> | undefined;
+}
+
+/**
+ * Where a game's gathering keeps what it has saved, as the world record
+ * needs it (`ES5k`).
+ *
+ * The host carries these rows between the region and the world server and
+ * never reads inside them, so they are `unknown` going each way: validating a
+ * recalled pouch or a node stock is the business of whatever wrote it, which
+ * is also the only thing that knows what a valid one looks like.
+ */
+export interface GatheringRecords {
+  /** A character's pouch, for the world record's `extras.pouch`. */
+  loadPouch(charId: number): Record<string, number>;
+  /** Put a recalled pouch back, dropping whatever it does not recognise. */
+  replacePouch(charId: number, pouch: unknown): void;
+  /** Every node's stock, for the range snapshot (PL3a: the stocks are the range's, held by the world). */
+  allNodes(): readonly unknown[];
+}
+
+/**
+ * What the host itself calls on a game's quests (`ES5o`).
+ *
+ * The quest service is a gateway extension first — the gateway hands it a
+ * player's messages by its `kind` — and what the *host* asks of it beyond
+ * that is two things, both of which it used to take by naming the class.
+ *
+ * `place` is the interesting one. A scene may say where a quest's giver
+ * stands, and `server.ts` carried that out by reaching through the service
+ * into its `content` with a cast, looking up the quest's giver and writing
+ * the NPC's coordinates. That is a game's content shape in the engine's
+ * entry point: a game whose quests are not keyed by giver, or whose NPCs are
+ * not a flat record, could not be placed at all. The service answers now,
+ * and the engine only passes on what it refused.
+ *
+ * Absent service: a scene's quest-giver nodes are refused with a reason, the
+ * same as any other node the run cannot place, and a death credits no quest.
+ */
+export interface QuestService extends GatewayExtension {
+  /**
+   * Stand the giver of `quest` at `x, z`. `null` means placed; a string is
+   * the reason it was not, which the scene loader reports as the node's
+   * skip reason.
+   */
+  place(quest: string, x: number, z: number): string | null;
+  /** A death, for the steps that count kills. `kindOf` names a creature. */
+  onDeath(sim: SimWorld, ev: LifeEvent, kindOf: (e: number) => string | undefined): void;
+}
+
+/**
+ * Where a game's quests keep what they have saved, as the world record
+ * needs it (`ES5o`) — the same shape `GatheringRecords` has, for the same
+ * reason.
+ *
+ * A character's quest log rides its world record between regions (PL3b), and
+ * the host carries the rows without reading inside them: validating a
+ * recalled log is the business of whatever wrote it. So `unknown` each way.
+ */
+export interface QuestRecords {
+  /** A character's log, for the world record's `extras.quests`. */
+  loadQuests(charId: number): readonly unknown[];
+  /** Put a recalled log back, dropping whatever it does not recognise. */
+  replaceQuests(charId: number, rows: unknown): void;
+}
 
 /** Every service the server reads, and what it is. */
 export interface EngineServices {
   items: ItemService;
-  wallet: WalletSystem;
-  vendor: VendorSystem;
-  body: BodySystem;
-  magic: MagicSystem;
-  telegraphs: TelegraphSystem;
-  combat: CombatSystem;
+  wallet: WalletPort;
+  vendor: VendorPort;
+  body: BodyPort;
+  magic: MagicPort;
+  telegraphs: TelegraphService;
+  combat: CombatService;
   creatures: CreatureSystem;
   bots: BotSystem;
   crowd: CrowdSystem;
@@ -68,7 +213,10 @@ export interface EngineServices {
   navigation: NavigationSystem;
   character: CharacterSystem;
   mastery: MasterySystem;
-  residents: ResidentSystem;
+  residents: ResidentPort;
+  gathering: GatheringService;
+  chests: ChestService;
+  breaks: BreakService;
   dropper: LootDropper;
   dungeons: InstanceManager;
   quests: QuestService;
@@ -99,6 +247,9 @@ export const SERVICE_TABLE: readonly ServiceDecl[] = [
   { key: "character", module: "character", kind: "system", required: true, what: "players: ground height, bounds, movement" },
   { key: "mastery", module: "character", kind: "system", required: true, what: "what a character has got better at" },
   { key: "residents", module: "residents", kind: "system", required: false, what: "the towns' people (off without a scene and a baked manifest)" },
+  { key: "gathering", module: "gathering", kind: "system", required: false, what: "resource nodes and the materials pouch (no module, no pouch: a building cannot be mended)" },
+  { key: "chests", module: "props", kind: "system", required: false, what: "the world's chests and the doors that open with them" },
+  { key: "breaks", module: "props", kind: "system", required: false, what: "props that break: barrels, crates, urns, and a building's parts" },
 
   // Gateway extensions: consumed directly, never ticked.
   { key: "dungeons", module: "dungeons", kind: "extension", required: false, what: "dungeon instances" },

@@ -28,7 +28,7 @@ export interface QuestDoc {
   repeatable?: boolean;
   after?: string[];
 }
-/** A quest reward (engine-core quests/content.ts RewardSchema): an item base, how many, and gold. */
+/** A quest reward (@mmo-engine/kit-quests content.ts RewardSchema): an item base, how many, and gold. */
 export interface QuestReward { base: string; count?: number; gold?: number }
 export interface QuestsDoc { version: 1; quests: Record<string, QuestDoc> }
 

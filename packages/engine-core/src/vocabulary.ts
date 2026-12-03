@@ -25,7 +25,7 @@
  * raise them import them like everyone else.
  */
 
-import type { DamageInput, DeathInput, DeathOutcome, PartState } from "@mmo-engine/rules";
+import type { DamageInput, DeathInput, DeathOutcome, PartState, TreatmentKind } from "@mmo-engine/rules";
 
 /** What a striker swings: the rules technique, the item's physics and its reach (m). */
 export interface Weapon {
@@ -129,4 +129,365 @@ export interface DuelEvent {
   reason?: DuelEndReason;
   /** Ended by blood/yield: the winner. */
   winner?: number;
+}
+
+/**
+ * What the economy and world systems announce and hand out (`ES5d`).
+ *
+ * The eight economy and world ports were the last in `net/ports.ts` to name
+ * a system: each was a `Pick<>` of the class that answers it, because the
+ * shapes it returns — a trade's state, an order book row, a vendor's stock,
+ * what a gather yielded — were declared beside that class. A `Pick<>` costs
+ * no code, but it is still the engine saying "whatever `TradeSystem`
+ * happens to be", which is precisely what a kit has to be free to replace.
+ *
+ * So the shapes come here, beside the combat events, on the same terms: a
+ * record of what happened or a read-only view of what is, with no behaviour
+ * and no system behind it. Nothing below mentions an entity's storage or
+ * SimWorld; a game that writes its own trading still announces a settled
+ * trade this way, and the gateway that puts it on the wire never learns
+ * whose code raised it.
+ */
+
+/** Where a trade stands when it stops moving. */
+export type TradeState = "open" | "settled" | "cancelled" | "expired";
+
+/** A trade's progress, for both parties (catalog 0x21). */
+export interface TradeEvent {
+  tick: number;
+  id: number;
+  state: TradeState | "offer" | "accepted";
+  a: number;
+  b: number;
+  aGold: number;
+  bGold: number;
+  aItems: number[];
+  bItems: number[];
+  aAccepted: boolean;
+  bAccepted: boolean;
+}
+
+/** An open trade: what each side has put up, and when it lapses. */
+export interface Trade {
+  a: number;
+  b: number;
+  aGold: number;
+  bGold: number;
+  aItems: number[];
+  bItems: number[];
+  aAccepted: boolean;
+  bAccepted: boolean;
+  expiresAt: number;
+}
+
+/** A character's gold after it moved, for the gateway (catalog 0x21). */
+export interface WalletChange {
+  tick: number;
+  charId: number;
+  balance: number;
+}
+
+/** A live auction listing, as the house keeps it. */
+export interface Listing {
+  id: number;
+  seller: number;
+  item: number;
+  def: number;
+  startBid: number;
+  buyout: number;
+  topBid: number;
+  topBidder: number;
+  expiresAt: number;
+}
+
+/** A listing as the order book shows it: no item instance, a resolved name. */
+export interface ListingView {
+  id: number;
+  def: number;
+  /** Human-readable name, resolved at browse time. */
+  name: string;
+  startBid: number;
+  buyout: number;
+  topBid: number;
+  topBidder: number;
+  expiresAt: number;
+}
+
+/** What became of a listing. */
+export type AuctionEventState = "listed" | "bid" | "sold" | "expired" | "cancelled";
+
+/** A listing's progress, for the parties to it (catalog 0x21). */
+export interface AuctionEvent {
+  tick: number;
+  id: number;
+  state: AuctionEventState;
+  view: ListingView | null;
+  /** Character ids to notify (seller, winner, outbid bidder). */
+  parties: number[];
+}
+
+/** One line of a vendor's stock. */
+export interface VendorStock {
+  /** Item def id. */
+  def: number;
+  /** Human-readable name; resolved at list time, absent on stored lines. */
+  name?: string;
+  /** Gold the vendor charges. */
+  price: number;
+  /** Units for sale; -1 means infinite. */
+  quantity: number;
+}
+
+/** A vendor template: what it sells, and on what terms. */
+export interface VendorDef {
+  id: string;
+  name: string;
+  stock: VendorStock[];
+  /** Fraction of the listed price paid on buyback (0–1). */
+  buybackRate: number;
+  /** Closed vendors refuse list/buy/sell until re-enabled. */
+  enabled: boolean;
+}
+
+/** A vendor's price list as a shopper sees it: no `enabled` to read. */
+export interface VendorView {
+  id: string;
+  name: string;
+  stock: VendorStock[];
+  buybackRate: number;
+}
+
+/** What one gather yielded, or why it yielded nothing (catalog 0x27). */
+export type GatherResult =
+  | { ok: true; material: string; name: string; count: number }
+  | { ok: false; error: string };
+
+/** What opening a chest or door gave, or why it gave nothing (catalog 0x27). */
+export type ChestResult = { ok: true; items: number } | { ok: false; error: string };
+
+/** Whether a chest or door may be used now, and how long it takes. */
+export type ChestCheck = { ok: true; castSeconds: number; spell: string } | { ok: false; error: string };
+
+/** Whether a mend succeeded (catalog 0x27). */
+export type RepairResult = { ok: true } | { ok: false; error: string };
+
+/** Whether a ruin may be mended now, and how long it takes. */
+export type RepairCheck = { ok: true; castSeconds: number; spell: string } | { ok: false; error: string };
+
+/** How closely a town's residents are simulated. */
+export type ResidentTier = "full" | "coarse" | "none";
+
+/** What a resident is, for the interaction system (R5). */
+export interface ResidentInfo {
+  npc: string;
+  town: string;
+  role: string;
+  class: string;
+  cohort: string;
+  mastery?: string;
+  grandMaster?: boolean;
+}
+
+/**
+ * What the host asks of a game's fighting, and what it hears back (`ES5f`).
+ *
+ * The engine's own wiring held the last five of these. `server.ts` built a
+ * `CombatSkills` to hand a game's combat the skills behind a blow;
+ * `services.ts` and the region gateway named `BodySystem` to reach the body
+ * it was given; a warning cone the host asks for is a `TelegraphSpec`. All
+ * five are things the engine and a game's systems must agree on with no
+ * system behind them, so they belong here with the rest.
+ */
+
+/** The skills behind a blow (M3c): what a character knows, and using it trains it. */
+export interface CombatSkills {
+  /** The entity's skill `id`, 0..skills.max. */
+  get(e: number, id: string): number;
+  /** One use of skill `id` at `difficulty` (0..1) against target `key`. */
+  train(e: number, id: string, difficulty: number, key: number): void;
+  /** The skill a technique runs on ("cut" -> "cutting"), if any. */
+  techniqueSkill(technique: string): string | undefined;
+  /** Familiarity with an item family, 0..1 (M4); absent: 0. */
+  familiarity?(e: number, family: string): number;
+  /** One blow with an item of `family` (M4). */
+  useFamily?(e: number, family: string): void;
+  /** Whether `e` can use a special technique now ("disarm"), from its disciplines (M4). */
+  knows?(e: number, technique: string): boolean;
+}
+
+/** One part, for the owner's `body` message. */
+export interface PartView {
+  id: string;
+  name: string;
+  /** Share of the part's health left, 0..1. */
+  hp: number;
+  state: PartState;
+  bleeding: boolean;
+}
+
+/** A body as its owner sees it (the 0x1b `body` message). */
+export interface BodyView {
+  parts: PartView[];
+  blood: number;
+  bloodMax: number;
+}
+
+/** What a blow did to the part it landed on. */
+export interface BlowResult {
+  part: string;
+  state: PartState;
+  /** Parts lost to this blow (the part and everything below it), when it dismembered. */
+  lost: string[];
+}
+
+/** A treatment's progress, for the healer and the patient (0x1a). */
+export interface TreatmentEvent {
+  healer: number;
+  patient: number;
+  part: string;
+  treatment: TreatmentKind;
+  state: "started" | "done" | "failed" | "stopped";
+  /** Seconds it takes (started). */
+  seconds?: number;
+}
+
+/** A telegraphed attack the host asks for: where it lands, when, and for how much. */
+export interface TelegraphSpec {
+  source: number;
+  shape: TelegraphShape;
+  /** ms of warning before it lands. */
+  warnMs: number;
+  /** Fixed damage; when `damageOf` is set it wins. */
+  amount: number;
+  /** Per-target damage (the rules' computeDamage, usually). */
+  damageOf?: (target: number) => number;
+}
+
+/**
+ * What a game's magic announces, and what the host tells it (`ES5f`).
+ *
+ * The same story as the body: `services.ts`, `server.ts` and the gateway all
+ * named `MagicSystem` to reach the magic they were handed. A cast's progress
+ * reaches the client, and the hooks are the host's own answers — whether two
+ * entities are allies, what species something is — so neither belongs to the
+ * system that reads them.
+ */
+
+/** A cast's progress, for the caster and the target. */
+export interface SpellEvent {
+  caster: number;
+  target: number;
+  spell: string;
+  state:
+    | "started"
+    | "done"
+    | "stopped"
+    | "shield-hit"
+    | "shield-expired"
+    | "ice-ring-spawn"
+    | "ice-ring-break";
+  /** Seconds it takes (started). */
+  seconds?: number;
+  /** Health restored (done, heal), damage dealt (done, damage), ward capacity, or trap radius. */
+  amount?: number;
+  /** Remaining ward fraction [0..1] on shield-hit. */
+  hp01?: number;
+  /** Object-space hit offset [x, y, z] on shield-hit. */
+  hitPos?: [number, number, number];
+  /** Authoritative clamped spline waypoints for spline-drawn spells. */
+  path?: Array<[number, number, number]>;
+  /** World-space detonation / terminus point [x, y, z] for spline spells. */
+  detonateAt?: [number, number, number];
+  /** Effective AoE / pillar radius for VFX scaling (e.g. 2x target radius). */
+  radiusM?: number;
+}
+
+export interface MagicCreatureInfo {
+  kind?: string;
+  biome?: string;
+  coldImmune?: boolean;
+  iceVulnerable?: boolean;
+}
+
+export interface MagicSystemHooks {
+  /** Apply a timed debuff (`ignite`, `frostbite`, etc.) via StatusSystem. */
+  applyStatus?: (target: number, statusId: string, source: number, tick: number) => void;
+  /** Return whether `e` is a player character (default: `hasComponent(ecs, CharacterRef, e)`). */
+  isPlayer?: (e: number) => boolean;
+  /** Return true if `a` and `b` are friendly / party / guild mates. */
+  areAllies?: (a: number, b: number) => boolean;
+  /** Creature species & current biome info for elemental immunity/vulnerability. */
+  creatureInfo?: (e: number) => MagicCreatureInfo | undefined;
+}
+
+/**
+ * What a thing worth gathering is (`ES5i`).
+ *
+ * `scene-spawn.ts` builds resource nodes out of a scene and hands them to
+ * whatever is gathering — it has never cared which system that is, and only
+ * imported the gathering module to name this shape. So the shape is shared
+ * and the module is not.
+ */
+export interface ResourceNodeSpec {
+  kind: string;
+  material: string;
+  tier: number;
+  skill: string;
+  stock: number;
+  regrowHours: number;
+  /** Half the node's footprint, metres: the gather range is measured from its edge. */
+  halfX: number;
+  halfZ: number;
+}
+
+/**
+ * What a townsperson's lesson is worth, as the host asks it (`ES5i`).
+ *
+ * The gateway owns the parts that are the engine's: whose session asked, that
+ * a pupil gets one lesson a game day, charging the wallet, granting the
+ * points, telling them what happened. What a lesson *is* — which skill a
+ * profession teaches, how much it gives at this level, what it costs — is the
+ * game's, and the gateway used to compute it from `residents/lessons.ts`.
+ *
+ * A game with no teaching supplies nothing and the `learn` message does
+ * nothing, which is the rule the ports follow.
+ */
+export interface LessonTerms {
+  /**
+   * What this master would teach this pupil, or null if there is nothing.
+   *
+   * `mastery` is the master's profession, `level` the pupil's standing in the
+   * skill it teaches out of `max`, and `grand` whether the master is a grand
+   * master of it.
+   */
+  offer(mastery: string, level: number, max: number, grand: boolean): LessonOffer | null;
+  /** The skill a profession teaches, for the host to find the pupil's level in. */
+  skillOf(mastery: string): string | undefined;
+}
+
+/** One lesson on offer: the skill, the points it adds, and the gold it costs. */
+export interface LessonOffer {
+  readonly skill: string;
+  readonly points: number;
+  readonly cost: number;
+}
+
+/**
+ * What a chest or door is, as a host registers one (`ES5j`).
+ *
+ * A dungeon run places its chests and says what they hold; it does not want
+ * to know which system keeps them. Declared here with `ChestCheck` and
+ * `ChestResult`, which `ES5d` moved for the same reason.
+ */
+export interface ChestSpec {
+  /** "chest" (default) rolls `table` when opened; a "door" toggles open and shut. */
+  kind?: "chest" | "door";
+  /** A loot.json table the chest rolls when opened. */
+  table?: string;
+  /** Seconds until an opened chest is full again. */
+  refillSeconds?: number;
+  /** Seconds the use takes (a cast bar); 0 or absent: at once. */
+  castSeconds?: number;
+  /** An item base the user must carry (a key); `consume` uses one up when it opens. */
+  requires?: { base: string; consume: boolean };
 }

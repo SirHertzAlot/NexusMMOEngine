@@ -12,15 +12,28 @@
  * gateway doesn't exist yet at assembly time. The character store comes
  * from ctx.stores (dependsOn: character, so it is built first).
  */
+import fs from "node:fs";
 import path from "node:path";
 import { loadDungeonContent } from "../../packages/engine-core/dist/src/dungeons/content.js";
 import { DungeonPool } from "../../packages/engine-core/dist/src/dungeons/pool.js";
 import { InstanceManager } from "../../packages/engine-core/dist/src/dungeons/manager.js";
 import { SqliteInstanceResultStore } from "../../packages/engine-core/dist/src/dungeons/results.js";
+// The fighting a run gets. `dungeons/instance.ts` knows only the slot
+// (dungeons/combat-slot.js); this is the engine's own wiring of it, and the
+// only thing a game replaces to fight differently underground. It moves
+// into @mmo-engine/kit-combat with the systems it builds.
+import { defaultDungeonCombat } from "@mmo-engine/kit-combat";
+// The chests, breakables and veins a run gets. Same shape as the fighting
+// above: `dungeons/instance.ts` knows only the slot (dungeons/world-slot.js),
+// and this is that kit's own wiring of it.
+import { defaultDungeonWorld } from "@mmo-engine/kit-economy";
 
 export function createSystems(ctx) {
   const config = ctx.config?.dungeons ?? {};
-  const dataDir = config.dataDir ?? ".";
+  // No configured dataDir means a harness, not a server: ./data (gitignored)
+  // rather than the working directory. See docs/MODULES.md, "Where a store lives".
+  const dataDir = typeof config.dataDir === "string" ? config.dataDir : "./data";
+  fs.mkdirSync(dataDir, { recursive: true });
   const dungeonPool = new DungeonPool(dataDir + "/dungeons");
 
   // Instance results (SQLite-backed): runs commit here; the world reporter
@@ -42,6 +55,8 @@ export function createSystems(ctx) {
     partyOf: (name) => config.getGateway().partyOf(name),
     weaponOf: (character) => config.getWeaponOf(character),
     armourOf: (character, kind) => config.getArmourOf(character, kind),
+    combat: config.combat ?? defaultDungeonCombat,
+    world: config.world ?? defaultDungeonWorld,
     lootPool: () => config.getLootPool(),
     chestPool: () => config.getChestPool(),
     grant: (character, def) => config.grantItem(character, def),

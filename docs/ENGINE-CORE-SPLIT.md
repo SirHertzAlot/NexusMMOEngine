@@ -363,6 +363,161 @@ Four changes make that possible:
    eight economy and world systems the gateway still scans for are
    `ES4d`, the same change over a second set.
 
+5. **Nothing the gateway asks for names a system.**
+   *Done (ES4d, ES5a, ES5b, ES5c, ES5d, 2026-11-22 to 2026-11-26.)* A port
+   that still had to *name* the shape it returns was a port that still
+   imported the system the shape lived in. So the shared nouns (`Weapon`,
+   `LifeEvent`), what a combat system announces (hits, abilities,
+   telegraphs, statuses, duels) and what the economy and world systems
+   announce and hand out (trades, balances, listings, vendor stock, gathers,
+   chests, ruins, residents) all moved to `vocabulary.ts`, which depends on
+   the rules package and nothing of the engine's — 29 types. The components
+   those systems write (`Body`, `Injury`, `Mana`, and `Wound`,
+   `BLEEDING_BIT`, `NO_JUMP`, `PART_STATES` with them) moved to
+   `components.ts`, because the engine's own tick reads them to decide
+   whether a bad leg slows you down. `net/ports.ts` now imports four
+   things: the vocabulary, the engine's `SimWorld`, the protocol's wire
+   views and the sdk.
+
+6. **A dungeon run takes its fighting from its game.**
+   *Done (ES5e, 2026-11-26.)* The last hold. `dungeons/instance.ts` is a
+   host in its own right and it *constructed* `CombatSystem`,
+   `DeathSystem` and `StaminaSystem`, which no port can fix: asking for a
+   system by port and deciding how it is built are different things. It
+   declares a slot now (`dungeons/combat-slot.ts`) — the run states what it
+   can tell a game about itself and what it needs back — and
+   `dungeons/default-combat.ts` holds the engine's own wiring of it,
+   passed in by `modules/dungeons/server.js`. That file is what moves into
+   `@mmo-engine/kit-combat`; the dungeon code stays where it is.
+
+7. **The first kit exists.**
+   *Done (ES5h, 2026-11-26.)* `@mmo-engine/kit-combat`: nine systems and
+   the dungeon factory, 3,383 lines of source and the 6,777 lines of test
+   that construct them, out of `engine-core/src` and into a package that
+   nothing in the engine imports. The engine's index stopped exporting the
+   nine and started exporting what a kit is written against instead — the
+   ports table, the service registry, `loadGameRules`, and eleven
+   components it had kept to itself, which a kit written outside this
+   repository could not have reached.
+
+   Every one of the 28 test files that moved constructs a kit system, and
+   that is why all of them had to: `engine-core` cannot depend on a kit, so
+   a test that builds one of its systems cannot stay there. Three
+   couplings went first, because without them the kit would have been one
+   block rather than nine parts — `death.ts` typed its duel against
+   `Pick<DuelSystem, …>`, `combat.ts` against `BodySystem` and
+   `StaminaSystem`, and `blowRng` sat in `body.ts` though combat draws on
+   it for defence. Written out as `DeathDuels`, `CombatBody` and
+   `CombatStamina`, and moved to `blow-rng.ts`. Delete any one of the nine
+   now and the other eight still build, which is what lets a game keep
+   part of the kit.
+
+8. **Nothing names an economy system either.**
+   *Done (ES5i, 2026-11-26.)* The same pass for the eight economy and
+   world systems. The registry asked for `WalletSystem`,
+   `VendorSystem` and `ResidentSystem` by class; loot drops and the world
+   sync each named `WalletSystem` for one and two methods;
+   `scene-spawn.ts` imported the gathering module only to name
+   `ResourceNodeSpec`; and the gateway imported `residents/lessons.ts` to
+   work out what a lesson gives and costs. All four are written out or
+   shared now, and teaching became a seam: the gateway keeps whose session
+   asked, one lesson a game day, the wallet and the message, and asks a
+   `LessonTerms` what the lesson *is*.
+
+9. **And a dungeon run takes its props from its game.**
+   *Done (ES5j, 2026-11-27.)* Item 6 again, for the three systems that
+   dress a run rather than fight in it. `dungeons/instance.ts` built its
+   own `ChestSystem`, `BreakSystem` and `GatheringSystem` for the same
+   reason it had built the fighting, and the fix is the same shape: a slot
+   in `dungeons/world-slot.ts`, with `dungeons/default-world.ts` holding
+   the engine's own wiring off the boot path, passed in by
+   `modules/dungeons/server.js` beside the fighting. The one thing the run
+   keeps deciding is its own dressing: a world that says it does not
+   gather makes the run spawn no vein entities, because an ore seam
+   nothing can mine is worse than no seam.
+
+10. **And the entry point stops building the economy.**
+    *Done (ES5k, 2026-11-27.)* `server.ts` had handed the gateway a
+    `GatheringSystem` and a store it built itself, through
+    `provided.core`, and called nine of its methods from nine places.
+    `modules/gathering/` builds both now and the host states its own
+    demand — a `GatheringService` of those nine, which is not the
+    gateway's `GatheringPort`, and a `GatheringRecords` of three for
+    what rides a character's world record and the range snapshot, both
+    directions `unknown` because only the writer knows which rows are
+    valid. First use of the `after`/`before` edges for real: a module
+    slots its system back into an order it does not own.
+
+11. **And nothing in the engine builds an economy system at all.**
+    *Done (ES5l, 2026-11-27.)* The last two were the `ChestSystem` and
+    the `BreakSystem`, and `modules/props/` builds them. The split is
+    along what each side owns rather than what is convenient: the host
+    keeps `places.db`, because a break and an opened chest ride the range
+    snapshot and recall seeds them back, which is its business with the
+    world server and not a game's; it keeps the respawn pool everything
+    respawning shares, the loot a table rolls, the pouch a repair spends,
+    who struck last, and `onBreak`, because a broken part is what topples
+    a building and `CollapseSystem` is `core`'s own. What it asks for is
+    a `ChestService` of one call and a `BreakService` of four. With that
+    `core` is down to `reloader`, `streamer` and `collapse`: what no
+    module owns.
+
+    The ordering lesson from `ES5k` paid for itself here. Both new
+    modules have to tick in the middle of a list they no longer belong
+    to, and the obvious edge — gathering `before: chests` — couples the
+    two modules' enablement, because an edge naming a system no enabled
+    module declares stops the boot. So both anchor on `collapse`
+    instead, which is always there, and the full resolved order comes
+    out byte-identical to before either module existed.
+
+12. **And it imports nothing of theirs either.**
+    *Done (ES5m, 2026-11-27.)* The last import was the lessons file.
+    `server.ts` read `lessons.json`, ran it through `lessonTerms` and
+    handed the gateway the result — the half of the seam `ES5i` opened
+    and did not close. `modules/residents/` reads it and publishes the
+    terms on `ctx.stores.lessonTerms`, which is where it belongs: the
+    curve that prices a lesson is this game's answer, and the gateway
+    only ever asks a `LessonTerms`.
+
+    The one judgement was where in the module to publish. It returns
+    early in four places — residents off, no boot scene, no manifests,
+    no town matched — and the terms go above all four, because a town
+    that did not spawn does not change what a lesson costs: a trainer
+    can teach in a world with no baked towns. Absent module and absent
+    file are the same feature, nothing to teach, which is the answer
+    the gateway has always given when the file is not there.
+
+13. **And then the files move, and it is dull.**
+    *Done (ES5n, 2026-11-27.)* `@mmo-engine/kit-economy`: eleven modules
+    and the run's own wiring, about 3,150 lines, out of
+    `engine-core/src`, with the 31 test files that construct them. It was
+    a rewrite of import paths and nothing else, and that is the result
+    the twelve items above were bought for — by the time the code moved,
+    nothing in the engine named one of these classes, built one, or
+    imported one, so there was nothing left to design.
+
+    What did not move is the part worth reading. `places.db`, because a
+    break and an opened chest ride the range snapshot and recall seeds
+    them back. The respawn pool everything respawning shares. The loot a
+    table rolls. `CollapseSystem`, because a broken part is what topples
+    a building and toppling is the world's business. Each of those a kit
+    system takes as an argument.
+
+    It also found one thing that had been in the wrong place since it was
+    written. `InteractActionSchema`, the wire shape the gateway validates
+    request `0x27` against, was declared in `interact/chests.ts` — but an
+    interact request reaches a chest, a quest giver or a dungeon
+    entrance, and only the first is the economy's. Had it moved with the
+    chests, a game that replaced the chest system would have replaced the
+    engine's request validation along with it. It stayed behind, in a new
+    `net/requests.ts` whose doc block says why that file exists. Worth
+    expecting one of these per kit: a file move is also the first time
+    anyone asks what each line in a file is actually for.
+
+   What is left of this stage is the other four kits. The boundary test
+   is no longer a list of files, because the list is empty; it holds the
+   line itself, and `ES5o` onward can reuse it as it stands.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to
@@ -483,7 +638,17 @@ independently shippable and useful on its own. Stages 5–9 move code.
 | 4 | **Service registry** ✅ | Typed resolve replacing the 18 `assembled.byName[...]` and 4 `extensions[...]` reads, plus `game.json`'s `modules` block. Delivered as a typed view over the same two bags, which is why nothing had to live side by side | **Medium**, as judged. What it actually caught: `navigation` was cast to a non-null type at `server.ts:1687` although its consumer takes `NavigationSystem \| null`, and three refs were carrying hand-written structural types because a cast stood in the way of the real ones | Engine-core's 1,991 tests green; booted three ways (defaults, a manifest setting a module's value, a required module disabled); no workload imports `server.ts`, `modules.ts` or `services.ts`, so the tick cannot move |
 | 4b | **The engine without a game** ✅ | Shrink the registry's required list: everything a game may want none of becomes optional, and the wiring that assumed it treats it as absent | **Low**, and it is the cheap half of what stages 5–8 were for: no code moves, so the risk is a path that assumed a system and now meets `null` | `core` alone reports 3 missing instead of 11; `core`, `physics`, `character` reaches `listening`, ticks 70 s and saves clean; a test pins the required list to those three |
 | 4c | **Ports, not classes** ✅ | The gateway names the systems it reaches instead of finding them by class, so a kit can own them | **Low**: a lookup change, no behaviour and no moved code | No `instanceof` of a system class left in `net/gateway.ts`; 271 net tests unchanged; a system offering a port it cannot answer ends the boot |
+| 4d | **Nothing names a system** ✅ | The vocabulary (29 types) and the components a kit's systems write move to where neither owns the other, so every port is written in shared terms; then the dungeon run stops constructing combat at all and takes it from its game | **Low**: type moves and one construction seam, no runtime change | `net/ports.ts` imports four neutral specifiers; `instance.ts` and `manager.ts` build none of the three; a live run ticks the systems its game returned |
 | 5 | **Kits** | `@mmo-engine/kit-combat`, `-progress`, `-economy`, `-quests`, `-dungeons`, `-social`. Code moves out of `engine-core/src` into kit packages; modules import the kit, not `dist/`. Each kit is written to be **forked and edited**, not just configured: small files, no cross-kit imports, and a `README` that says which hook or system to change for the common edits | **High.** ~13,000 LOC moving. Mitigated: one kit per PR, pure file moves with import rewrites and **no behaviour change in the same commit**; the roadmap row records the before/after test counts | Per kit: that kit's tests plus the full root suite; a measured duel and a measured loot roll identical before and after. Plus: the kit still builds with one system deleted, proving a game can drop part of it |
+| 5a | **`kit-combat`** ✅ | The first of the six: the nine fighting systems and the dungeon factory into `@mmo-engine/kit-combat`, the 28 tests that construct them with it, and the engine's index trading the nine for the kit contract (ports, services, rules loader, eleven components) | **Medium as it turned out**, not high: the files moved unchanged and the compiler found every import. What took the work was the three couplings that would have made the kit one block — see 3.3(7) | Kit 203 tests 0 fail; engine-core 1,856 tests 0 fail; the ECS graph identical in every count (422 nodes, 1,079 edges, declared=33/33) with only source paths moved; each of the nine deletable on its own; a boundary test both ways |
+| 5b | **The economy stops being named** ✅ | The `ES5f` pass for the eight economy and world systems: three ports in the registry, two written-out wallet demands, `ResourceNodeSpec` and `LessonTerms` into the vocabulary, and the gateway asking a game what a lesson is worth | **Low**: type moves and one small seam, no runtime change | Engine-core 0 failures; a test naming the three construction sites that remain, which fails both when a fourth appears and when one of the three stops building |
+| 5c | **The run's world slot** ✅ | Item 6 for chests, breakables and veins: `dungeons/world-slot.ts` plus `dungeons/default-world.ts`, so the last dungeon file that builds an economy system is the one that moves into the kit. `ChestSpec` joins the vocabulary | **Low**: the `ES5e` shape, second time | A live run ticks what its game returned and is told about each chest and vein by the keys its own state reports; a propless run still boots; the construction list down to the `interact` barrel and `server.ts` |
+| 5d | **Gathering is a module** ✅ | `modules/gathering/` builds the system and its store; the host asks for a `GatheringService` (nine) and a `GatheringRecords` (three, `unknown` both ways). Recall's node stocks wait in the host and the module seeds them | **Medium**: nine call sites across crafting, civic, repair, the reloader, scene spawn and the world record, each needing an absent path | The resolved tick order pinned at exactly the old six (`after: streamer`, `before: chests`); the records' three calls and their validation tested through a real assembly |
+| 5e | **Chests and breakables are a module** ✅ | `modules/props/` builds the `ChestSystem` and the `BreakSystem`, the last two the engine's own wiring built; the host asks for a `ChestService` (one call) and a `BreakService` (four), and keeps `places.db`, the respawn pool, loot, the pouch, who struck last, and `onBreak` because toppling a building is `core`'s | **Low**: two systems, five call sites, and the ordering trap already found and pinned in `5d` | The resolved tick order byte-identical to before either module existed, pinned over the repo's real set by `TICK_ORDER` (38 systems); the module naming what the host must pass at boot; core alone leaving nothing to open and nothing to break |
+| 5f | **The lessons move with the residents** ✅ | `modules/residents/` reads `lessons.json` and publishes the `LessonTerms` the gateway asks for; `server.ts` imports nothing from `residents/` and names neither the loader nor the curve | **Low**: one import and one config key — but the publish has to sit above the module's four early returns, since residents off must not stop a trainer teaching | The terms published with no scene and no manifests (shown failing with the publish moved below the early returns); absent module and absent file both leaving nothing to teach; this game's own `lessons.json` pricing a lesson exactly as it did |
+| 5g | **`kit-economy`** ✅ | The second kit: eleven modules and the run's world wiring out of `engine-core/src`, plus the 31 test files that construct them. Five modules take them from the package by name | **Low as it turned out**, which was the point of 5b–5f: the files moved unchanged and the compiler found every import. 208 type errors at the first pass, all from two causes — missing engine exports and a mixed barrel import — and none from the moved code itself | Kit 239 tests 0 fail; engine-core green with no economy in it; the boundary test rewritten for the new shape and each of its four clauses shown failing; the ECS graph unchanged in every count |
+| 5h | **The quests stop being named** ✅ | The same pass for the quests, which needed less than the economy did because nothing in the engine *constructed* one: `services.ts` declares the `QuestService` interface rather than importing the class, `net/extension.ts` declares the `QuestExtension` shape the gateway had inline at four call sites, and `server.ts` gives up the quest store for a `QuestRecords` facade a module publishes. The find was `place`: a scene saying where a quest's giver stands was carried out by casting the service to its content shape from the entry point, which only works for a game whose quests are keyed by giver. The service answers it now | **Low**: no system moved and no file did — three type declarations, four de-casted call sites and one facade. The one piece of real design was `place`, and it was a bug as much as a coupling | Nothing outside `src/quests/` imports that directory or names one of its fifteen exports, dynamic `import()` types counted; the engine's own declarations matched at end of line rather than as substrings; four clauses, each shown failing. Leaves the move itself a rewrite of import paths |
+| 5i | **`kit-quests`** ✅ | The third kit: the seven files of `engine-core/src/quests/` (1,505 lines) and the four test files that construct them into `@mmo-engine/kit-quests`. `modules/quests/` takes the service, the loader, the store and the row validator from the package by name | **Low**, as `5h` was meant to make it: the files moved unchanged and the compiler found every import. Four names had to join the engine's public entry (`ExtensionPlayer`, `GatewayExtension`, `QuestExtension`, `hash`) because this is the first kit whose system the *gateway* talks to directly, and one engine test had to stop importing a constant that left (`DEFAULT_QUEST_DIR`, now read from the kit's text the way the settlement CLIs' resolver already is) | Kit 28 tests 0 fail; engine-core green with no quests in it; `src/quests` gone rather than empty; the kit's demand on the engine pinned by name, not by count, and each clause of both boundary tests shown failing; the ECS graph unchanged in every count |
 | 6 | **Civic → game** | 5,566 LOC. The *mechanisms* (bridge wear, escrow contracts, item provenance, foundry specialization, vein surveying) are general: they become `kit-logistics`. The *names and the Redwater rules* become `games/nexus/content`. The `gateway`/`health`/`items`/`pools` touchpoints become SDK extension points, which is what they should have been | **High.** Deepest coupling in the repo. Mitigated: it is already a gateway extension (`modules/civic/module.json` declares `extensions: ["civic"]`), so the seam exists — the work is widening it | `civic.test.ts`, `civic-e2e.test.ts`, `civic-world-tracks.test.ts`, `fleet-telemetry.test.ts` all green; a live run showing a bridge restoring |
 | 7 | **Our game into `games/nexus/`** | `content/` → `games/nexus/content/`; our HUD panels → `games/nexus/client/`; dev panels out of the client into the editor | **Medium.** Mostly moves, but `content/settlements` is 4.5 MB of baked data and every bake script path changes | `npm run bake:all` produces byte-identical output; the 6-seed town/route/place counts from the geology guard test unchanged |
 | 8 | **`create-mmo-game` + de-IP the schemas** | The template picker (`bare`, `survival`, `sandbox`, `full`); the `wildlife-table.ts:110` `strictObject` becomes an open map; `server.ts:1352` ambushers come from rules; `apps/client` splits into `client-runtime` + game client | **Medium.** The `strictObject` change is a content-schema change: existing wildlife tables must keep validating | Both CI jobs from §3.6: the five-minute walkable world, **and** `bare` booting with no kit installed. Existing `content/wildlife` still validates |
@@ -522,6 +687,16 @@ once the kit pattern exists.
   burden that makes none of them trustworthy. The gate in stage 5 (the
   kit still builds with one system deleted) is what keeps them genuinely
   separable rather than one template in six folders.
+  Two kits in, that gate needed a second half. A kit's `src` importing
+  another kit is the obvious failure and is now asserted over every
+  `packages/kit-*/src` the repo has, found rather than named. The quieter
+  one is a *test* that needs two kits, because its real subject belongs to
+  neither — the engine's spawn pool, or the world record carrying both a
+  quest log and a gathering pouch — and only a host assembles several kits.
+  Those live in the later kit, which declares the other as a dev
+  dependency; `kit-combat` keeps none, because it is the kit the others are
+  copied from. Stage 7's `games/nexus/` is where they belong once it
+  exists, since it is the first thing in the repo that assembles kits.
 - **The licence is deferred, so the audience is still internal.** Until
   it lands, "another team builds a game on this" is a capability we are
   building, not one anyone may exercise. That is a deliberate choice, not

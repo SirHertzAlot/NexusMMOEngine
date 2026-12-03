@@ -31,6 +31,8 @@ import type { TransportKind } from "../net/transport.js";
 import * as C from "../components.js";
 import type { DungeonContent } from "./content.js";
 import { DungeonInstance, type InstanceMember, type InstanceResult } from "./instance.js";
+import type { ArmourKind, DungeonCombatFactory } from "./combat-slot.js";
+import type { DungeonWorldFactory } from "./world-slot.js";
 import type { DungeonPool } from "./pool.js";
 import type { InstanceResultStore } from "./results.js";
 
@@ -46,7 +48,17 @@ export interface InstanceManagerOptions {
   partyOf: (name: string) => string[];
   weaponOf?: (characterId: number) => Weapon | null;
   /** The share of a blow a character's worn armour lets through. */
-  armourOf?: (characterId: number, kind?: "cut" | "blunt" | "thrust") => number;
+  armourOf?: (characterId: number, kind?: ArmourKind) => number;
+  /**
+   * The game's fighting, for every run this manager starts
+   * (`./combat-slot.ts`); absent: its runs have no fighting at all.
+   */
+  combat?: DungeonCombatFactory;
+  /**
+   * The game's chests, breakables and veins for every run it starts
+   * (`./world-slot.ts`); absent: its runs have no props at all.
+   */
+  world?: DungeonWorldFactory;
   lootPool?: () => readonly number[];
   chestPool?: () => readonly number[];
   /** Put item definition `def` in a character's bag; false when it couldn't. */
@@ -161,6 +173,8 @@ export class InstanceManager implements GatewayExtension {
         characterStore: this.opts.characterStore,
         weaponOf: this.opts.weaponOf,
         armourOf: this.opts.armourOf,
+        ...(this.opts.combat ? { combat: this.opts.combat } : {}),
+        ...(this.opts.world ? { world: this.opts.world } : {}),
         lootPool: this.opts.lootPool?.() ?? [],
         chestPool: this.opts.chestPool?.() ?? [],
         onEnd: (result) => this.commit(result),

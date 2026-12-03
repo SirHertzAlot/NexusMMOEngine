@@ -18,9 +18,9 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import { STORY_FILES, validateStory, type QuestServer, type StoryFile, type StoryFiles, type StoryIssue, type StoryRefs } from "./story-validate.js";
 import { refuseInvalid } from "./api.js";
+import { packageModule } from "./content-docs-host.js";
 import { writeJsonAtomic } from "./json-file.js";
 
 export function storyFileNames(): StoryFile[] {
@@ -46,26 +46,28 @@ export function resolveStoryPath(repoRoot: string, name: string): string {
   return abs;
 }
 
-const servers = new Map<string, Promise<QuestServer>>();
-
-/** The server's own quest schemas and cross-file check, from engine-core's build. */
-export function loadQuestServer(repoRoot: string): Promise<QuestServer> {
-  let p = servers.get(repoRoot);
-  if (!p) {
-    const file = join(repoRoot, "packages", "engine-core", "dist", "src", "quests", "content.js");
-    p = import(pathToFileURL(file).href).then(
-      (m: { StepsFileSchema: unknown; QuestsFileSchema: unknown; NpcsFileSchema: unknown; DialogsFileSchema: unknown; checkQuestContent: QuestServer["check"] }) => ({
-        schemas: { steps: m.StepsFileSchema, quests: m.QuestsFileSchema, npcs: m.NpcsFileSchema, dialogs: m.DialogsFileSchema } as QuestServer["schemas"],
-        check: m.checkQuestContent,
-      }),
-      (e: unknown) => {
-        servers.delete(repoRoot);
-        throw Object.assign(new Error(`the server's quest loader isn't built (npm run build -w @mmo-engine/engine-core): ${(e as Error).message}`), { status: 500 });
-      },
-    );
-    servers.set(repoRoot, p);
-  }
-  return p;
+/**
+ * The server's own quest schemas and cross-file check.
+ *
+ * They live in `@mmo-engine/kit-quests`, not in the engine: `ES5o`/`ES5p`
+ * moved the quests out when the engine stopped naming any part of them.
+ * The editor follows the kit because the kit is what the server loads, and
+ * it reads the built file through `packageModule` rather than importing
+ * the package, so the editor's own bundle stays free of it and a missing
+ * build says which workspace to build.
+ */
+export async function loadQuestServer(repoRoot: string): Promise<QuestServer> {
+  const m = (await packageModule(repoRoot, "kit-quests", "content.js")) as {
+    StepsFileSchema: unknown;
+    QuestsFileSchema: unknown;
+    NpcsFileSchema: unknown;
+    DialogsFileSchema: unknown;
+    checkQuestContent: QuestServer["check"];
+  };
+  return {
+    schemas: { steps: m.StepsFileSchema, quests: m.QuestsFileSchema, npcs: m.NpcsFileSchema, dialogs: m.DialogsFileSchema } as QuestServer["schemas"],
+    check: m.checkQuestContent,
+  };
 }
 
 function readJson(file: string): unknown {

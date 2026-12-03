@@ -53,9 +53,11 @@
 
 import * as crypto from "node:crypto";
 import { z } from "zod";
-import type { ExtensionPlayer, GatewayExtension } from "./extension.js";
+import type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./extension.js";
 import { openPorts, type PortSet } from "@mmo-engine/sdk";
 import {
+  type BodyPort,
+  type MagicPort,
   GATEWAY_PORTS,
   type BreakPort,
   type ChestPort,
@@ -139,7 +141,7 @@ import { buildSpawn, DespawnArgsSchema, listAssets, SpawnArgsSchema } from "../a
 import { resolveEntityTarget, resolveSpawnPoint, spawnBasicEntity } from "../admin/author.js";
 import { loadScatterContent, spawnScatterEntity } from "../procgen/scatter-spawn.js";
 import { parseEntityArg, type ItemService } from "../items/index.js";
-import { InteractActionSchema } from "../interact/index.js";
+import { InteractActionSchema } from "./requests.js";
 import { describeMatches, DropArgsSchema, ItemActionSchema, ItemPickArgsSchema, ItemsCommandArgsSchema, LootArgsSchema, pickDef } from "../admin/items.js";
 import { AddComponentArgsSchema, applyAddComponent } from "../admin/add-component.js";
 import { RemoveComponentArgsSchema, applyRemoveComponent } from "../admin/remove-component.js";
@@ -183,6 +185,7 @@ import {
   encodeSnapshotFromSim,
 } from "../snapshot.js";
 import type { ChunkDataSource } from "../procgen/chunk-source.js";
+import type { LessonTerms } from "../vocabulary.js";
 import { STEP_MS, TickLoop } from "../tick-loop.js";
 import { PartyBook, PartyOpSchema, type PartyResult, type PartyStore } from "../party.js";
 import { GuildBook, GuildOpSchema, type GuildResult, type GuildStore } from "../guild.js";
@@ -194,7 +197,6 @@ import { CHARACTER_CAPSULE, IntentSystem, IntegrateSystem, type SimSystem } from
 import { clearOfStatics } from "../prop-collision.js";
 import type { ScaleResolver } from "../scale.js";
 import { runCivicAdminCommand, type CivicService } from "../civic/index.js";
-import { lessonCost, lessonPoints, type Lessons } from "../residents/lessons.js";
 import { StatsSystem } from "../stats/stats-system.js";
 import { SimWorld } from "../world.js";
 import { decodeIntentMessage, sanitizeIntent } from "./intent.js";
@@ -220,8 +222,6 @@ import type { WorldCharacterSync } from "../world/character-sync.js";
 import { itemInstanceId, type WorldAtomicOps } from "../world/atomic-ops.js";
 import type { AtomicOpResult, MigrationRecord } from "@mmo-engine/world-server";
 import type { MasterySystem } from "../stats/mastery-system.js";
-import type { MagicSystem } from "../magic.js";
-import type { BodySystem } from "../body.js";
 import { PlayTelemetry } from "../stats/telemetry.js";
 import { DEFAULT_CREATION_RULES, parseLook, withHeld, withLost, type CreationRules, type ModularCatalog } from "@mmo-engine/art/character";
 import {
@@ -295,7 +295,7 @@ export interface GatewayOptions {
   disconnectGraceMs?: number;
   /** Full snapshot broadcast cadence, in ticks. Default 300. */
   snapshotEveryTicks?: number;
-  /** Sim systems; default [StatsSystem, IntentSystem, CombatSystem, IntegrateSystem]. */
+  /** Sim systems; default [StatsSystem, IntentSystem, IntegrateSystem]. A game's fighting arrives here, from its kit. */
   systems?: SimSystem[];
   /** Clock for heartbeat/grace math; default Date.now. Inject in tests. */
   clock?: () => number;
@@ -376,8 +376,8 @@ export interface GatewayOptions {
   damageStages?: Record<string, number[]> | (() => Record<string, number[]> | undefined);
   /** Needs rules: how long eating and drinking take (a cast; 0 at once). */
   needs?: { eatSeconds: number };
-  /** What a master townsperson's lesson gives and costs (content/lessons.json); absent: no lessons. */
-  lessons?: Lessons | null;
+  /** What a master townsperson's lesson gives and costs; absent: no lessons. */
+  lessons?: LessonTerms | null;
   /** The game day at a tick (0 is a Sunday): a pupil takes one lesson a day. Absent: a real day. */
   gameDay?: (tick: number) => number;
   /** Session token TTL. Default 24 h. */
@@ -463,12 +463,12 @@ export interface GatewayOptions {
    * The body system in the tick list (M2): each player is sent their own
    * body (0x18) as it changes. Default: no body messages.
    */
-  body?: BodySystem;
+  body?: BodyPort;
   /**
    * The magic system in the tick list (mana): each player is sent their
    * mana (0x1c) as it changes, and casts spells through it. Default: none.
    */
-  magic?: MagicSystem;
+  magic?: MagicPort;
   /**
    * Admin `spawn <creature>`: the creature ids this world knows and a pack
    * spawner (AI1). Default none: only scatter assets spawn.
@@ -568,7 +568,7 @@ export interface GatewayOptions {
 
 const avatarQuery = defineQuery([C.PlayerIntent]);
 
-/** 0x19 stance (M3): ids are checked against the rules by CombatSystem. */
+/** 0x19 stance (M3): ids are checked against the rules by the combat port. */
 const StanceSchema = z
   .object({
     kind: z.literal("stance"),
@@ -655,7 +655,7 @@ const VendorArgsSchema = z
   })
   .strict();
 
-/** 0x1a treat (M4): the part is checked against the rules by BodySystem. */
+/** 0x1a treat (M4): the part is checked against the rules by the body port. */
 const TreatSchema = z
   .object({
     kind: z.literal("treat"),
@@ -665,7 +665,7 @@ const TreatSchema = z
   })
   .strict();
 
-/** 0x1c cast: the spell is checked against the rules by MagicSystem. */
+/** 0x1c cast: the spell is checked against the rules by the magic port. */
 const CastSchema = z
   .object({
     kind: z.literal("cast"),
@@ -967,8 +967,8 @@ export class Gateway {
   private readonly worldSeed: bigint | null;
   private readonly groundHeightAt: ((x: number, z: number) => number) | null;
   private readonly mastery: MasterySystem | null;
-  private readonly body: BodySystem | null;
-  private readonly magic: MagicSystem | null;
+  private readonly body: BodyPort | null;
+  private readonly magic: MagicPort | null;
   /** The body message last sent to each session, as its JSON (see sendBody). */
   private readonly bodySent = new WeakMap<ClientSession, string>();
   private readonly skillsSent = new WeakMap<ClientSession, string>();
@@ -2201,7 +2201,7 @@ export class Gateway {
   private readonly canonicalInterestSets = new Map<string, ReadonlySet<string>>();
   private readonly globalOnlySet: ReadonlySet<string> = freezeCanonicalSet(new Set<string>([GLOBAL_SECTOR]));
   private tickFarVisible: readonly number[] | null = null;
-  private tickQuestExt: { pinnedResidentsOf?(characterId: number | null): string[] } | null | undefined = undefined;
+  private tickQuestExt: QuestExtension | null | undefined = undefined;
 
   /**
    * Fan one tick's state out to every connected session (broadcast). With MMO_UWS_CORK=1 the uWS
@@ -2263,7 +2263,7 @@ export class Gateway {
     this.playerIndex = null;
     this.tickFarVisible = frame ? farVisibleOf(this.world) : null;
     this.tickQuestExt = frame
-      ? ((this.extensions.get("quest") as unknown as { pinnedResidentsOf?(characterId: number | null): string[] } | undefined) ?? null)
+      ? ((this.extensions.get("quest") as QuestExtension | undefined) ?? null)
       : undefined;
     const bySector = frame ? this.namedBySector() : null;
     const dropped = frame && this.items ? this.droppedIndex() : null;
@@ -2580,7 +2580,7 @@ export class Gateway {
     // Quest NPCs of the active steps (IM5): their resident, when it stands in the world now.
     const quests = this.tickQuestExt !== undefined
       ? this.tickQuestExt
-      : (this.extensions.get("quest") as unknown as { pinnedResidentsOf?(characterId: number | null): string[] } | undefined);
+      : (this.extensions.get("quest") as QuestExtension | undefined);
     if (quests?.pinnedResidentsOf) {
       for (const name of quests.pinnedResidentsOf(s.character?.id ?? null)) {
         const e = this.residents?.entityOf(name);
@@ -4519,8 +4519,9 @@ export class Gateway {
   private teach(s: ClientSession, avatar: number, info: { npc: string; mastery?: string; grandMaster?: boolean }): void {
     const l = this.lessons;
     if (!l || !info.mastery || !this.mastery) return;
-    const skill = l.professions[info.mastery];
-    const i = skill === undefined ? -1 : this.mastery.index.of(skill);
+    const skill = l.skillOf(info.mastery);
+    if (skill === undefined) return;
+    const i = this.mastery.index.of(skill);
     if (i < 0) return;
     const who = s.character?.id ?? -1;
     const day = this.gameDay ? this.gameDay(this.tick) : Math.floor(Date.now() / 86_400_000);
@@ -4529,9 +4530,9 @@ export class Gateway {
     const sheet = this.mastery.sheetOf(avatar);
     const level = sheet.get(skill);
     const max = this.mastery.index.rules.max;
-    const points = lessonPoints(l, level, max, info.grandMaster === true);
-    if (points <= 0) return this.sendSystem(s, `You have nothing left to learn about ${skill} from them.`);
-    const cost = lessonCost(l, level, max);
+    const offer = l.offer(info.mastery, level, max, info.grandMaster === true);
+    if (!offer) return this.sendSystem(s, `You have nothing left to learn about ${skill} from them.`);
+    const { points, cost } = offer;
     const wallet = this.ports.first("wallet");
     if (cost > 0 && (!wallet || !wallet.spend(this.holderOf(s), cost, this.tick))) return this.sendSystem(s, `A lesson in ${skill} costs ${cost} gold.`);
     sheet.grant(i, points, Date.now());
@@ -6565,7 +6566,7 @@ export class Gateway {
       const talk = this.residents!.talk(eid, this.tick);
       if (!talk) return this.sendError(s, 4005, "they have nothing to say");
       // A townsperson who gives quests opens that dialog instead of their usual line (RS5 quest).
-      const questExt = this.extensions.get("quest") as unknown as { npcOfResident?(r: string): string | undefined; talkAt?(p: ExtensionPlayer, npc: string): void } | undefined;
+      const questExt = this.extensions.get("quest") as QuestExtension | undefined;
       const giver = questExt?.npcOfResident?.(talk.npc);
       if (giver !== undefined && questExt?.talkAt) {
         questExt.talkAt(this.extensionPlayer(s), giver);
@@ -6642,7 +6643,7 @@ export class Gateway {
 
   /** How long eating and drinking take, seconds (rules needs.json); 0 at once. */
   private readonly eatSeconds: number;
-  private readonly lessons: Lessons | null;
+  private readonly lessons: LessonTerms | null;
   private readonly gameDay: ((tick: number) => number) | undefined;
   /** The game day a pupil last took a lesson from a master, by character and npc. */
   private readonly lessonDay = new Map<string, number>();
