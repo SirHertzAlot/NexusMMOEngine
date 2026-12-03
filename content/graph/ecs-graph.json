@@ -6115,35 +6115,35 @@
       "confidence": "declared",
       "from": "system:mastery",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/mastery-system.ts:48",
+      "source": "packages/kit-progress/src/mastery-system.ts:45",
       "to": "field:Health.current"
     },
     {
       "confidence": "declared",
       "from": "system:mastery",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/mastery-system.ts:48",
+      "source": "packages/kit-progress/src/mastery-system.ts:45",
       "to": "field:Locomotion.mode"
     },
     {
       "confidence": "declared",
       "from": "system:mastery",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/mastery-system.ts:48",
+      "source": "packages/kit-progress/src/mastery-system.ts:45",
       "to": "field:PlayerIntent.mx"
     },
     {
       "confidence": "declared",
       "from": "system:mastery",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/mastery-system.ts:48",
+      "source": "packages/kit-progress/src/mastery-system.ts:45",
       "to": "field:PlayerIntent.my"
     },
     {
       "confidence": "declared",
       "from": "system:mastery",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/mastery-system.ts:48",
+      "source": "packages/kit-progress/src/mastery-system.ts:45",
       "to": "field:PlayerIntent.mz"
     },
     {
@@ -6248,126 +6248,126 @@
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "component:God"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Health.current"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Locomotion.mode"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.hunger"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.hungerMax"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.thirst"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.thirstMax"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:PlayerIntent.mx"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:PlayerIntent.my"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:PlayerIntent.mz"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Transform.py"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "reads",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "writes",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Health.current"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "writes",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.hunger"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "writes",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.hungerMax"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "writes",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.thirst"
     },
     {
       "confidence": "declared",
       "from": "system:needs",
       "kind": "writes",
-      "source": "packages/engine-core/src/stats/needs-system.ts:30",
+      "source": "packages/kit-progress/src/needs-system.ts:27",
       "to": "field:Needs.thirstMax"
     },
     {
@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "33f6ce94d4eeaa36d63a1e9160697becdf48eec1",
+    "builtFromCommit": "31db89418a1a654da801465621cad0ece66135ea",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7636,7 +7636,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "015ec19a307d1ee4f6a298515214e5b3fc170a931b14bdb0b677624cf6308c9e",
+    "graphHash": "47ed347824eec44567f48fa0b5459be40aaeb4e295a871b57b34586e815d72f3",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7657,7 +7657,7 @@
       "modules/authoring/module.json": "e2f90d4c03102cfe1a1348484633c9cfbeeed3f5f16bc1cbd9bfe916d4adb5b7",
       "modules/changes/module.json": "689f8abdbe66d974d44ce3eef1ef5d8d95c6b3d266846a71d19a85ffa788b708",
       "modules/character/module.json": "71245fb695f299b38df43125355a30d77d8008e22ecf22ced25733a72777f281",
-      "modules/character/server.js": "33b4e2331deea7cf9bd1c7dbd40a9f89c7c679c4656ecefe81c1527ab79d50ca",
+      "modules/character/server.js": "a90772b098ed5bccd517af3d4d0707579b64b56d9381b3b4431dbf46c90f454d",
       "modules/characters/module.json": "64066d43ae85a5dfa6616d9da2c21591e7f3b839ed9069ac72f9b268434fe253",
       "modules/chat/module.json": "3c9272de7ccc037eb80ef1a1b4d66a6e29479d4bfef09b91a12f1483982e45d2",
       "modules/civic/module.json": "3d6bd5b4897c234615996018de0896802adfe89032977647a571a966410b7208",
@@ -7666,7 +7666,7 @@
       "modules/combat/server.js": "eb374d765adcec397899119f88bb11806ef9499c2b4c0c99a3c7815c5cf413e0",
       "modules/core/module.json": "e4056a2b3f9dbde62122530b9b6d5ee5dc0d070decf30e662d9e7a820979f381",
       "modules/creatures/module.json": "095a85e81bfba6bef2cd6c00b0cbefdf2a4a19cda91197c1c32d0edb8775bfd9",
-      "modules/creatures/server.js": "dfd7459d00a74ab5f22b604bfc1a7e0e646d18ffbb30eca16751811d9af4454f",
+      "modules/creatures/server.js": "923129453552437e3fbe93eb78b9d43336d0b535566d57509de110f800c75c7a",
       "modules/database/module.json": "8e42b9b27f3fda10cd25f27464200d533a57c66a3afdf878385fdbbbe0bf4ba2",
       "modules/debug/module.json": "9b08a4c265ffdae0d26f858d1082df1cf54757d940dcefcfeed6870be8f8a919",
       "modules/dungeons/module.json": "275fc8c42758e2062978d1145a804dc99da4bd7890f7bf64d5e64f8d2564fd08",
@@ -7764,7 +7764,7 @@
       "packages/engine-core/src/guild-store.ts": "a3c5bda991c8ff110560c7433fcd536c77974c9b142a8f2115ea5947f3713629",
       "packages/engine-core/src/guild.ts": "ff22e7f2032025ffa3702310c86c637a54ef60c897ecd91b0dca139ebcb4236e",
       "packages/engine-core/src/hybrid-data-plane-bench.ts": "211c45e1750a4643ee00ea2c07a9b84996a5790a0cebba1a46cf576409a8bfa4",
-      "packages/engine-core/src/index.ts": "185d559b745f4265340d669851c30d21cf546b18ffd6021ccf9650a078b1d8da",
+      "packages/engine-core/src/index.ts": "60ea33e1d97b48206d07f1db74256c2ec048236e8afb1b34e4f4d18677732bdc",
       "packages/engine-core/src/interact/collapse.ts": "5dc9de04fdf7f2630d122b2a1bf602c0fa39f4306ad365e14804a12c657bcd36",
       "packages/engine-core/src/interact/index.ts": "d8b5b613ee7ed0e936170488f3329260f274ac9c792bc117dddaa447a83ecc95",
       "packages/engine-core/src/interact/places-store.ts": "821758c3491eac0aa6046d2cde2b9e7461bec469b70a8e4db868a93730524640",
@@ -7873,9 +7873,6 @@
       "packages/engine-core/src/social-store.ts": "288cfc87ef72382eaac797bcd32a608a0a8794c6f7f67645893630708d753c76",
       "packages/engine-core/src/spawn-override.ts": "fdcbd0238aa007b3aa26318648ba492fbd99e1fe78c271de1266e0cf87bcf9bb",
       "packages/engine-core/src/species-roster.ts": "d93a22d22cbb965a9a8bfc90e4fc2bdc639c557f2b8547d83b78cbe21d7730b3",
-      "packages/engine-core/src/stats/mastery-system.ts": "30a945780bba527cf739618f857ca344326fb63dc673593df4b1763c4315a370",
-      "packages/engine-core/src/stats/mastery.ts": "7a01b37f70c07da9bb70d9f3b0a68745eab241c066ea937d089d46ee97e478ed",
-      "packages/engine-core/src/stats/needs-system.ts": "be9db189d06bd36dd89e0270269d4fd507cf188fbf233c924ad73e29ec3c20a7",
       "packages/engine-core/src/stats/stat-book.ts": "6a89f5df0aa993fef0884d975ef9b9e0a19f4ff4825ddd01d767c525ed287e04",
       "packages/engine-core/src/stats/stats-system.ts": "f5ade22daecd45f832105320957ee5d2c2e79457469c579635f4b208750f5b65",
       "packages/engine-core/src/stats/telemetry.ts": "2600d42af108e478216f1c308353b24228dfa2542b6fe188560b81b30f831368",
@@ -7960,6 +7957,10 @@
       "packages/kit-economy/src/vendor.ts": "41e518e89d17cd0776b849d75bf0dbf912385aa60ff76bf9303612f2f0a578cd",
       "packages/kit-economy/src/wallet-store.ts": "a8ef85c5dbe516922e1ddff8fabd66cfefb55c2a62d9e049123b3f020d1dbd81",
       "packages/kit-economy/src/wallet.ts": "e0841edcbb1cfbf822e67eb2fb48395e4765c656c690dcf70d5e33f73d3e8afa",
+      "packages/kit-progress/src/index.ts": "b9e251deea63fd4e4ec13ce49b9591a46174155e69c105ca2563920fa720f29a",
+      "packages/kit-progress/src/mastery-system.ts": "bd623e43bcc1fcc0d1c820a03f6cf9a20f31aee24a82738fabc3f9d2df7d9f26",
+      "packages/kit-progress/src/mastery.ts": "7a01b37f70c07da9bb70d9f3b0a68745eab241c066ea937d089d46ee97e478ed",
+      "packages/kit-progress/src/needs-system.ts": "680ef7edaf7e151d2960606434c6bf1998e745ffefa1cba7d124ae92ea458812",
       "packages/kit-quests/src/content.ts": "e7a3c3cf4ba06d206f3ad080957175865466c309a0558f4ad15579702f320a53",
       "packages/kit-quests/src/generate.ts": "a6d4b19a60e8400a32066244799ed2eb6a44059042724c2cae30f83792ab28e7",
       "packages/kit-quests/src/index.ts": "cd9a853cf317fd23eda884ef1302c661a0db7aaa852fd31e1ac3fca662825569",
@@ -12264,7 +12265,7 @@
       "name": "mastery",
       "role": "simulation",
       "simName": "mastery",
-      "source": "packages/engine-core/src/stats/mastery-system.ts:44",
+      "source": "packages/kit-progress/src/mastery-system.ts:41",
       "tickIndex": 13
     },
     {
@@ -12290,7 +12291,7 @@
       "name": "needs",
       "role": "simulation",
       "simName": "needs",
-      "source": "packages/engine-core/src/stats/needs-system.ts:28",
+      "source": "packages/kit-progress/src/needs-system.ts:25",
       "tickIndex": 34
     },
     {

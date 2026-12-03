@@ -233,6 +233,19 @@ than the rules: a character's log rides their world record between regions, so
 validator for them, because the only thing that can say which rows are valid
 is whatever wrote them.
 
+The progression is the fourth. `@mmo-engine/kit-progress` holds what a
+character gets better at and what pushes them to act: `MasterySystem` for
+skills that grow by use and fade by neglect, `NeedsSystem` for hunger and
+thirst, and the sheet they are kept in. `modules/character/` and
+`modules/creatures/` build them from the package. This one is a port
+(`mastery`), and an unusually wide one — thirteen questions, two of which are
+the wire messages themselves, because the gateway used to build those out of
+the sheet's own arrays and a game whose skills are not two parallel arrays
+could not have been reached that way at all. What stayed with the engine is
+the part that is not a design: a `StatBook` is a field of `SimWorld`, and
+`StatsSystem` only copies what the engine already keeps into components, so a
+game that replaces this kit still has both.
+
 A dungeon run is its own host, so it cannot ask for a system by port: it was
 the one building them. It declares two slots instead, and a module fills
 them. `dungeons/combat-slot.ts` is its fighting and `dungeons/world-slot.ts`

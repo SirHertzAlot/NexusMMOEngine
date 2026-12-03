@@ -18,10 +18,7 @@ import { defineQuery, hasComponent } from "bitecs";
 import { PORTS } from "@mmo-engine/sdk";
 import { LocomotionMode, type SkillLineMessage, type SkillsMessage } from "@mmo-engine/protocol";
 import type { Discipline, SkillsRules } from "@mmo-engine/rules";
-import { Health, Locomotion, PlayerIntent } from "../components.js";
-import type { SimSystem } from "../systems.js";
-import type { SystemAccess } from "../system-access.js";
-import type { SimWorld } from "../world.js";
+import { Health, Locomotion, PlayerIntent, type SimSystem, type SimWorld, type SystemAccess } from "@mmo-engine/engine-core";
 import { SkillIndex, SkillSheet, skillRowsOf } from "./mastery.js";
 
 /** Seconds of effort that make one training use, and how hard each counts: the engine defaults (skills.json `pacing`). */
