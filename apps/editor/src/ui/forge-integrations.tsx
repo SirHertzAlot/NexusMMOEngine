@@ -31,6 +31,8 @@ import { vcsLocks, vcsStatus, type VcsFile } from "../vcs-client.js";
 import { playUiStore } from "./play-ui-store.js";
 import { codeStatus, type CodeStatus } from "../code-client.js";
 import { blenderLink, type BlenderLink } from "../blender-client.js";
+import { listRuntimes, type RuntimeList } from "../runtime-client.js";
+import { runtimeSummary, type Runtime } from "../runtime-probe.js";
 import { sinceLabel } from "../blender-link.js";
 import { serverChip } from "./forge-chrome.js";
 import type { PlayModeState } from "../play-mode.js";
@@ -44,6 +46,13 @@ export interface IntegrationRow {
   state: IntegrationState;
   /** One line. Never a guess: every detail here came from a real read. */
   detail: string;
+  /**
+   * The game channel this row's runtime speaks, where it speaks one
+   * (EU8). This list acts on nothing — the attaching is done in the
+   * inspector's own connect form, which is where a URL is used — so
+   * this is here to be read and reported, not to be pressed.
+   */
+  attach?: string;
 }
 
 export interface IntegrationInputs {
@@ -55,6 +64,8 @@ export interface IntegrationInputs {
   code: CodeStatus | null;
   /** What Blender has pushed through the live link (EU10). */
   blender: BlenderLink | null;
+  /** What answered on this machine's known ports (EU8). */
+  runtimes: RuntimeList | null;
   /** For the age on the Blender row; injectable so a test is not a clock. */
   now?: number;
 }
@@ -69,6 +80,25 @@ function count(n: number, one: string, many = `${one}s`): string {
  * reader as states change. `null` inputs mean "not read yet or not
  * reachable", which is reported as such rather than as healthy.
  */
+const ROLE_LABEL: Readonly<Record<Runtime["role"], string>> = {
+  region: "Region gateway",
+  edge: "Edge",
+  client: "Client dev server",
+  other: "Unknown service",
+  closed: "Nothing",
+};
+
+/** One found runtime as a row. `other` is a warning only in the sense that it is not ours. */
+export function runtimeRow(r: Runtime): IntegrationRow {
+  return {
+    id: `runtime-${r.port}`,
+    label: `${ROLE_LABEL[r.role]} · ${r.port}`,
+    state: r.role === "other" ? "warn" : "ok",
+    detail: r.detail,
+    ...(r.attach === null ? {} : { attach: r.attach }),
+  };
+}
+
 export function integrationRows(input: IntegrationInputs): IntegrationRow[] {
   const rows: IntegrationRow[] = [];
 
@@ -82,6 +112,29 @@ export function integrationRows(input: IntegrationInputs): IntegrationRow[] {
         ? "play server running; debug queries and tick timings available"
         : `${server.label} — start play mode to attach`,
   });
+
+  // EU8: what is actually running on this machine. The row above is the
+  // server THIS editor started; these are found by asking, so one of them
+  // is usually that same server and the rest are whatever else is up.
+  if (input.runtimes === null) {
+    rows.push({
+      id: "runtimes",
+      label: "Runtimes here",
+      state: "absent",
+      detail: "not looked for — the dev host is not serving /api/editor/runtimes",
+    });
+  } else {
+    const live = input.runtimes.runtimes.filter((r) => r.role !== "closed");
+    if (live.length === 0) {
+      rows.push({
+        id: "runtimes",
+        label: "Runtimes here",
+        state: "absent",
+        detail: `${runtimeSummary(input.runtimes.runtimes)} (${input.runtimes.probed.join(", ")})`,
+      });
+    }
+    for (const r of live) rows.push(runtimeRow(r));
+  }
 
   if (input.vcs === null) {
     rows.push({
@@ -250,6 +303,7 @@ export function useIntegrations(periodMs = POLL_MS): IntegrationInputs {
   // probed once rather than every poll.
   const [code, setCode] = React.useState<CodeStatus | null>(null);
   const [blender, setBlender] = React.useState<BlenderLink | null>(null);
+  const [runtimes, setRuntimes] = React.useState<RuntimeList | null>(null);
 
   React.useEffect(() => {
     let live = true;
@@ -268,6 +322,10 @@ export function useIntegrations(periodMs = POLL_MS): IntegrationInputs {
         (b) => live && setBlender(b),
         () => live && setBlender(null),
       );
+      listRuntimes().then(
+        (r) => live && setRuntimes(r),
+        () => live && setRuntimes(null),
+      );
       fetchEcsGraph().then(
         (p) => live && setGraph(checkGraphStaleness(p.meta.builtFromCommit, null, p.currentHead)),
         () => live && setGraph(null),
@@ -285,7 +343,7 @@ export function useIntegrations(periodMs = POLL_MS): IntegrationInputs {
     };
   }, [periodMs]);
 
-  return { play: pmState, vcs, locks, graph, code, blender };
+  return { play: pmState, vcs, locks, graph, code, blender, runtimes };
 }
 
 export function ForgeIntegrationsPanel(): React.JSX.Element {

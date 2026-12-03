@@ -318,8 +318,23 @@ list, not a blocker.
   already polls the server log pushes into it, and the bakes store is
   mirrored by one subscription. Server lines take their level from the
   same `lineTone` the Server tab colours by, so the two cannot disagree.
-  Runtime discovery (probe local ports, list, attach) is still open; the
-  attach half exists in `server-gate.ts` and `mirror-connect.ts`.
+  **Runtime discovery** is the other half, and it is built now:
+  `runtime-host.ts` asks this machine's known ports what they are and
+  `runtime-probe.ts` (pure) decides what each answer means. Nothing is
+  identified from a port being open — the region gateway is the one that
+  answers `GET /health` with the plain text "ok", the edge the one whose
+  health is JSON carrying `core`, which is repeated as it stands because
+  "the edge is up and the region is not" is the state that looks like
+  the game being broken. Anything else that answers is reported as
+  exactly that. It is a list rather than a port sweep, deliberately: a
+  range scan would be slower, noisier, recognise no more, and an editor
+  that quietly probes a hundred ports on someone's machine is not a
+  thing to build by accident. The findings appear twice — read-only rows
+  in the Integrations list, and in the inspector's connect form, where
+  the ones that speak the game channel fill the URL field in
+  (`ui/found-runtimes.tsx`). Filling in, not connecting: connecting
+  signs in, and a button that says "found a server" must not also log
+  you into it.
 - **EU9** — VS Code handoff (not an embedded IDE). Built:
   `code-handoff.ts` (pure: parse `file:line`, the refusals, the URI and
   the copyable command), `code-host.ts` (`GET /api/editor/code`,

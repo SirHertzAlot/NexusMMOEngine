@@ -136,6 +136,7 @@ import { validateHudLayout } from "./ui/hud-editor-logic.js";
 import { handleStringsRoute } from "./strings-host.js";
 import { handleScaleRoute } from "./scale-host.js";
 import { handleCodeRoute } from "./code-host.js";
+import { askPort, handleRuntimesRoute } from "./runtime-host.js";
 import { handleBlenderRoute } from "./blender-host.js";
 import { handleContentDocsRoute } from "./content-docs-host.js";
 import { handleGameRoute } from "./game-host.js";
@@ -1591,6 +1592,17 @@ export function editorHost(options: EditorHostOptions): Plugin {
           );
           if (codeReply) {
             sendJson(res, codeReply.status, codeReply.body);
+            return;
+          }
+          // What of this game is running on this machine (runtime-host.ts, EU8).
+          const runtimesReply = await handleRuntimesRoute(req.method ?? "GET", scenesUrl.pathname, scenesUrl.search, {
+            ask: askPort,
+            // The one runtime this host knows for certain, because it
+            // started it. Everything else is identified from its answer.
+            ourPort: () => owned?.port ?? null,
+          });
+          if (runtimesReply) {
+            sendJson(res, runtimesReply.status, runtimesReply.body);
             return;
           }
           // The global scale document (content/scale.json, scale-host.ts).

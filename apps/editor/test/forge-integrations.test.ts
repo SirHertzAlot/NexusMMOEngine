@@ -27,10 +27,18 @@ function file(path: string, over: Partial<VcsFile> = {}): VcsFile {
 /** Everything unreachable: the state the panel is in before its first read. */
 const NOW = Date.UTC(2026, 10, 26, 12, 0, 0);
 
-const COLD: IntegrationInputs = { play: "idle", vcs: null, locks: null, graph: null, code: null, blender: null, now: NOW };
+const COLD: IntegrationInputs = { play: "idle", vcs: null, locks: null, graph: null, code: null, blender: null, runtimes: null, now: NOW };
 
 const WARM: IntegrationInputs = {
   play: "running",
+  runtimes: {
+    probed: [7777, 3000, 5173],
+    runtimes: [
+      { port: 7777, role: "region", detail: "the region gateway the editor started", attach: "ws://127.0.0.1:7777", ours: true },
+      { port: 3000, role: "edge", detail: "the edge, with the region behind it up", attach: null, ours: false },
+      { port: 5173, role: "closed", detail: "nothing is listening (the client's dev server)", attach: null, ours: false },
+    ],
+  },
   vcs: { branch: "main", files: [] },
   locks: {},
   graph: { state: "synced", graphCommit: "abc1234", compareCommit: "abc1234", compareLabel: "repo HEAD", reason: "synced · abc1234" },
@@ -144,10 +152,20 @@ describe("the rows for what the mockups show and we had not built", () => {
   });
 
   it("keeps a fixed order, so the list does not reshuffle as states change", () => {
-    assert.deepEqual(
-      integrationRows(COLD).map((r) => r.id),
-      integrationRows(WARM).map((r) => r.id),
-    );
+    // Since EU8 one part of the list is found rather than fixed: a row
+    // per runtime discovery turned up on this machine. Those sit
+    // together, in one place, right after the runtime node — so the
+    // rows that are always there keep their order whatever is running.
+    const always = (input: IntegrationInputs): string[] =>
+      integrationRows(input).map((r) => r.id).filter((id) => id !== "runtimes" && !id.startsWith("runtime-"));
+    assert.deepEqual(always(COLD), always(WARM));
+    assert.deepEqual(always(COLD), ["runtime", "worktree", "locks", "graph", "vscode", "blender"]);
+    // Nothing found says so in one row, in the same place.
+    assert.deepEqual(integrationRows(COLD).map((r) => r.id).slice(0, 3), ["runtime", "runtimes", "worktree"]);
+    // WARM found two, so its own "nothing found" row gives way to them,
+    // and they sit between the runtime node and the worktree.
+    const warm = integrationRows(WARM).map((r) => r.id);
+    assert.deepEqual(warm.slice(0, 4), ["runtime", "runtime-7777", "runtime-3000", "worktree"]);
   });
 });
 
@@ -156,13 +174,16 @@ describe("the panel", () => {
     const html = renderToStaticMarkup(
       React.createElement(ForgeIntegrationsView, { rows: integrationRows(COLD) }),
     );
-    assert.match(html, /0 of 6 connected/);
+    assert.match(html, /0 of 7 connected/);
     const warm = renderToStaticMarkup(
       React.createElement(ForgeIntegrationsView, { rows: integrationRows(WARM) }),
     );
-    assert.match(warm, /6 of 6 connected/);
+    assert.match(warm, /8 of 8 connected/);
   });
 
+  // Still true with discovery in it: a found runtime's game channel is
+  // shown to be read, and the attaching is done in the inspector's own
+  // connect form, which is where a URL is used (ui/found-runtimes.tsx).
   it("acts on nothing: it is a read-out", () => {
     const html = renderToStaticMarkup(
       React.createElement(ForgeIntegrationsView, { rows: integrationRows(WARM) }),

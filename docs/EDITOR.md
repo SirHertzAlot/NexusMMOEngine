@@ -567,6 +567,41 @@ when you save it. The scene the workspace had open stays the one
 **Play** would run, so going to look at the game from a stage plays the
 scene, not the prefab.
 
+## 2m. What is running on this machine (ROADMAP EU8)
+
+The editor could always connect to a running server; you had to know
+its URL and type it. Discovery asks this machine's known ports what
+they are:
+
+| Port | Asked | A real one answers |
+| --- | --- | --- |
+| 7777 | `GET /health` | `ok` as plain text — the region gateway, on the same port as the game channel |
+| 3000 | `GET /health` | JSON carrying `core`, the edge's own view of the region behind it |
+| 5173 | `GET /` | HTML — the client's dev server |
+
+Nothing is identified from a port being open: a port that answers
+something else is reported as "something is listening, and it is not
+one of ours", and a port nothing answers on is closed, which is not a
+fault. The edge's view of the core is repeated as it stands, because
+"the edge is up and the region is not" is the state that looks like the
+game being broken.
+
+It is a list and not a sweep. A range scan would be slower, noisier,
+recognise no more than the three above, and an editor that quietly
+probes a hundred ports on someone's machine is not a thing to build by
+accident. `GET /api/editor/runtimes?port=7779` asks about one more.
+Every URL is built by the host from a port number against 127.0.0.1, so
+there is no host to pass in and no way to point this at another
+machine.
+
+The findings show up twice. **Integrations** gets a row per runtime
+found, and stays a read-out. The **ECS inspector's** connect form lists
+the ones that speak the game channel, and pressing one fills the URL
+field in — filling in, not connecting, because connecting signs in and
+a button that says "found a server" must not also log you into it. The
+editor marks the one it started itself, which is the only one it knows
+for certain; everything else is identified from its answer.
+
 ## 3. Art Asset Pipeline
 
 Folder convention (repo root):

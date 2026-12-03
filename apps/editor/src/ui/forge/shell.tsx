@@ -232,6 +232,13 @@ const CODE: CodeStatus = {
 function IntegrationsShot(): React.JSX.Element {
   const rows = integrationRows({
     play: "running",
+    runtimes: {
+      probed: [7777, 3000, 5173],
+      runtimes: [
+        { port: 7777, role: "region", detail: "the region gateway the editor started", attach: "ws://127.0.0.1:7777", ours: true },
+        { port: 3000, role: "edge", detail: "the edge, with the region behind it up", attach: null, ours: false },
+      ],
+    },
     vcs: {
       branch: "claude/editor-ui-2026",
       files: [file("content/scenes/arena.json"), file("content/rules/combat.json")],
