@@ -15,6 +15,7 @@
 
 import * as React from "react";
 import { playUiStore, requestPlayStart, requestPlayStop, requestPlayTick, setPlayAutoRefresh, setPlayEntityId } from "./play-mode.js";
+import { onGoPlayRequest } from "./go-play.js";
 import { moduleRegistry, useModuleRegistry } from "./modules-panel.js";
 import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, StatusChip, TreeItem, notify, useLocalStorage } from "./components.js";
 import { clipboardVersion, subscribeClipboard } from "./clipboard.js";
@@ -345,6 +346,12 @@ export function App(): React.JSX.Element {
 
   const playSavedRef = React.useRef(playSaved);
   playSavedRef.current = playSaved;
+  // The Scenes workspace's Game segment (EU6) asks the shell to play,
+  // because play mode is a workspace of its own: ui/go-play.ts. It is the
+  // same goPlay the toolbar's Play and F5 run, so there is one path in.
+  const goPlayRef = React.useRef(goPlay);
+  goPlayRef.current = goPlay;
+  React.useEffect(() => onGoPlayRequest(() => goPlayRef.current()), []);
   const savedSetups = savedSetupsStore.useValue();
 
   /** The shell's own commands for Ctrl K: what the menus, toolbar and shortcuts do, plus the layout and play settings. */

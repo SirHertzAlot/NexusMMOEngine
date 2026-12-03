@@ -31,8 +31,9 @@ import {
 } from "@mmo-engine/scene";
 import { keepLiveTransform, liveTransform, placePrefab, type LiveTransform } from "@mmo-engine/scene";
 import { clearOverride, prefabFromNodes } from "@mmo-engine/scene";
+import { STAGE_ROOT, emptyPrefab, prefabAsScene, prefabFromStage, stageProblems } from "@mmo-engine/scene";
 import { GameplaySaveError, loadGameplay, saveGameplayRemote, type GameplayIssue } from "../gameplay-client.js";
-import { prefabNames, prefabOf, prefabTableContent } from "../scene-prefab.js";
+import { prefabNames, prefabOf, prefabTableContent, suggestPrefabName } from "../scene-prefab.js";
 import { SceneSaveError, getScene, listScenes, saveScene } from "../scenes-client.js";
 import { onNewSceneRequest, openScene, takeNewSceneRequest } from "../open-scene.js";
 import { parentIdOf, withFreshIds } from "../scene-node-copy.js";
@@ -56,6 +57,9 @@ import { editorSelection, useEditorSelection, type SelectionSource } from "./edi
 import { SceneViewport } from "./scene-viewport.js";
 import { ScenePalette } from "./scene-palette.js";
 import { MakePrefabDialog, PrefabInstanceCard } from "./make-prefab-dialog.js";
+import { StageModeBar, StagePlaceholder, type StageMode } from "./stage-mode-bar.js";
+import { getViewportActions } from "./viewport-actions.js";
+import { requestGoPlay } from "./go-play.js";
 
 /** Scene names become file names: lowercase letters, digits and dashes, starting with a letter or digit. */
 export const SCENE_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -114,11 +118,28 @@ export function ScenesPanel(): React.JSX.Element {
   // places, say what it overrides, and add to it without dropping the rest.
   const [prefabTable, setPrefabTable] = React.useState<unknown>(null);
   const [making, setMaking] = React.useState(false);
+  // EU6: which document this workspace is editing. "scene" is the open
+  // scene; "prefab" is one prefab on its own (the stage, prefab-stage.ts),
+  // edited with the same outliner, details form, gizmos and undo. Game is
+  // not a document — it hands over to play mode — so it is not a mode.
+  const [mode, setMode] = React.useState<StageMode>("scene");
+  const [stage, setStage] = React.useState<string | null>(null);
   const [makeBusy, setMakeBusy] = React.useState(false);
   const [makeIssues, setMakeIssues] = React.useState<GameplayIssue[]>([]);
   const renameCancelled = React.useRef(false);
   const doc = hist.doc;
   const node = selected ? findNode(doc, selected) : undefined;
+  /** A document is open to edit: a scene, or a prefab on the stage. */
+  const opened = mode === "scene" ? open !== null : stage !== null;
+  /** What is on screen, in words, for the messages that name it. */
+  const docLabel = mode === "prefab" ? `prefab "${stage ?? ""}"` : `scene "${open ?? ""}"`;
+  /**
+   * Every problem with what is on screen. A scene is validated as a
+   * scene; the stage is validated as the prefab it would be written as,
+   * which also refuses what a scene node can carry and a prefab cannot.
+   */
+  const docIssues = (d: SceneDoc): SceneIssue[] =>
+    mode === "prefab" ? (stage === null ? [] : stageProblems(d, stage)) : validateScene(d);
 
   // Selection is shared with the rest of the editor (editor-selection.ts):
   // picking in the viewport or the outliner publishes the node; a node
@@ -156,15 +177,19 @@ export function ScenesPanel(): React.JSX.Element {
     const t = liveTransform(shared.components);
     if (t) setLive({ label: shared.label, t });
   }, [shared]);
-  // Play mode runs the open scene, saved or not (open-scene.ts).
+  // Play mode runs the open SCENE, saved or not (open-scene.ts). While a
+  // prefab is on the stage the document on screen is not a scene, so the
+  // last scene stays the one Play would run rather than being replaced by
+  // a stage nothing can play.
   React.useEffect(() => {
+    if (mode !== "scene") return;
     openScene.set(open ? { name: open, doc } : null);
-  }, [open, doc]);
+  }, [mode, open, doc]);
 
   const run = (label: string, fn: Parameters<History["apply"]>[1]): void => {
     try {
       hist.apply(label, fn);
-      setIssues(validateScene(hist.doc));
+      setIssues(docIssues(hist.doc));
       setStatus("");
     } catch (e) {
       setStatus((e as Error).message);
@@ -250,9 +275,10 @@ export function ScenesPanel(): React.JSX.Element {
     }
   };
 
-  // Toolbar Save/Undo/Redo target while a scene is open.
+  // Toolbar Save/Undo/Redo target while a document is open — the scene,
+  // or the prefab on the stage (EU6), which saves to the prefabs table.
   useDocActions(() => {
-    if (!open) return null;
+    if (!opened) return null;
     const pasteNode = (parentId: string | null): void => {
       const data = readClipboard("scene-node") as SceneNode | null;
       if (!data) {
@@ -264,7 +290,7 @@ export function ScenesPanel(): React.JSX.Element {
       select(node.id);
     };
     return {
-      label: `scene "${open}"`,
+      label: docLabel,
       canSave: hist.dirty,
       canUndo: hist.canUndo,
       canRedo: hist.canRedo,
@@ -272,12 +298,12 @@ export function ScenesPanel(): React.JSX.Element {
       save,
       undo: () => {
         hist.undo();
-        setIssues(validateScene(hist.doc));
+        setIssues(docIssues(hist.doc));
         bump();
       },
       redo: () => {
         hist.redo();
-        setIssues(validateScene(hist.doc));
+        setIssues(docIssues(hist.doc));
         bump();
       },
       // Edit menu: the outliner selection is the clipboard unit.
@@ -319,10 +345,17 @@ export function ScenesPanel(): React.JSX.Element {
       // File menu.
       canSaveAll: hist.dirty,
       canRevert: hist.dirty,
-      canImport: true,
+      // Importing a scene document over a prefab is not a thing: the
+      // stage's import is "open another prefab".
+      canImport: mode === "scene",
       canExport: true,
       saveAll: save,
       revert: () => {
+        if (mode === "prefab") {
+          if (stage !== null) loadPrefab(stage);
+          return;
+        }
+        if (open === null) return;
         getScene(open).then(
           (d) => {
             hist.replace(d);
@@ -334,6 +367,8 @@ export function ScenesPanel(): React.JSX.Element {
         );
       },
       importFile: () => {
+        // Scene mode only (canImport), so there is an open scene to import into.
+        if (open === null) return;
         const input = document.createElement("input");
         input.type = "file";
         input.accept = "application/json";
@@ -366,11 +401,14 @@ export function ScenesPanel(): React.JSX.Element {
         input.click();
       },
       exportFile: () => {
-        const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
+        // The stage exports the prefab it would write, not the scene
+        // wrapper it is edited in: what comes out is a prefab file.
+        const out = mode === "prefab" && stage !== null ? prefabFromStage(doc, stage) : doc;
+        const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${open}.scene.json`;
+        a.download = mode === "prefab" ? `${stage}.prefab.json` : `${open}.scene.json`;
         a.click();
         // Revoking in the same task can cancel the download in some browsers.
         setTimeout(() => URL.revokeObjectURL(url), 0);
@@ -407,7 +445,100 @@ export function ScenesPanel(): React.JSX.Element {
       (e: Error) => setStatus(e.message),
     );
   };
+  /**
+   * Write the stage back as its prefab, through the prefabs data table
+   * (the same route the Gameplay grids use, so the host validates it).
+   * Refusals are shown and nothing is written; what the stage cannot be
+   * is checked here first, so a refusal is something to read rather than
+   * a failed request.
+   */
+  const saveStage = async (): Promise<void> => {
+    if (stage === null) return;
+    const problems = stageProblems(hist.doc, stage);
+    if (problems.length > 0) {
+      setIssues(problems);
+      setStatus(`prefab "${stage}" refused - nothing was written`);
+      return;
+    }
+    try {
+      const content = prefabTableContent(prefabTable, prefabFromStage(hist.doc, stage));
+      await saveGameplayRemote("prefabs", content);
+      setPrefabTable(content);
+      hist.markSaved();
+      setIssues([]);
+      setStatus(`saved prefab "${stage}" - every scene that places it follows it`);
+      bump();
+    } catch (e) {
+      if (e instanceof GameplaySaveError) setIssues(e.issues.map((i) => ({ path: i.path, message: i.message })));
+      setStatus(`${e instanceof Error ? e.message : String(e)} - nothing was written`);
+    }
+  };
+  /** Put a prefab on the stage. The table is already in hand (readPrefabs). */
+  const loadPrefab = (name: string): void => {
+    const prefab = prefabOf(prefabTable, name);
+    if (!prefab) {
+      setStatus(`no prefab called "${name}" in the prefabs table`);
+      return;
+    }
+    hist.replace(prefabAsScene(prefab));
+    setStage(name);
+    setSel(NO_SELECTION);
+    setIssues(stageProblems(hist.doc, name));
+    const kids = prefab.children?.length ?? 0;
+    setStatus(`${kids} ${kids === 1 ? "node" : "nodes"} in it; Save writes content/prefabs/${name}.prefab.json`);
+    bump();
+  };
+  // A prefab opens at the world origin and is usually small, so the
+  // camera the last scene left behind is looking at nothing. Frame it
+  // once the viewport has rebuilt its scene from the new document — the
+  // same "reset" the View menu and the viewport's own Frame button run.
+  React.useEffect(() => {
+    if (mode !== "prefab" || stage === null) return;
+    const id = setTimeout(() => getViewportActions()?.reset(), 150);
+    return () => clearTimeout(id);
+  }, [mode, stage]);
+
+  /** An empty prefab on the stage; Save writes the file. */
+  const newPrefab = (): void => {
+    const name = suggestPrefabName([], prefabNames(prefabTable));
+    hist.replace(prefabAsScene(emptyPrefab(name)));
+    setStage(name);
+    setSel(NO_SELECTION);
+    setIssues([]);
+    setStatus(`new prefab "${name}" - add its nodes, then Save to write the file`);
+    bump();
+  };
+  /** Leaving what is on screen: unsaved edits are the author's to keep. */
+  const mayLeave = (): boolean => !hist.dirty || window.confirm(`Discard the unsaved changes to ${docLabel}?`);
+  const goScene = (): void => {
+    if (mode === "scene" || !mayLeave()) return;
+    setMode("scene");
+    setStage(null);
+    setSel(NO_SELECTION);
+    setIssues([]);
+    if (open) load(open);
+    else {
+      hist.replace(emptyScene("untitled", "arena"));
+      bump();
+    }
+  };
+  const goPrefab = (): void => {
+    if (mode === "prefab" || !mayLeave()) return;
+    setMode("prefab");
+    setStage(null);
+    setSel(NO_SELECTION);
+    setIssues([]);
+    // Nothing is on the stage yet: a valid empty document behind the
+    // placeholder, so every panel that reads the open document still can.
+    hist.replace(prefabAsScene(emptyPrefab("prefab")));
+    setStatus("prefab mode - open a prefab above, or start a new one");
+    bump();
+  };
   const save = (): void => {
+    if (mode === "prefab") {
+      void saveStage();
+      return;
+    }
     if (!open) return;
     saveScene(open, doc).then(
       () => {
@@ -436,7 +567,7 @@ export function ScenesPanel(): React.JSX.Element {
     hist.replace(emptyScene(name, "arena"));
     setOpen(name);
     setSel(NO_SELECTION);
-    setIssues(validateScene(hist.doc));
+    setIssues(docIssues(hist.doc));
     setNaming(null);
     setNameError("");
     bump();
@@ -486,18 +617,54 @@ export function ScenesPanel(): React.JSX.Element {
           </div>
         </div>
       )}
+      {/* EU6: which document this workspace edits, and the handover to play. */}
+      <StageModeBar
+        mode={mode}
+        prefabs={prefabNames(prefabTable)}
+        prefab={stage}
+        dirty={hist.dirty}
+        onScene={goScene}
+        onGame={() => {
+          // Play runs the open scene; the segment is the same path as the
+          // toolbar's Play, so a dirty stage is the author's business and
+          // nothing here stops them going to look at the game.
+          requestGoPlay();
+        }}
+        onPrefabMode={goPrefab}
+        onOpenPrefab={(name) => {
+          if (mayLeave()) loadPrefab(name);
+        }}
+        onNewPrefab={() => {
+          if (mayLeave()) newPrefab();
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <Select size="md" value={open ?? ""} onChange={(e) => e.target.value && load(e.target.value)} aria-label="Open scene">
-          <option value="">{names.length ? "Open scene…" : "No scenes yet"}</option>
-          {names.map((n) => <option key={n}>{n}</option>)}
-        </Select>
-        <Button size="sm" variant="outline" onClick={create}>New</Button>
-        <Button size="sm" disabled={!open} onClick={save}>Save{hist.dirty ? " *" : ""}</Button>
-        <Button size="sm" variant="outline" disabled={!open} onClick={() => open && load(open)}>Reload</Button>
-        <Button size="sm" variant="outline" disabled={!hist.canUndo} onClick={() => { hist.undo(); setIssues(validateScene(hist.doc)); bump(); }}>Undo</Button>
-        <Button size="sm" variant="outline" disabled={!hist.canRedo} onClick={() => { hist.redo(); setIssues(validateScene(hist.doc)); bump(); }}>Redo</Button>
+        {mode === "scene" && (
+          <>
+            <Select size="md" value={open ?? ""} onChange={(e) => e.target.value && load(e.target.value)} aria-label="Open scene">
+              <option value="">{names.length ? "Open scene…" : "No scenes yet"}</option>
+              {names.map((n) => <option key={n}>{n}</option>)}
+            </Select>
+            <Button size="sm" variant="outline" onClick={create}>New</Button>
+          </>
+        )}
+        <Button size="sm" disabled={!opened} onClick={save}>Save{hist.dirty ? " *" : ""}</Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!opened}
+          onClick={() => {
+            if (mode === "prefab") {
+              if (stage !== null) loadPrefab(stage);
+            } else if (open) load(open);
+          }}
+        >
+          Reload
+        </Button>
+        <Button size="sm" variant="outline" disabled={!hist.canUndo} onClick={() => { hist.undo(); setIssues(docIssues(hist.doc)); bump(); }}>Undo</Button>
+        <Button size="sm" variant="outline" disabled={!hist.canRedo} onClick={() => { hist.redo(); setIssues(docIssues(hist.doc)); bump(); }}>Redo</Button>
         <span className="text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>{status}</span>
-        {open && doc.kind !== "frontend" && (
+        {mode === "scene" && open && doc.kind !== "frontend" && (
           <span className="text-xs" style={{ color: "var(--m3-on-surface-variant)" }} data-testid="play-hint">
             Play mode runs "{open}"{hist.dirty ? " with your unsaved edits (the file stays as saved)" : ""}
           </span>
@@ -516,7 +683,7 @@ export function ScenesPanel(): React.JSX.Element {
         <section className="m3-scroll min-h-0 overflow-auto" aria-label="Outliner">
           <SectionTitle>Outliner</SectionTitle>
           <div className="mb-2 flex flex-wrap gap-1">
-            <Button size="sm" variant="outline" disabled={!open} onClick={() => {
+            <Button size="sm" variant="outline" disabled={!opened} onClick={() => {
               const id = nextId(doc, "node");
               run("add node", (d) => addNode(d, selected, { id, kind: "group" }));
               select(id);
@@ -634,10 +801,10 @@ export function ScenesPanel(): React.JSX.Element {
               ))}
             </div>
           )}
-          {open && doc.nodes.length === 0 && <p className="text-xs opacity-70">Empty scene. Add a node.</p>}
+          {mode === "scene" && open && doc.nodes.length === 0 && <p className="text-xs opacity-70">Empty scene. Add a node.</p>}
         </section>
         <ScenePalette
-          enabled={Boolean(open)}
+          enabled={opened}
           onPlace={(prefab, position) => {
             const placed = placePrefab(hist.doc, prefab, position);
             run(`place ${prefab}`, () => placed.doc);
@@ -646,6 +813,9 @@ export function ScenesPanel(): React.JSX.Element {
         />
         </div>
         <section className="min-h-0" aria-label="Viewport">
+          {mode === "prefab" && stage === null ? (
+            <StagePlaceholder prefabs={prefabNames(prefabTable)} />
+          ) : (
           <SceneViewport
             doc={doc}
             selection={sel}
@@ -678,6 +848,7 @@ export function ScenesPanel(): React.JSX.Element {
             }}
             onDelete={() => deleteSelection()}
           />
+          )}
         </section>
         <section className="m3-scroll min-h-0 overflow-auto" aria-label="Details">
           <SectionTitle>Details</SectionTitle>
@@ -688,7 +859,19 @@ export function ScenesPanel(): React.JSX.Element {
           )}
           <AlignBar count={sel.ids.length} onAlign={alignSelection} onDistribute={distributeSelection} />
           {!node ? (
-            open ? (
+            mode === "prefab" ? (
+              stage === null ? (
+                <p className="text-xs opacity-70">Open a prefab above, or start a new one.</p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs opacity-70">
+                    The root is the prefab itself: components on it are the bundle every instance gets. Its children are the
+                    prefab's own nodes.
+                  </p>
+                  <Button size="sm" variant="outline" onClick={() => select(STAGE_ROOT)}>Select the prefab root</Button>
+                </div>
+              )
+            ) : open ? (
               <div className="flex flex-col gap-2">
                 <Label>Scene kind</Label>
                 <Select size="md" value={doc.kind} onChange={(e) => run("scene kind", (d) => ({ ...d, kind: e.target.value as SceneKind }))}>
@@ -700,7 +883,9 @@ export function ScenesPanel(): React.JSX.Element {
                   select(id);
                 }}>Add root node</Button>
               </div>
-            ) : <p className="text-xs opacity-70">Open or create a scene.</p>
+            ) : (
+              <p className="text-xs opacity-70">Open or create a scene.</p>
+            )
           ) : (
             <div className="flex flex-col gap-2">
               <Label>Id</Label>

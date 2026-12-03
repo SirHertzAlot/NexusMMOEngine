@@ -466,3 +466,4 @@ export * from "./prefab.js";
 export * from "./scale.js";
 export * from "./measurement.js";
 export * from "./prefab-author.js";
+export * from "./prefab-stage.js";

@@ -511,6 +511,62 @@ showed which of a node's fields were the instance's own, so an override
 read as the prefab's value and editing the prefab looked like it had
 done nothing.
 
+## 2l. Scene, Game, Prefab: editing a prefab on its own (ROADMAP EU6)
+
+Over the Scenes workspace is a three-way segment, the one both 2026
+mockups draw. Two of the three are documents this workspace edits and
+the third is not a document at all:
+
+- **Scene** — the open scene, as before.
+- **Game** — the running game. Picking it is the same path as the
+  toolbar's **Play** and `F5`: play mode is a workspace of its own, so
+  the segment hands over to it (`ui/go-play.ts` asks, `App.tsx`
+  answers) rather than being a second way to drive a server. That is
+  why Game never reads as the active segment here — once it is running,
+  this panel is not the one on screen.
+- **Prefab** — one prefab, on its own, away from the scenes that place
+  it.
+
+Prefab mode is worth reading closely, because almost none of it is new
+code. A prefab file and a scene node are nearly the same document — a
+kind, a component bundle, children — so a prefab is opened as a scene
+of exactly one root node ("the stage"), and from there it is the editor
+you already have: the Outliner, the Details form, the gizmos,
+multi-select, align and distribute, undo and redo, the content palette
+to drag a creature in, even **Make prefab**, which inside a stage is
+how a prefab comes to place another one. The two conversions are
+`packages/scene/src/prefab-stage.ts` and they are pure; the round trip
+is what its tests hold, so a prefab cannot lose a field by being looked
+at.
+
+The stage's root **is** the prefab: components on it are the bundle
+every instance gets, and its children are the prefab's own nodes, at
+the positions the prefab puts them. Two things a scene node can carry
+and a prefab cannot are refused rather than dropped, since both are a
+position someone put something in:
+
+- moving the root — a prefab has no transform of its own, so where it
+  sits is the placing node's business and the stage says to move the
+  children instead;
+- a second root — a prefab has one, and the refusal names the drag that
+  fixes it (`drag "stray" inside "prefab"`).
+
+A child that places the prefab being edited is refused too. That cycle
+is one `expandPrefabs` would otherwise report at spawn time, long after
+the file was written.
+
+**Save** writes the prefab through the prefabs data table, the same
+route the Gameplay grids and **Make prefab** use, so the host validates
+it and a refusal writes nothing. It rewrites one row and leaves the
+other prefabs alone. Every scene that places the prefab follows what
+was saved, without any of those scenes being touched — the point of a
+prefab, and the thing that was hard to do before this.
+
+**New prefab** starts an empty one with a free name; it becomes a file
+when you save it. The scene the workspace had open stays the one
+**Play** would run, so going to look at the game from a stage plays the
+scene, not the prefab.
+
 ## 3. Art Asset Pipeline
 
 Folder convention (repo root):
