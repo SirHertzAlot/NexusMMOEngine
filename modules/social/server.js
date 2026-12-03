@@ -11,7 +11,7 @@
  * the world sync's tracked stores stand in front of these, and that is
  * settled after every module has run. Until `ES5u` the gateway built all
  * three itself, which meant it had to name `GuildBook`, `PartyBook` and
- * `FriendBook` — thirty-six members it could not ask for by name because it
+ * `FriendBook` — thirty-eight members it could not ask for by name because it
  * was the one deciding how they were made.
  *
  * Dependencies (via ctx.config.social): dataDir.
