@@ -64,7 +64,7 @@ export const Heading = ({ children }: { children: React.ReactNode }): React.JSX.
 export function IssueList({ file, issues }: { file: string; issues: MediaIssue[] }): React.JSX.Element | null {
   if (issues.length === 0) return null;
   return (
-    <ul className="rounded-xl px-3 py-2 text-[12px]" style={{ background: "rgba(232,163,61,.14)", color: "#E8A33D" }} aria-label={`${file} problems`}>
+    <ul className="rounded-xl px-3 py-2 text-[12px]" style={{ background: "color-mix(in srgb, var(--m3-warning) 14%, transparent)", color: "var(--m3-warning)" }} aria-label={`${file} problems`}>
       {issues.map((i, k) => (
         <li key={k}><span className="font-mono">{i.path || "document"}</span>: {i.message}</li>
       ))}
@@ -89,10 +89,10 @@ export function MediaDocBar({ file, doc }: { file: string; doc: Pick<MediaDoc<Me
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-mono text-xs opacity-70">{file}</span>
-        <span className="text-xs" style={{ color: doc.issues.length ? "#E8A33D" : "#6FCF97" }}>{doc.issues.length ? `${doc.issues.length} problem${doc.issues.length === 1 ? "" : "s"}` : "valid"}</span>
+        <span className="text-xs" style={{ color: doc.issues.length ? "var(--m3-warning)" : "var(--m3-success)" }}>{doc.issues.length ? `${doc.issues.length} problem${doc.issues.length === 1 ? "" : "s"}` : "valid"}</span>
         <span className="ml-auto"><DocBar dirty={doc.dirty} busy={doc.task.busy} saveBlocked={doc.issues.length > 0} onSave={() => void doc.save()} onRevert={doc.revert} /></span>
       </div>
-      {doc.task.status && <div className="text-[12px]" role="status" style={{ color: doc.task.status.tone === "bad" ? "#FFB4AB" : "var(--m3-on-surface-variant)" }}>{doc.task.status.text}</div>}
+      {doc.task.status && <div className="text-[12px]" role="status" style={{ color: doc.task.status.tone === "bad" ? "var(--m3-error)" : "var(--m3-on-surface-variant)" }}>{doc.task.status.text}</div>}
       <IssueList file={file} issues={doc.issues} />
     </div>
   );
@@ -152,8 +152,8 @@ export function ClipBrowser({ rig, loading, graph, moves, clipNames }: {
       {shown.length === 0 && <p className="text-[12px]" style={muted}>No clip matches.</p>}
       <Heading>Library check</Heading>
       {rig ? (
-        checks.length === 0 ? <p className="text-[12px]" style={{ color: "#6FCF97" }}>Every clip the graph and the moves play is in the library, and each move is as long as its clip.</p> : (
-          <ul className="rounded-xl px-3 py-2 text-[12px]" style={{ background: "rgba(232,163,61,.14)", color: "#E8A33D" }} aria-label="library problems">
+        checks.length === 0 ? <p className="text-[12px]" style={{ color: "var(--m3-success)" }}>Every clip the graph and the moves play is in the library, and each move is as long as its clip.</p> : (
+          <ul className="rounded-xl px-3 py-2 text-[12px]" style={{ background: "color-mix(in srgb, var(--m3-warning) 14%, transparent)", color: "var(--m3-warning)" }} aria-label="library problems">
             {checks.map((c, i) => <li key={i}>{c}</li>)}
           </ul>
         )
@@ -192,25 +192,25 @@ export function LocomotionEditor({ graph, clipNames, onChange }: { graph: Locomo
   return (
     <div className="flex flex-col gap-3">
       <svg viewBox={`0 0 ${Math.max(width, 520)} ${height}`} className="w-full rounded-xl" style={{ background: "var(--m3-surface-0)", maxHeight: 380 }} role="img" aria-label="Locomotion state machine">
-        <defs><marker id="loco-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#90909A" /></marker></defs>
+        <defs><marker id="loco-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--m3-outline)" /></marker></defs>
         {edges.filter((e) => e.from !== e.to).map((e, i) => {
           const a = at.get(e.from)!;
           const b = at.get(e.to)!;
           const fwd = a.x < b.x || (a.x === b.x && a.y < b.y) || b.id === "air";
           const off = fwd ? -6 : 8;
-          if (a.y !== b.y) return <path key={i} d={`M${a.x + 120},${a.y + 40} L${b.x + 20},${b.y}`} stroke="#90909A" fill="none" markerEnd="url(#loco-arrow)" strokeDasharray={e.from === "air" ? "4 3" : undefined} />;
+          if (a.y !== b.y) return <path key={i} d={`M${a.x + 120},${a.y + 40} L${b.x + 20},${b.y}`} stroke="var(--m3-outline)" fill="none" markerEnd="url(#loco-arrow)" strokeDasharray={e.from === "air" ? "4 3" : undefined} />;
           return (
             <g key={i}>
-              <path d={`M${fwd ? a.x + 140 : a.x},${a.y + 22 + off} L${fwd ? b.x : b.x + 140},${b.y + 22 + off}`} stroke="#90909A" fill="none" markerEnd="url(#loco-arrow)" />
-              <text x={(a.x + b.x) / 2 + 70} y={a.y + 22 + off - 3} fill="#C6C5D0" fontSize="9" textAnchor="middle" fontFamily="monospace">{fwd ? `${e.fade.toFixed(2)} s` : ""}</text>
+              <path d={`M${fwd ? a.x + 140 : a.x},${a.y + 22 + off} L${fwd ? b.x : b.x + 140},${b.y + 22 + off}`} stroke="var(--m3-outline)" fill="none" markerEnd="url(#loco-arrow)" />
+              <text x={(a.x + b.x) / 2 + 70} y={a.y + 22 + off - 3} fill="var(--m3-on-surface-variant)" fontSize="9" textAnchor="middle" fontFamily="monospace">{fwd ? `${e.fade.toFixed(2)} s` : ""}</text>
             </g>
           );
         })}
         {nodes.map((s) => (
           <g key={s.id} onClick={() => setSelected(s.id)} style={{ cursor: "pointer" }} data-state={s.id} data-live={s.id === live}>
-            <rect x={s.x} y={s.y} width="140" height="44" rx="10" fill={s.id === live ? "#36449A" : "#292A2F"} stroke={s.id === selected ? "#FFB59A" : s.id === live ? "#B9C3FF" : "#46464F"} strokeWidth={s.id === live || s.id === selected ? 2 : 1} />
-            <text x={s.x + 10} y={s.y + 18} fill="#E3E1E9" fontSize="11" fontWeight="600">{s.label.length > 20 ? `${s.label.slice(0, 19)}…` : s.label}</text>
-            <text x={s.x + 10} y={s.y + 34} fill="#C6C5D0" fontSize="9" fontFamily="monospace">{s.detail.length > 24 ? `${s.detail.slice(0, 23)}…` : s.detail}</text>
+            <rect x={s.x} y={s.y} width="140" height="44" rx="10" fill={s.id === live ? "var(--m3-primary-container)" : "var(--m3-surface-3)"} stroke={s.id === selected ? "var(--m3-tertiary)" : s.id === live ? "var(--m3-primary)" : "var(--m3-outline-variant)"} strokeWidth={s.id === live || s.id === selected ? 2 : 1} />
+            <text x={s.x + 10} y={s.y + 18} fill="var(--m3-on-surface)" fontSize="11" fontWeight="600">{s.label.length > 20 ? `${s.label.slice(0, 19)}…` : s.label}</text>
+            <text x={s.x + 10} y={s.y + 34} fill="var(--m3-on-surface-variant)" fontSize="9" fontFamily="monospace">{s.detail.length > 24 ? `${s.detail.slice(0, 23)}…` : s.detail}</text>
           </g>
         ))}
       </svg>
@@ -263,7 +263,15 @@ export function LocomotionEditor({ graph, clipNames, onChange }: { graph: Locomo
 
 // ---------------------------------------------------------------- combat timeline
 
-const MARKER_COLOUR: Record<string, string> = { hitAt: "#93000A", branchAt: "#7A5A12", chain: "#1F5110", advance: "#3a3355", iframes: "#36449A" };
+// The five windows of a move, each on the container tone that says what it is:
+// a hit is damage, a chain is a success, a branch wants attention (EU11).
+const MARKER_COLOUR: Record<string, string> = {
+  hitAt: "var(--m3-error-container)",
+  branchAt: "var(--m3-warning-container)",
+  chain: "var(--m3-success-container)",
+  advance: "var(--m3-secondary-container)",
+  iframes: "var(--m3-primary-container)",
+};
 
 export function CombatTimeline({ doc, rig, events, onChange }: { doc: { moves: CombatMove[] }; rig: AnimationManifest | null; events: string[]; onChange: (moves: CombatMove[]) => void }): React.JSX.Element {
   const { move: moveId } = animationStore.useValue();
@@ -303,7 +311,7 @@ export function CombatTimeline({ doc, rig, events, onChange }: { doc: { moves: C
         key={marker} role="slider" tabIndex={0} aria-label={`${label} (${marker})`} aria-valuenow={toFrame(sec)} aria-valuemin={0} aria-valuemax={frames}
         data-marker={marker}
         className="absolute top-0 h-full w-2 -translate-x-1 cursor-ew-resize rounded-sm"
-        style={{ left: pct(sec), background: colour, outline: "1px solid #E3E1E9", touchAction: "none" }}
+        style={{ left: pct(sec), background: colour, outline: "1px solid var(--m3-on-surface)", touchAction: "none" }}
         onPointerDown={(e) => {
           drag.current = marker;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -325,8 +333,8 @@ export function CombatTimeline({ doc, rig, events, onChange }: { doc: { moves: C
     return (
       <Lane label={label} on={x !== undefined} onToggle={() => edit(toggleWindow(move, w, doc.moves))}>
         {x && <div className="absolute top-0 h-full rounded-sm" style={{ left: pct(x.from), width: pct(x.to - x.from), background: MARKER_COLOUR[w], opacity: 0.85 }} />}
-        {x && handle(`${w}.from` as Marker, x.from, `${label} start`, "#E3E1E9")}
-        {x && handle(`${w}.to` as Marker, x.to, `${label} end`, "#E3E1E9")}
+        {x && handle(`${w}.from` as Marker, x.from, `${label} start`, "var(--m3-on-surface)")}
+        {x && handle(`${w}.to` as Marker, x.to, `${label} end`, "var(--m3-on-surface)")}
       </Lane>
     );
   };
@@ -361,7 +369,7 @@ export function CombatTimeline({ doc, rig, events, onChange }: { doc: { moves: C
         <div className="flex items-center gap-2" style={{ height: 30 }}>
           <span className="w-28 flex-none text-xs" style={muted}>clip</span>
           <div className="relative h-5 flex-1 rounded-md" style={{ background: "var(--m3-surface-1)" }}>
-            <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap rounded-md px-2 font-mono text-[11px] leading-5" style={{ width: clip ? `${Math.min(100, (clip.duration / move.duration) * 100)}%` : "100%", background: "#434659", color: "#E3E1E9" }}>
+            <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap rounded-md px-2 font-mono text-[11px] leading-5" style={{ width: clip ? `${Math.min(100, (clip.duration / move.duration) * 100)}%` : "100%", background: "var(--m3-secondary-container)", color: "var(--m3-on-surface)" }}>
               {move.clip}{clip ? ` · ${clip.duration.toFixed(3)} s` : ""}
             </span>
           </div>
@@ -377,7 +385,7 @@ export function CombatTimeline({ doc, rig, events, onChange }: { doc: { moves: C
           {win("chain", "chain window")}
           {win("advance", "travel")}
           {win("iframes", "i-frames")}
-          <div className="pointer-events-none absolute inset-y-0" style={{ left: `calc(7rem + 0.5rem + (100% - 7.5rem) * ${scrub / frames})`, width: 1, background: "#FFB59A" }} aria-hidden />
+          <div className="pointer-events-none absolute inset-y-0" style={{ left: `calc(7rem + 0.5rem + (100% - 7.5rem) * ${scrub / frames})`, width: 1, background: "var(--m3-tertiary)" }} aria-hidden />
         </div>
         <div className="mt-2 flex items-center gap-3 text-[12px]">
           <span style={muted}>Scrub</span>

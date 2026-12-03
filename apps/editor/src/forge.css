@@ -103,6 +103,11 @@
 
   --m3-success: var(--fg-ok);
   --m3-success-container: #0b3a2c;
+  --m3-on-success-container: #c7f0d8;
+  --m3-warning: var(--fg-warn);
+  --m3-warning-container: #3a2d06;
+  --m3-inverse-on-surface: var(--fg-canvas);
+  --m3-primary-bright: var(--fg-accent);
 
   --m3-surface: var(--fg-panel);
   --m3-surface-0: var(--fg-canvas);

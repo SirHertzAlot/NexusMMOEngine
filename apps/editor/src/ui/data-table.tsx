@@ -129,7 +129,7 @@ export function DataTable<R>(props: DataTableProps<R>): React.JSX.Element {
                   className={`group ${onPick ? "cursor-pointer" : ""}`}
                   title={rowTitle?.(row)}
                   aria-selected={onPick ? on : undefined}
-                  style={{ borderBottom: "1px solid #2a2b31", background: on ? PICKED : undefined }}
+                  style={{ borderBottom: "1px solid var(--m3-outline-variant)", background: on ? PICKED : undefined }}
                 >
                   {columns.map((c) => (
                     <td

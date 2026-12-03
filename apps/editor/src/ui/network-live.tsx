@@ -87,8 +87,8 @@ export function EdgeRoutesPanel(): React.JSX.Element {
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatTile label="WS connections" value={String(m.mmo_edge_ws_connections ?? 0)} sub={`${m.mmo_edge_ws_connects_total ?? 0} connects · ${m.mmo_edge_ws_disconnects_total ?? 0} disconnects`} />
           <StatTile label="Routed packets" value={String(m.mmo_edge_router_requests_total ?? 0)} sub="since the edge started" />
-          <StatTile label="Router errors" value={String(m.mmo_edge_router_errors_total ?? 0)} sub="unknown, bad, core down" accent={(m.mmo_edge_router_errors_total ?? 0) > 0 ? "#FFB4AB" : "#9CD67D"} />
-          <StatTile label="Core metrics" value={m.mmo_edge_core_metrics_stale ? "stale" : "fresh"} sub="fetched every 15 s" accent={m.mmo_edge_core_metrics_stale ? "#FFB4AB" : "#9CD67D"} />
+          <StatTile label="Router errors" value={String(m.mmo_edge_router_errors_total ?? 0)} sub="unknown, bad, core down" accent={(m.mmo_edge_router_errors_total ?? 0) > 0 ? "var(--m3-error)" : "var(--m3-success)"} />
+          <StatTile label="Core metrics" value={m.mmo_edge_core_metrics_stale ? "stale" : "fresh"} sub="fetched every 15 s" accent={m.mmo_edge_core_metrics_stale ? "var(--m3-error)" : "var(--m3-success)"} />
         </div>
       )}
       <section className="rounded-xl p-3" style={card}>
@@ -107,7 +107,7 @@ export function EdgeRoutesPanel(): React.JSX.Element {
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} style={{ borderBottom: "1px solid #2a2b31" }}>
+              <tr key={i} style={{ borderBottom: "1px solid var(--m3-outline-variant)" }}>
                 <td className="px-1"><Input className="h-8 font-mono" value={r.packetType} aria-label={`Packet type ${i + 1}`} onChange={(e) => patch(i, { packetType: e.target.value })} /></td>
                 <td className="px-1"><Input className="h-8 font-mono" value={r.destination} aria-label={`Destination ${i + 1}`} onChange={(e) => patch(i, { destination: e.target.value })} /></td>
                 <td className="px-2"><Badge tone={r.destination === "core" ? "info" : "default"}>{r.destination === "core" ? "core" : "edge module"}</Badge></td>
@@ -134,8 +134,8 @@ export function ConnectionsPanel(): React.JSX.Element {
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatTile label="Tick rate" value={s.tickRate === null ? "—" : `${s.tickRate.toFixed(1)}/s`} sub="ticks received by this editor" />
             <StatTile label="Round trip" value={s.rttMs === null ? "—" : `${s.rttMs} ms`} sub="admin ping" />
-            <StatTile label="Tick p99" value={s.telemetry ? `${s.telemetry.tick.p99Ms.toFixed(1)} ms` : "—"} sub={s.telemetry ? `${s.telemetry.tick.count.toLocaleString()} ticks sampled` : "waiting"} accent={s.telemetry && s.telemetry.tick.p99Ms > 33 ? "#FFB4AB" : "#9CD67D"} />
-            <StatTile label="Reconnects" value={String(s.reconnects)} sub="since this link opened" accent={s.reconnects > 0 ? "#FFB4AB" : undefined} />
+            <StatTile label="Tick p99" value={s.telemetry ? `${s.telemetry.tick.p99Ms.toFixed(1)} ms` : "—"} sub={s.telemetry ? `${s.telemetry.tick.count.toLocaleString()} ticks sampled` : "waiting"} accent={s.telemetry && s.telemetry.tick.p99Ms > 33 ? "var(--m3-error)" : "var(--m3-success)"} />
+            <StatTile label="Reconnects" value={String(s.reconnects)} sub="since this link opened" accent={s.reconnects > 0 ? "var(--m3-error)" : undefined} />
           </div>
           <section className="rounded-xl p-3" style={card}>
             <h3 className="mb-2 text-sm font-medium">Game server connection</h3>

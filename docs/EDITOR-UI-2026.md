@@ -307,6 +307,17 @@ list, not a blocker.
   1,000-tick ring while each system's mean and peak are running totals
   since the server started. The panel says so; windowing them is a tick
   change and goes in its own PR (`PERF-TT1` on the roadmap).
+- **EU11** — the themes reach the panels the rebuild never touched.
+  Not a mockup row: it is the backlog `EU1` left behind. 138 colours in
+  the editor were written out by hand, so no theme could reach them; 96
+  are now the `--m3-*` token they were spelling out, and the five tokens
+  the editor had been writing by hand (`--m3-warning`,
+  `--m3-warning-container`, `--m3-on-success-container`,
+  `--m3-inverse-on-surface`, `--m3-primary-bright`) exist in both
+  stylesheets. `test/raw-colours.test.ts` holds the 41 that genuinely
+  cannot be a variable — canvases, a popup window, a character's own
+  appearance, a map legend — to an exact count per file.
+
 - **EU8** — console; runtime discovery. The console half is built
   (`ui/console-log.ts` holds it, `ui/forge-console.tsx` draws it). We had
   the streams and no console: the play server's log was polled into the

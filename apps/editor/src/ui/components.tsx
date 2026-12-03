@@ -570,13 +570,13 @@ function SnackbarHostImpl(): React.JSX.Element {
     <div
       className="fixed bottom-7 left-1/2 z-[70] flex h-[52px] -translate-x-1/2 items-center gap-6 rounded-md py-0 pl-[18px] pr-2 text-sm"
       role="status"
-      style={{ background: "#E3E1E9", color: "#2F3036", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+      style={{ background: "var(--m3-on-surface)", color: "var(--m3-inverse-on-surface)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
     >
       <span className="max-w-[60vw] truncate">{snack.msg}</span>
       <button
         onClick={() => setVisible(false)}
         className="m3-focus px-3 font-semibold"
-        style={{ color: "#36449A" }}
+        style={{ color: "var(--m3-primary-container)" }}
       >
         Dismiss
       </button>

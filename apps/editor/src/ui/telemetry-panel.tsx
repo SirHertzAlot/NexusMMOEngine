@@ -117,8 +117,8 @@ function TelemetrySparkline({ label, values }: { label: string; values: readonly
       className="block"
     >
       <title>{label}</title>
-      <line x1={0} y1={HEIGHT - 1} x2={WIDTH} y2={HEIGHT - 1} stroke="#64748b" strokeOpacity={0.35} vectorEffect="non-scaling-stroke" />
-      <polyline points={points} fill="none" stroke="#38bdf8" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <line x1={0} y1={HEIGHT - 1} x2={WIDTH} y2={HEIGHT - 1} stroke="var(--m3-outline-variant)" strokeOpacity={0.35} vectorEffect="non-scaling-stroke" />
+      <polyline points={points} fill="none" stroke="var(--m3-primary)" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
