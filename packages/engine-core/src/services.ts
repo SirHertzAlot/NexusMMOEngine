@@ -47,10 +47,9 @@ import type { CharacterSystem } from "./index.js";
 import type { MasterySystem } from "./stats/mastery-system.js";
 import type { ItemService } from "./items/index.js";
 import type { LootDropper } from "./items/loot-dropper.js";
-import type { InstanceManager } from "./dungeons/manager.js";
 import type { CivicService } from "./civic/index.js";
 import type { GatewayExtension } from "./net/extension.js";
-import type { LifeEvent } from "./vocabulary.js";
+import type { DungeonAnchor, InstanceResult, LifeEvent } from "./vocabulary.js";
 
 /**
  * What the host itself calls on a game's combat and telegraphs (`ES5f`).
@@ -153,6 +152,56 @@ export interface GatheringRecords {
 }
 
 /**
+ * What the host itself calls on a game's dungeon runs (`ES5s`).
+ *
+ * Like the quests (`ES5o`), the instance service is a gateway extension
+ * first: the gateway hands it a player's messages by its `kind`, and the
+ * host's own demand beyond that is small. It used to take that demand by
+ * naming the manager class.
+ *
+ * `respawnAnchors` is the one worth reading. A character who logs out inside
+ * a run comes back at the door they went in by, so the host needs the list
+ * of doors — and it had been getting it by calling the dungeon content
+ * loader itself and casting each entrance to `any`:
+ *
+ *     respawnAnchors: Object.values(loadDungeonContent(dir).entrances)
+ *       .map((e: any) => ({ name: e.name, x: e.x, z: e.z }))
+ *
+ * That is a game's content shape in the engine's entry point twice over —
+ * the file layout and the record shape — and a game whose runs are not
+ * entered through named entrances in a flat record could not answer it at
+ * all. The service answers now, from whatever it loaded.
+ *
+ * Absent service: no run can be entered, and a returning character is placed
+ * at the world's own spawn, which is what a server with no dungeons has
+ * always done.
+ */
+export interface InstanceService extends GatewayExtension {
+  /** Every door into a run, for placing a character who logged out inside one. */
+  respawnAnchors(): readonly DungeonAnchor[];
+  /** End every live run (shutdown), crediting nothing. */
+  endAll(): void;
+}
+
+/**
+ * A finished run's rows, on their way to the world server (`ES5k`'s shape).
+ *
+ * The world server is the durable store, so a run's kills, deaths and loot
+ * have to leave the region, and the host's save loop is what carries them.
+ * It used to reach for the module's store by its class — `moduleCtx.stores
+ * .instanceResults as SqliteInstanceResultStore` — and call a free function
+ * out of the dungeon code to drain it. Now the module publishes this, and
+ * the host asks for one flush per save.
+ *
+ * `report` answers with the ids the world confirmed it ingested: whatever
+ * holds the rows marks exactly those, so a failed or partial flush retries
+ * the rest on the next save rather than losing them.
+ */
+export interface InstanceResults {
+  flush(report: (results: InstanceResult[]) => Promise<readonly string[]>): Promise<{ reported: number }>;
+}
+
+/**
  * What the host itself calls on a game's quests (`ES5o`).
  *
  * The quest service is a gateway extension first — the gateway hands it a
@@ -218,7 +267,7 @@ export interface EngineServices {
   chests: ChestService;
   breaks: BreakService;
   dropper: LootDropper;
-  dungeons: InstanceManager;
+  dungeons: InstanceService;
   quests: QuestService;
   civic: CivicService;
 }

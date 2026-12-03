@@ -26,13 +26,19 @@ import { addComponent, entityExists, hasComponent } from "bitecs";
 import * as C from "../components.js";
 import type { CredentialStore } from "../auth/credentials.js";
 import type { CharacterStore } from "../characters/store.js";
-import type { Weapon } from "../vocabulary.js";
+import type { InstanceOutcome, InstanceResult, Weapon } from "../vocabulary.js";
 import { CreatureSystem } from "../creatures.js";
 import type { LifeEvent } from "../vocabulary.js";
 import type { GameRules } from "../rules/boot.js";
 import { NO_DUNGEON_COMBAT, type ArmourKind, type DungeonCombatFactory } from "./combat-slot.js";
 import { NO_DUNGEON_WORLD, type DungeonWorld, type DungeonWorldFactory } from "./world-slot.js";
 import { StatsSystem } from "../stats/stats-system.js";
+
+// `ES5s` moved these two to `vocabulary.ts`, because the engine's world
+// client and its save loop both name them and neither should have to import
+// a game's dungeon code to do it. Re-exported here so a run's own files, and
+// anything outside the engine that had them from this module, still read.
+export type { InstanceOutcome, InstanceResult };
 import { IntegrateSystem, IntentSystem, type SimSystem } from "../systems.js";
 import { SimWorld } from "../world.js";
 import { Gateway } from "../net/gateway.js";
@@ -52,7 +58,7 @@ import { placeChestsAndTraps } from "./placement.js";
 import { interiorSpawns } from "./interiors.js";
 import { DungeonWallSystem } from "./walls.js";
 
-export type InstanceOutcome = "cleared" | "timeout" | "abandoned" | "died";
+
 
 export interface InstanceMember {
   characterId: number;
@@ -82,22 +88,6 @@ export interface InstanceTrap {
 }
 
 /** What a run earned, reported once at its end (DUNGEONS-AND-LOOT.md §3.4 step 5). */
-export interface InstanceResult {
-  instance: string;
-  dungeon: string;
-  entrance: string;
-  outcome: InstanceOutcome;
-  startedAt: number;
-  endedAt: number;
-  members: number[];
-  /** Creatures killed, per killer character and kind. */
-  kills: { characterId: number; kind: string; count: number }[];
-  /** Times each character died. */
-  deaths: { characterId: number; count: number }[];
-  /** Item definitions granted, per character (rolled at each kill, from the mob pool). */
-  loot: { characterId: number; def: number }[];
-}
-
 export interface DungeonInstanceOptions {
   id: string;
   entrance: string;

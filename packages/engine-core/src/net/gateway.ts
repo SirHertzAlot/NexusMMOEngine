@@ -185,7 +185,7 @@ import {
   encodeSnapshotFromSim,
 } from "../snapshot.js";
 import type { ChunkDataSource } from "../procgen/chunk-source.js";
-import type { LessonTerms } from "../vocabulary.js";
+import type { DungeonAnchor, LessonTerms } from "../vocabulary.js";
 import { STEP_MS, TickLoop } from "../tick-loop.js";
 import { PartyBook, PartyOpSchema, type PartyResult, type PartyStore } from "../party.js";
 import { GuildBook, GuildOpSchema, type GuildResult, type GuildStore } from "../guild.js";
@@ -480,7 +480,7 @@ export interface GatewayOptions {
   /** Centre of the spawn grid, world units. Default (0, 0). */
   spawnPoint?: { x: number; z: number };
   /** Dungeon gates / respawn anchors (where players respawn if nearer than spawnPoint). */
-  respawnAnchors?: { name: string; x: number; z: number }[];
+  respawnAnchors?: readonly DungeonAnchor[];
   /**
    * The spawn point was chosen for this run (the editor's Play menu
    * "Start from"): characters enter there instead of where they were
@@ -974,7 +974,7 @@ export class Gateway {
   readonly telemetry = new PlayTelemetry();
   private readonly creatures: GatewayOptions["creatures"] | null;
   private readonly spawnPoint: { x: number; z: number };
-  private readonly respawnAnchors: { name: string; x: number; z: number }[];
+  private readonly respawnAnchors: readonly DungeonAnchor[];
   private readonly spawnOverridden: boolean;
   private readonly worldInfo: WorldInfo | null;
   private readonly dayClock: DayClock | null;

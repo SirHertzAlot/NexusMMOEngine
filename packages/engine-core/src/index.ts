@@ -486,7 +486,7 @@ export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/ex
  */
 export { hash } from "./procgen/ecology.js";
 export { openEngineServices, SERVICE_TABLE } from "./services.js";
-export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, QuestRecords, QuestService, TelegraphService } from "./services.js";
+export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, QuestRecords, QuestService, TelegraphService } from "./services.js";
 export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";
 export type { GameRules, GameRulesSource } from "./rules/boot.js";
 export type {
@@ -502,8 +502,11 @@ export type {
   CombatSkills,
   DuelEndReason,
   DuelEvent,
+  DungeonAnchor,
   GatherResult,
   HitEvent,
+  InstanceOutcome,
+  InstanceResult,
   LifeEvent,
   LessonOffer,
   LessonTerms,
