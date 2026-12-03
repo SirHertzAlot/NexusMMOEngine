@@ -21,19 +21,10 @@
  * reporting didn't happen).
  */
 
-import type { CredentialStore } from "../auth/credentials.js";
-import type { ScaleResolver } from "../scale.js";
-import type { CharacterStore } from "../characters/store.js";
-import type { Weapon } from "../vocabulary.js";
-import type { GameRules } from "../rules/boot.js";
-import type { ExtensionPlayer, GatewayExtension } from "../net/extension.js";
-import type { TransportKind } from "../net/transport.js";
-import * as C from "../components.js";
+import * as C from "@mmo-engine/engine-core";
+import { type ArmourKind, type CharacterStore, type CredentialStore, type DungeonAnchor, type DungeonCombatFactory, type DungeonWorldFactory, type ExtensionPlayer, type GameRules, type GatewayExtension, type ScaleResolver, type TransportKind, type Weapon } from "@mmo-engine/engine-core";
 import type { DungeonContent } from "./content.js";
-import type { DungeonAnchor } from "../vocabulary.js";
 import { DungeonInstance, type InstanceMember, type InstanceResult } from "./instance.js";
-import type { ArmourKind, DungeonCombatFactory } from "./combat-slot.js";
-import type { DungeonWorldFactory } from "./world-slot.js";
 import type { DungeonPool } from "./pool.js";
 import type { InstanceResultStore } from "./results.js";
 

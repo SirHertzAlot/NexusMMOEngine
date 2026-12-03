@@ -4,9 +4,12 @@
  * This is the run-up `ES5h`, `ES5n`, `ES5o` and `ES5q` each did before their
  * kit's files moved, and it is the half worth guarding: once the host asks
  * for behaviour by name, the move that follows is a rewrite of import paths
- * and nothing else. The code is still in `src/dungeons/` while this file is
- * written; `ES5t` moves it, and this test should pass unchanged across that
- * move, because none of what it checks mentions where the code lives.
+ * and nothing else. It was written while the code was still in
+ * `src/dungeons/`, and `ES5t` then moved the code without touching a line of
+ * what follows, because none of it mentions where the code lives — which was
+ * the claim. `ES5t`'s own clauses are the second `describe` below, and the
+ * behaviour half of `ES5s`'s gate went with the code it exercises, to
+ * `kit-dungeons/test/kit-boundary.test.ts`.
  *
  * Four holds came off:
  *
@@ -38,16 +41,10 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DungeonPool } from "../../src/dungeons/pool.js";
-import { InstanceManager } from "../../src/dungeons/manager.js";
-import { MemoryInstanceResultStore, flushInstanceResults } from "../../src/dungeons/results.js";
-import { DEFAULT_INSTANCE_RULES, type DungeonContent } from "../../src/dungeons/content.js";
-import type { InstanceResults, InstanceService } from "../../src/services.js";
-import type { InstanceResult } from "../../src/vocabulary.js";
 
 /** This test runs from packages/engine-core/dist/test/dungeons. */
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "src");
@@ -125,112 +122,99 @@ describe("ES5s: the host does not name the dungeons", () => {
     for (const name of ["InstanceOutcome", "InstanceResult", "DungeonAnchor"]) {
       assert.match(vocab, new RegExp(`export (?:type|interface) ${name}\\b`), `${name} should be vocabulary`);
     }
-    // A kit or a test that had them from the dungeon keeps compiling.
-    assert.match(read("dungeons/instance.ts"), /export type \{ InstanceOutcome, InstanceResult \};/);
+    // A kit or a test that had them from the run keeps compiling. `ES5t`
+    // moved that file into `@mmo-engine/kit-dungeons`, so this is read from
+    // there — the assertion is about the re-export, not about where it is.
+    const run = readFileSync(join(SRC, "..", "..", "kit-dungeons", "src", "instance.ts"), "utf8");
+    assert.match(run, /export type \{ InstanceOutcome, InstanceResult \};/);
   });
 });
 
-describe("ES5s: what the host asks for is what the dungeons do", () => {
-  // A source-text gate alone would pass on a service nothing implements, so
-  // both halves are checked: the manager conforms to the interface at
-  // compile time, and answers it correctly at run time.
-  type Conforms<T extends U, U> = T;
-  type _Manager = Conforms<InstanceManager, InstanceService>;
+/**
+ * What moved into `@mmo-engine/kit-dungeons`, by the path it used to have.
+ *
+ * Kept as the old paths on purpose: the failure this guards against is
+ * someone re-adding one of these here rather than in the kit, and the message
+ * naming the path it used to live at is the useful one.
+ */
+const MOVED = [
+  "dungeons/content.ts",
+  "dungeons/instance.ts",
+  "dungeons/interiors.ts",
+  "dungeons/manager.ts",
+  "dungeons/placement.ts",
+  "dungeons/pool.ts",
+  "dungeons/prop-mesh.ts",
+  "dungeons/results.ts",
+  "dungeons/walls.ts",
+];
 
-  /**
-   * Two doors and nothing else. Written here rather than loaded from the
-   * repo's `content/dungeons`, because a door list is a game's content and
-   * this test is about the shape the host reads it through.
-   */
-  const content: DungeonContent = {
-    rules: DEFAULT_INSTANCE_RULES,
-    entrances: {
-      "barrow-mouth": { name: "The Barrow Mouth", x: 12, z: -40, radius: 6, rank: null, themes: [] },
-      "flooded-stair": { name: "The Flooded Stair", x: -300.5, z: 88.25, radius: 4, rank: 2, themes: ["water"] },
-    },
-    props: { archetypes: {}, lift: {} } as DungeonContent["props"],
-    looks: null,
-    artAssets: {},
-    artScales: {},
-  };
+/**
+ * The kit's exports, which nothing in the engine should be able to name.
+ *
+ * `InstanceResult` and `InstanceOutcome` are deliberately absent: `ES5s` made
+ * them vocabulary, so the engine declares them and the kit re-exports them —
+ * a name the host owns too is not a coupling. Same reason `QuestService` was
+ * left out of the quests' list and `lessonTerms` out of the economy's.
+ */
+const NAMES = [
+  "DungeonInstance",
+  "DungeonPool",
+  "DungeonWallSystem",
+  "InstanceManager",
+  "MemoryInstanceResultStore",
+  "SqliteInstanceResultStore",
+  "InstanceResultStore",
+  "flushInstanceResults",
+  "loadDungeonContent",
+  "parseDungeonContent",
+  "DEFAULT_DUNGEON_CONTENT",
+  "DEFAULT_INSTANCE_RULES",
+  "EMPTY_DUNGEON_CONTENT",
+  "InstanceRulesSchema",
+  "EntrancesSchema",
+  "DungeonPropsSchema",
+  "DungeonLooksSchema",
+  "readLayout",
+  "walkableAt",
+  "propMesh",
+  "placeChestsAndTraps",
+  "interiorSpawns",
+];
 
-  it("the manager answers respawnAnchors with a door per entrance", () => {
-    const manager = new InstanceManager({
-      content,
-      pool: new DungeonPool("./data/dungeons-absent-on-purpose"),
-      game: () => ({}) as never,
-      credentialStore: null as never,
-      characterStore: null as never,
-      partyOf: () => null,
-      weaponOf: () => null,
-      armourOf: () => null,
-      combat: { build: () => [] } as never,
-      world: { build: () => [] } as never,
-      lootPool: () => [],
-      chestPool: () => [],
-      grant: () => undefined,
-      endpoint: (p: number) => `ws://127.0.0.1:${p}`,
-      results: new MemoryInstanceResultStore(),
-      log: () => undefined,
-    } as never);
-    // Name and coordinates, carried through unrounded; the radius, rank and
-    // themes stay behind, because standing a character at a door needs none
-    // of them. `server.ts` used to read all six out of the file itself.
-    assert.deepEqual(
-      [...manager.respawnAnchors()],
-      [
-        { name: "The Barrow Mouth", x: 12, z: -40 },
-        { name: "The Flooded Stair", x: -300.5, z: 88.25 },
-      ],
-    );
+/** Every `.ts` under `src`, recursively. */
+function engineSources(dir: string = SRC, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) engineSources(full, out);
+    else if (entry.name.endsWith(".ts")) out.push(full);
+  }
+  return out;
+}
+
+describe("ES5t: the engine has no dungeon", () => {
+  it("none of what moved is back in src", () => {
+    for (const rel of MOVED) {
+      assert.equal(existsSync(join(SRC, rel)), false, `${rel} belongs to @mmo-engine/kit-dungeons now`);
+    }
   });
 
-  it("answers an empty list when the game has no dungeons", () => {
-    // The `?? []` in server.ts covers the module being off; this covers the
-    // module being on with nothing baked, which is a fresh game.
-    const manager = new InstanceManager({
-      content: { ...content, entrances: {} },
-      pool: new DungeonPool("./data/dungeons-absent-on-purpose"),
-      results: new MemoryInstanceResultStore(),
-    } as never);
-    assert.deepEqual([...manager.respawnAnchors()], []);
+  it("src/dungeons holds the two slots and nothing else", () => {
+    // The directory survives on purpose, and this is the only reason it may:
+    // `kit-combat` and `kit-economy` implement `DungeonCombatContext` and
+    // `DungeonWorldContext`, and no kit may import another, so the
+    // declaration belongs to the package all three depend on. Anything else
+    // appearing here is the dungeons coming back.
+    assert.deepEqual(readdirSync(join(SRC, "dungeons")).sort(), ["combat-slot.ts", "world-slot.ts"]);
   });
 
-  it("the module's facade is an InstanceResults", async () => {
-    // The same two functions modules/dungeons/server.js publishes, over a
-    // store the host never sees.
-    const store = new MemoryInstanceResultStore();
-    const row: InstanceResult = {
-      instance: "run-1",
-      dungeon: "d",
-      entrance: "e",
-      outcome: "cleared",
-      startedAt: 1,
-      endedAt: 2,
-      members: [1],
-      kills: [],
-      deaths: [],
-      loot: [],
-    };
-    store.record(row, 0, 0);
-    const facade: InstanceResults = {
-      flush: (report) => flushInstanceResults(store, report),
-    };
-    const sent: InstanceResult[][] = [];
-    const out = await facade.flush(async (results) => {
-      sent.push(results);
-      return results.map((r) => r.instance);
-    });
-    assert.equal(out.reported, 1);
-    assert.deepEqual(sent[0]?.map((r) => r.instance), ["run-1"]);
-    // Reported once: a second flush has nothing to carry.
-    assert.equal((await facade.flush(async () => [])).reported, 0);
-  });
-
-  it("modules/dungeons/server.js publishes the facade, not the store", () => {
-    const module = readFileSync(resolve(SRC, "..", "..", "..", "modules", "dungeons", "server.js"), "utf8");
-    assert.match(module, /ctx\.stores\.instanceResults = \{/, "the module should publish an object of its own");
-    assert.match(module, /flush: \(report\) => flushInstanceResults\(instanceResults, report\)/);
-    assert.match(module, /close: \(\) => instanceResults\.close\(\)/);
+  it("names none of the kit's exports in code", () => {
+    for (const file of engineSources()) {
+      const text = code(readFileSync(file, "utf8"));
+      const where = file.slice(SRC.length + 1);
+      for (const name of NAMES) {
+        assert.doesNotMatch(text, new RegExp(`\\b${name}\\b`), `${where} names ${name}`);
+      }
+    }
   });
 });

@@ -15,18 +15,24 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { loadDungeonContent } from "../../packages/engine-core/dist/src/dungeons/content.js";
-import { DungeonPool } from "../../packages/engine-core/dist/src/dungeons/pool.js";
-import { InstanceManager } from "../../packages/engine-core/dist/src/dungeons/manager.js";
-import { SqliteInstanceResultStore, flushInstanceResults } from "../../packages/engine-core/dist/src/dungeons/results.js";
-// The fighting a run gets. `dungeons/instance.ts` knows only the slot
-// (dungeons/combat-slot.js); this is the engine's own wiring of it, and the
-// only thing a game replaces to fight differently underground. It moves
-// into @mmo-engine/kit-combat with the systems it builds.
+// The runs themselves (`ES5t`): this module is the only thing in the repo
+// that builds from the dungeons kit, so a module set without `dungeons` is a
+// server where no run can start.
+import {
+  DungeonPool,
+  InstanceManager,
+  SqliteInstanceResultStore,
+  flushInstanceResults,
+  loadDungeonContent,
+} from "@mmo-engine/kit-dungeons";
+// The fighting a run gets. The kit's `instance.ts` knows only the slot
+// (the engine's `dungeons/combat-slot.ts`); this is kit-combat's own wiring
+// of it, and the only thing a game replaces to fight differently
+// underground.
 import { defaultDungeonCombat } from "@mmo-engine/kit-combat";
 // The chests, breakables and veins a run gets. Same shape as the fighting
-// above: `dungeons/instance.ts` knows only the slot (dungeons/world-slot.js),
-// and this is that kit's own wiring of it.
+// above: the kit's `instance.ts` knows only the slot (the engine's
+// `dungeons/world-slot.ts`), and this is that kit's own wiring of it.
 import { defaultDungeonWorld } from "@mmo-engine/kit-economy";
 
 export function createSystems(ctx) {
