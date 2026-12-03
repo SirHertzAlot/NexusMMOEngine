@@ -39,7 +39,9 @@ describe("gateway: needs and skills on the stats message", () => {
     now = 1_000_000;
     const world = new SimWorld({ stats: rules.stats });
     const mastery = new MasterySystem(rules.skills, () => now);
-    gw = new Gateway({ clock: () => now, disconnectGraceMs: 1000, credentialStore: await makeCredentialStore(), world, mastery });
+    // `ES5q`: the gateway asks the tick list for the `mastery` port rather
+    // than being handed the system.
+    gw = new Gateway({ clock: () => now, disconnectGraceMs: 1000, credentialStore: await makeCredentialStore(), world, systems: [mastery] });
     const port = await gw.listen();
     gw.frame(now);
 

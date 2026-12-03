@@ -146,7 +146,7 @@ describe("gateway: skills (M4)", () => {
     const world = new SimWorld();
     const mastery = new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
     now = 1_000_000;
-    gw = new Gateway({ clock: () => now, world, credentialStore: await makeCredentialStore(), systems: [mastery], mastery });
+    gw = new Gateway({ clock: () => now, world, credentialStore: await makeCredentialStore(), systems: [mastery] });
     const port = await gw.listen();
     gw.frame(now);
     const client = new HeadlessClient();
@@ -161,12 +161,13 @@ describe("gateway: skills (M4)", () => {
     assert.deepEqual(joined.toward?.find((d) => d.id === "bladeMaster")?.requires, [{ skill: "cutting", level: 80 }, { skill: "parrying", level: 70 }]);
 
     const me = world.resolveWireId(BigInt(welcome.player_entity));
-    const sheet = mastery.sheetOf(me);
+    // Through the `mastery` port, as the admin console does (`ES5q`): this
+    // used to write the sheet's two arrays by index, which is the shape the
+    // port exists to stop the host knowing.
     for (const [id, level] of Object.entries(rules.disciplines.disciplines.find((d) => d.id === "bladeMaster")!.requires)) {
-      sheet.value[mastery.index.of(id)] = level;
-      sheet.peak[mastery.index.of(id)] = level;
+      assert.equal(mastery.set(me, id, level), null);
     }
-    sheet.useFamily("sword", 1000);
+    mastery.useFamily(me, "sword", 1000);
     const changed = client.waitFor(MessageType.Skills, 1);
     for (let i = 0; i < 31; i++) {
       now += 1000 / 30;
@@ -186,7 +187,7 @@ describe("gateway: skills (M4)", () => {
     const world = new SimWorld();
     const mastery = new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
     now = 1_000_000;
-    gw = new Gateway({ clock: () => now, world, credentialStore: await makeCredentialStore(), systems: [mastery], mastery, admins: ["user-a"] });
+    gw = new Gateway({ clock: () => now, world, credentialStore: await makeCredentialStore(), systems: [mastery], admins: ["user-a"] });
     const port = await gw.listen();
     gw.frame(now);
     const client = new HeadlessClient();
