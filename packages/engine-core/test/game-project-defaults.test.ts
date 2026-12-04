@@ -11,8 +11,8 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { DEFAULT_CRAFTING_FILE } from "@mmo-engine/crafting";
@@ -69,6 +69,14 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
     // Every DEFAULT_* constant in engine-core's sources that resolves to a
     // content path. If this list grows, the seam table and CONSTANTS above
     // grow with it rather than the engine gaining a path a game cannot move.
+    //
+    // ES7a changed what this has to look for. These constants used to spell
+    // `content/` into a URL or a `path.resolve`, so the pattern matched the
+    // literal; they call `gameContentPath()` / `engineContentPath()` now, and
+    // a pattern over `content/` would have quietly matched nothing and passed
+    // — the same blind spot ES5u, ES6c, ES6d and ES6f each hit from a
+    // different angle. So it matches either spelling, and the count is
+    // asserted: a pattern that finds nothing fails here.
     const files = [
       "packages/engine-core/src/combat-content.ts",
       "packages/engine-core/src/dungeons/content.ts",
@@ -86,7 +94,13 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
     ];
     const found = new Set<string>();
     for (const rel of files) {
-      for (const m of source(rel).matchAll(/export const (DEFAULT_[A-Z_]+)\s*=[^;]*content\//g)) {
+      const text = source(rel);
+      for (const m of text.matchAll(/export const (DEFAULT_[A-Z_]+)\s*=[^;]*content\//g)) {
+        found.add(m[1] as string);
+      }
+      for (const m of text.matchAll(
+        /export const (DEFAULT_[A-Z_]+)\s*=\s*(?:game|engine)ContentPath\(/g,
+      )) {
         found.add(m[1] as string);
       }
     }
@@ -108,6 +122,46 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
     ]);
     const missing = [...found].filter((n) => !covered.has(n));
     assert.deepEqual(missing, [], `these constants are not in the seam table yet: ${missing.join(", ")}`);
+    // The pattern has to keep seeing them. Thirteen of the fourteen covered
+    // names are declared in the files above (DEFAULT_CRAFTING_FILE lives in
+    // @mmo-engine/crafting), so anything much below that means the match
+    // stopped working, not that the engine got tidier.
+    assert.ok(found.size >= 13, `expected to find the path constants, found ${found.size}: ${[...found].join(", ")}`);
+  });
+
+  it("ES7a: only content-root.ts works out where a game's content is", () => {
+    // Thirteen files used to answer that question for themselves, seven with
+    // a `candidate5`/`candidate4`/cwd ladder and six with a fixed depth into
+    // a URL — right only when the module runs from `dist/`, since the level
+    // the build adds is baked into the count. Neither survives the game
+    // moving (ES7), and a depth count is a string tsc never checks, which is
+    // how #776 reddened main. One file holds the answer now, and this names
+    // it: a new resolver in a second file fails here rather than being found
+    // by the next move.
+    const SRC = join(REPO_ROOT, "packages", "engine-core", "src");
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (!entry.name.endsWith(".ts")) continue;
+        const code = readFileSync(full, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+        // A path that lands on a content root, in either shape the engine
+        // used: `..` segments ending in a `content` path *segment* (so this
+        // file's own `../content-root.js` import is not one), or `content`
+        // joined onto a root. The lookahead is the whole trick — matching
+        // `content` as a word would make the import of the fix look like the
+        // thing being forbidden.
+        if (/(?:\.\.\/)+content(?=["'`/])/.test(code) || /(?:join|resolve)\([^)]*"content"/.test(code)) {
+          offenders.push(relative(SRC, full).split(sep).join("/"));
+        }
+      }
+    };
+    walk(SRC);
+    assert.deepEqual(offenders, ["content-root.ts"]);
   });
 
   it("resolves the seams whose default is inline in server.ts to the same place", () => {
