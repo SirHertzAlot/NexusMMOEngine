@@ -65,7 +65,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         groundHeightAt: () => 0,
         creatures: rules.creatures.creatures,
         creatureSpawns: [{ key: "wiring-goblin-0", kind: "goblin", x: 18, z: 12, count: 1, respawnSeconds: 1 }],
-        civicRules,
+        finiteNodes: civicRules.veins,
       });
 
       const setFile = path.join(tmp, "modules.json");
@@ -233,7 +233,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
       const { pool: baked, report } = compileSpawnPool({
         bounds: { minX: -500, maxX: 500, minZ: -500, maxZ: 500 },
         groundHeightAt: () => 0,
-        civicRules: SAMPLE_CIVIC_RULES,
+        finiteNodes: SAMPLE_CIVIC_RULES.veins,
       });
       assert.equal(report.accepted, 7);
       assert.equal(baked.capacity, 7);

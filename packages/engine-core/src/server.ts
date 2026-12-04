@@ -174,7 +174,7 @@ import { LocalEconomyView, WorldAtomicOps } from "./world/atomic-ops.js";
 import { recallShardState } from "./world/state-recall.js";
 import { makeHealthHttpHandler } from "./net/health.js";
 import { clampSpawn, parseSpawnOverride } from "./spawn-override.js";
-import { armourFactor, loadCivicRules, RulesError } from "@mmo-engine/rules";
+import { armourFactor, RulesError } from "@mmo-engine/rules";
 import { DEFAULT_LADDER } from "@mmo-engine/compose";
 import { openGameProject } from "@mmo-engine/sdk";
 import { openGameRules, type GameRules, type GameRulesSource } from "./rules/boot.js";
@@ -205,6 +205,7 @@ async function loadChatRules(): Promise<import("./net/gateway.js").ChatRules | u
 }
 import { HooksDelegate, RulesReloader } from "./rules/reload.js";
 import type { Weapon, CombatSkills, LessonTerms } from "./vocabulary.js";
+import type { VeinTraitDef } from "@mmo-engine/rules";
 import type { BodyPort, MagicPort, WalletPort } from "./net/ports.js";
 import { hasComponent } from "bitecs";
 import { CharacterRef, God, Health, Transform } from "./components.js";
@@ -1406,7 +1407,15 @@ async function main(): Promise<void> {
   let civicWorldBridgeRef: CivicBridge | null = null;
   const civicConfig = {
     dataDir: DATA_DIR,
-    rules: loadCivicRules(GAME.paths.civicRulesFile),
+    // `ES6d`: the path, not the parsed rules. The host used to call
+    // `loadCivicRules` here, which meant the engine read a game's foundries,
+    // escrow terms and bridge stages to hand them straight back to the module
+    // that owns them — and meant a game whose civic rules come from somewhere
+    // other than a file on this disk could not have any. Every other module
+    // gets a path (`questDir`, `dungeonDir`, `lessonsFile`) and reads it
+    // itself; this one now does too, and `modules/civic/server.js` has taken
+    // `config.rules ?? loadCivicRules(config.rulesFile)` since `ES6a`.
+    rulesFile: GAME.paths.civicRulesFile,
     dayOf: () => (gameDayOf ? gameDayOf(sim.currentTick) : Math.floor(Date.now() / 86_400_000)),
     countMaterial: (charId: number, material: string) => pouch.countOf(charId, material),
     takeMaterial: (charId: number, material: string, qty: number) => pouch.take(charId, material, qty),
@@ -1534,7 +1543,13 @@ async function main(): Promise<void> {
   const civic = services.optional("civic") ?? null;
   civicRef = civic;
   itemsRef?.setProvenanceLookup((id) => civic?.provenanceOf(id));
-  itemsRef?.setTraitDefs(civicConfig.rules.traits);
+  // `ES6d`: the traits come from whatever module published them, not from
+  // rules the host parsed. What a trait *does* to an item is the engine's
+  // (`items/trait-modifiers.ts`, `VeinTraitDef`): "this was made of that
+  // material and is a little better for it" is item vocabulary. Which traits
+  // exist is the game's. No module, no traits, and an item is just itself.
+  const itemTraits = moduleCtx.stores!.itemTraits as readonly VeinTraitDef[] | undefined;
+  if (itemTraits) itemsRef?.setTraitDefs(itemTraits);
   // Combat cluster (slice 5): assign bodyRef for the physics fall callback,
   // magicRef for the rules reloader.
   bodyRef = services.optional("body") ?? null;

@@ -32,6 +32,17 @@ function sources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/**
+ * A file's code with its comments taken out.
+ *
+ * The gates below are about what the code names, not what a doc comment
+ * explains. `spawn-pool-solver.ts` says in prose that its option used to be a
+ * whole `CivicRules`, which is worth keeping and is not a dependency.
+ */
+function code(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+}
+
 /** Every module specifier a file imports, static or dynamic. */
 function specifiers(text: string): string[] {
   const found: string[] = [];
@@ -116,23 +127,35 @@ describe("kit boundary (ES6c)", () => {
     );
   });
 
-  it("knows that the engine's pool solver still names this kit's rules, and says where", () => {
-    // The honest limit, pinned from this side so it cannot be forgotten:
-    // `pools/spawn-pool-solver.ts` takes a `CivicRules` to read one array out
-    // of it (`civicRules.veins`), and the civic schema is therefore still in
-    // `@mmo-engine/rules` rather than in here. That is a hold of the `ES6a`
-    // kind — the engine naming a game's type — and it is `ES6d`'s work: the
-    // solver declares the shape it needs, and the schema follows the code.
+  it("knows where the engine still names this kit's rules, and it is one build step", () => {
+    // The honest limit, pinned from this side so it cannot be forgotten.
     //
-    // This case fails when that happens, which is the point: it is the
-    // reminder to move the schema in the same change rather than leaving a
-    // kit reaching into `@mmo-engine/rules` for its own definitions.
-    const solver = readFileSync(join(REPO, "packages", "engine-core", "src", "pools", "spawn-pool-solver.ts"), "utf8");
-    assert.match(
-      solver,
-      /civicRules\?: CivicRules/,
-      "the solver no longer names CivicRules: finish ES6d and move the civic schema into this kit",
+    // `ES6d` took the *running* engine off this kit's rules: the solver asks
+    // for `finiteNodes` (six fields per node) instead of a whole `CivicRules`,
+    // and `server.ts` hands `modules/civic/` a `rulesFile` rather than reading
+    // a game's foundries and escrow terms to hand them straight back. What is
+    // left is one build-time CLI, `pools/bake-pools.ts`, which reads
+    // `content/rules/civic.json` to fill `finiteNodes` in.
+    //
+    // So: the solver must *not* name it, and the baker is the only file that
+    // may. Both halves fail loudly — the first if the engine takes a step
+    // back, the second when `ES6e` moves the schema in here and this case
+    // becomes the reminder to delete itself.
+    const engineSrc = join(REPO, "packages", "engine-core", "src");
+    const solver = readFileSync(join(engineSrc, "pools", "spawn-pool-solver.ts"), "utf8");
+    assert.doesNotMatch(code(solver), /CivicRules/, "the engine's pool solver should ask for the shape it reads, not a game's rules");
+    assert.match(solver, /finiteNodes\?: readonly FiniteNodeInput\[\]/, "the solver's own declaration of what it needs");
+
+    const namesRules = sources(engineSrc)
+      .filter((f) => /\bCivicRules\b|loadCivicRules/.test(code(readFileSync(f, "utf8"))))
+      .map((f) => f.slice(engineSrc.length + 1))
+      .sort();
+    assert.deepEqual(
+      namesRules,
+      ["pools/bake-pools.ts"],
+      "the engine names this kit's rules somewhere new; ES6e is the schema move, and the baker is the only file that was left",
     );
+
     const specs = files.flatMap((f) => specifiers(readFileSync(f, "utf8")));
     assert.ok(specs.includes("@mmo-engine/rules"), "while that holds, this kit reads its schema from the rules package");
   });

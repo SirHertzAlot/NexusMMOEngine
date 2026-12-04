@@ -788,6 +788,76 @@ Four changes make that possible:
     still in `@mmo-engine/rules`. That is an `ES6a`-shaped hold, and it
     is `ES6d`.
 
+19. **A gate over names sees names, and that is how two holds survived
+    three steps.**
+    *Done (ES6d, 2026-12-04.)* `ES6a` wrote a gate: the four host files
+    import nothing civic and name none of eight classes. `ES6c` widened
+    it to the whole package and added that no engine source may import
+    any kit. Both gates were honest, both passed, and while they passed
+    `server.ts:1409` read:
+
+    ```ts
+    rules: loadCivicRules(GAME.paths.civicRulesFile),
+    ```
+
+    The host was parsing a game's rules file — foundries, escrow terms,
+    bridge restoration stages — in order to hand the result straight
+    back to the module that owns it. The gate did not see it because the
+    specifier is `@mmo-engine/rules`, the engine's own package, and
+    `loadCivicRules` was not one of the eight names. Nothing about the
+    line is a civic *word*.
+
+    `pools/spawn-pool-solver.ts` was the same shape at a different
+    altitude: `civicRules?: CivicRules`, to read `civicRules.veins` and
+    then six properties off each element. One array, and the whole
+    schema was pinned in the engine's rules package by it.
+
+    **So ask what the code does, not what it names.** The replacement
+    gate lists every file in `src` that loads or names these rules and
+    asserts the list is exactly `["pools/bake-pools.ts"]` — a name, not
+    a count, so a new one is read in review — and it strips comments
+    first, because the solver's doc comment should go on saying what its
+    option used to be. This is the third time the same mistake has
+    appeared in a different costume (`ES5u`: an interface nobody
+    implements; `ES6c`: a declaration nobody can import), which is
+    enough to call it the rule rather than the exception.
+
+    ### Declare the fields, not the type
+
+    `FiniteNodeInput` is the six fields the solver reads: an id, a
+    material, a stock, a respawn delay, a baseline flag, some anchors. A
+    game's `CivicVeinTemplate` satisfies it structurally, so **nothing
+    on the other side of the seam changed** — the only visible effect is
+    that the call sites got shorter, one of them from spreading an
+    entire rules object to change one array down to the six-field
+    literal it had always meant. What changed is that placing an ore
+    vein no longer requires the engine to know what a foundry is.
+
+    ### The host's last need, and which side of the line it is on
+
+    One thing the host genuinely still wants from a game here: the trait
+    list, to give `ItemService`. That stays, and the reason is `ES5v`'s
+    rule — what a trait *does* to an item is the engine's, because
+    `VeinTraitDef` and `items/trait-modifiers.ts` are item vocabulary
+    and "made of that material, and a little better for it" is not a
+    civic idea. *Which* traits exist is the game's. So the module
+    publishes them on `ctx.stores.itemTraits`, the way
+    `modules/residents/` publishes `lessonTerms` (`ES5m`), and the gate
+    holds **both** ends — a published key with nothing writing it would
+    be `ES5u` a fourth time.
+
+    Two smaller things worth recording. The host is simply more
+    consistent now: every other module is handed a path (`questDir`,
+    `dungeonDir`, `lessonsFile`) and reads it itself, and
+    `modules/civic/server.js` has accepted
+    `config.rules ?? loadCivicRules(config.rulesFile)` since `ES6a` —
+    the capability sat there, unexercised, for three steps, which is
+    finding 17 again in a smaller size. And one file in the engine still
+    names these rules: `pools/bake-pools.ts`, a build-time CLI reading
+    `civic.json` to fill `finiteNodes` in. It is a build step rather
+    than a server, it is pinned by name from both sides, and it goes
+    with the schema in `ES6e`.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to

@@ -305,6 +305,11 @@ export function bakeWorldSpawnPool(opts: BakePoolsCliArgs): BakeWorldSpawnPoolRe
     : fs.existsSync(defaultCivicPath)
       ? defaultCivicPath
       : undefined;
+  // `ES6d`: the last place in the engine that names a game's civic rules, and
+  // a build step rather than the server. The solver takes `finiteNodes` now —
+  // six fields per node — so what is left here is one CLI reading one file to
+  // fill that in. It goes when the schema does (`ES6e`), which is also when
+  // `--civic` becomes `--nodes`.
   const civicRules: CivicRules = loadCivicRules(civicPath);
 
   const config: BakePoolsConfigFile = opts.configFile
@@ -361,7 +366,7 @@ export function bakeWorldSpawnPool(opts: BakePoolsCliArgs): BakeWorldSpawnPoolRe
     spawnTable,
     creatures: game.rules.creatures.creatures,
     gatheringRules: game.rules.gathering,
-    civicRules,
+    finiteNodes: civicRules.veins,
     resources: [...(sceneData?.resources ?? []), ...(config.resources ?? [])],
     chests: [...(sceneData?.chests ?? []), ...(config.chests ?? [])],
     breakables: [...(sceneData?.breakables ?? []), ...(config.breakables ?? [])],

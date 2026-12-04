@@ -17,6 +17,10 @@
  *   gameMetrics   the Prometheus gauges and the path they answer on. The
  *                 engine's `net/health.ts` had `/metrics/civic` written into
  *                 it; the path comes from here now.
+ *
+ * `ES6d` added a fourth, `itemTraits`, and took the rules themselves out of
+ * the host's hands: it hands over `rulesFile` and this module loads it, the
+ * way every other module is handed a path.
  */
 import fs from "node:fs";
 import { join } from "node:path";
@@ -91,6 +95,13 @@ export function createSystems(ctx) {
     },
   };
 
+  // The trait list (`ES6d`). What a trait does to an item is the engine's —
+  // `items/trait-modifiers.ts` reads the four percentages and `VeinTraitDef`
+  // is item vocabulary, because "made of that material, and a little better
+  // for it" is not a civic idea. *Which* traits exist is ours, and the host
+  // used to read them off civic rules it had parsed for itself.
+  ctx.stores.itemTraits = rules.traits;
+
   // The gauges and the path they answer on (`ES6a`, C7a).
   ctx.stores.gameMetrics = { path: "/metrics/civic", render: () => metrics.renderPrometheusMetrics() };
 
@@ -107,7 +118,7 @@ export function dispose(ctx) {
     store.close();
   }
   if (ctx.stores) {
-    for (const key of ["civicStore", "civicRecords", "civicBridges", "gameMetrics"]) {
+    for (const key of ["civicStore", "civicRecords", "civicBridges", "itemTraits", "gameMetrics"]) {
       if (key in ctx.stores) delete ctx.stores[key];
     }
   }
