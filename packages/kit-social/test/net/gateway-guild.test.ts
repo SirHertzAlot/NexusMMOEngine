@@ -9,10 +9,10 @@ import {
   type GuildState,
   type NamesMessage,
 } from "@mmo-engine/protocol";
-import { Gateway } from "../../src/net/gateway.js";
-import { HeadlessClient } from "./headless-client.js";
-import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
+import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 import { GuildBook } from "../../src/guild.js";
+import { Gateway } from "@mmo-engine/engine-core";
 
 let now = 0;
 let gw: Gateway | null = null;

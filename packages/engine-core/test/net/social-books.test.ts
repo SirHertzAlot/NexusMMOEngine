@@ -6,20 +6,24 @@
  * merely *name* `GuildBook`, `PartyBook` and `FriendBook` — it
  * **constructed** all three, which is the knot `ES4c`/`ES4d` left behind:
  * you cannot ask for something by name and also be the one who decides how
- * it is built. Thirty-six members across the three, reached through three
+ * it is built. Thirty-eight members across the three, reached through three
  * private fields.
  *
  * What this file holds:
  *
  * 1. The gateway builds none of them, and names none of the three classes.
- * 2. The engine's own books satisfy the declarations, at compile time and at
- *    run time — a source-text gate alone passes on an interface nobody
- *    implements.
- * 3. A gateway given none of them has no guilds, no parties and no friend
+ * 2. A gateway given none of them has no guilds, no parties and no friend
  *    lists, and refuses each op with a reason rather than throwing.
- * 4. The three declarations name no class, so a game can implement them.
+ * 3. The three declarations name no class, so a game can implement them.
  *
- * Clause 3 is a stated behaviour change. Before `ES5u` a gateway with no
+ * The other half of the proof — that the engine's own books satisfy the
+ * declarations at compile time and at run time, since a source-text gate
+ * alone passes happily on an interface nobody implements — is in
+ * `kit-social/test/engine-books.test.ts`. It moved there at `ES5v` with the
+ * books themselves: a kit may import the engine, and the engine may not
+ * import a kit.
+ *
+ * Clause 2 is a stated behaviour change. Before `ES5u` a gateway with no
  * social module silently got books over in-memory stores: guilds worked, and
  * quietly persisted nothing. The engine's rule everywhere else is that an
  * absent module is a feature this server lacks, never an error, and it says
@@ -32,17 +36,7 @@ import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Gateway } from "../../src/net/gateway.js";
-import { GuildBook } from "../../src/guild.js";
-import { PartyBook } from "../../src/party.js";
-import { FriendBook } from "../../src/friends.js";
-import {
-  NO_FRIENDS,
-  NO_GUILDS,
-  NO_PARTIES,
-  type FriendBookApi,
-  type GuildBookApi,
-  type PartyBookApi,
-} from "../../src/net/social.js";
+import { NO_FRIENDS, NO_GUILDS, NO_PARTIES } from "../../src/net/social.js";
 
 /** This test runs from packages/engine-core/dist/test/net. */
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "src");
@@ -102,59 +96,6 @@ describe("ES5u: the gateway asks for its social books", () => {
     const server = code(read("server.ts"));
     assert.match(server, /books\.open\(\{/, "server.ts should open the books");
     assert.match(server, /guilds: socialSync\?\.guildStore \?\? guildStore,/);
-  });
-});
-
-describe("ES5u: the engine's own books answer the declarations", () => {
-  // Compile time: the three classes conform. A source-text gate alone would
-  // pass happily on an interface nobody implements.
-  type Conforms<T extends U, U> = T;
-  type _Guilds = Conforms<GuildBook, GuildBookApi>;
-  type _Parties = Conforms<PartyBook, PartyBookApi>;
-  type _Friends = Conforms<FriendBook, FriendBookApi>;
-
-  it("a guild book still makes, invites into and names a guild", () => {
-    let now = 1000;
-    const guilds: GuildBookApi = new GuildBook(() => now);
-    assert.deepEqual(guilds.create("Ada", "The Wandering Few", "TWF"), { ok: true, notify: ["Ada"] });
-    assert.equal(guilds.guildName("Ada"), "The Wandering Few");
-    assert.equal(guilds.tagOf("Ada"), "TWF");
-    assert.equal(guilds.rankOf("Ada"), "leader");
-    assert.deepEqual(guilds.guildOf("Ada"), ["Ada"]);
-    assert.equal(guilds.invite("Ada", "Bo").ok, true);
-    assert.deepEqual(guilds.pendingInvite("Bo"), { from: "Ada", guild: "The Wandering Few" });
-    assert.equal(guilds.accept("Bo").ok, true);
-    assert.deepEqual(guilds.guildOf("Bo").sort(), ["Ada", "Bo"]);
-    now += 1;
-    guilds.sweep();
-  });
-
-  it("a party book still invites, accepts and promotes", () => {
-    let now = 1000;
-    const parties: PartyBookApi = new PartyBook(() => now);
-    assert.equal(parties.invite("Ada", "Bo").ok, true);
-    assert.deepEqual(parties.pendingInvite("Bo"), { from: "Ada" });
-    assert.equal(parties.accept("Bo").ok, true);
-    assert.deepEqual(parties.partyOf("Ada").sort(), ["Ada", "Bo"]);
-    assert.equal(parties.promote("Ada", "Bo").ok, true);
-    assert.equal(parties.leave("Ada").ok, true);
-    // One member left is not a party, so Bo is in none — which is why
-    // `partyOf` answers a list rather than a party.
-    assert.deepEqual(parties.partyOf("Bo"), []);
-    now += 1;
-    assert.deepEqual(parties.sweep(), []);
-  });
-
-  it("a friend book still adds, lists and watches", () => {
-    const friends: FriendBookApi = new FriendBook();
-    assert.equal(friends.add("Ada", "Bo"), "ok");
-    assert.equal(friends.add("Ada", "Bo"), "exists");
-    assert.equal(friends.add("Ada", "Ada"), "self");
-    assert.deepEqual(friends.list("Ada"), ["Bo"]);
-    // Watchers come back as keys, which is how the book indexes them.
-    assert.deepEqual(friends.watchers("Bo"), ["ada"]);
-    assert.equal(friends.remove("Ada", "Bo"), true);
-    assert.deepEqual(friends.list("Ada"), []);
   });
 });
 

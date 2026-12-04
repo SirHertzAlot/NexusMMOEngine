@@ -13,9 +13,7 @@ import { MemoryWorldStore, SOCIAL_ID_BASE, WorldCoreImpl, type SocialKind } from
 import { GuildBook } from "../src/guild.js";
 import { SqliteGuildStore } from "../src/guild-store.js";
 import { SqlitePartyStore } from "../src/party-store.js";
-import { SqliteSocialStore } from "../src/social-store.js";
-import { WorldTransportError } from "../src/world/client.js";
-import { SocialWorldSync, type SocialWorldClient } from "../src/world/social-sync.js";
+import { type SocialWorldClient, SocialWorldSync, SqliteSocialStore, WorldTransportError } from "@mmo-engine/engine-core";
 
 const API_KEY = "social-sync-key";
 

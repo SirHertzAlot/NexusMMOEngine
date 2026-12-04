@@ -10,12 +10,10 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { decodeControl, encodeControl, MessageType, type ChatBroadcast, type FriendsState } from "@mmo-engine/protocol";
-import { Gateway } from "../../src/net/gateway.js";
-import { NOT_ONLINE } from "../../src/chat.js";
-import { SqliteSocialStore } from "../../src/social-store.js";
-import { HeadlessClient } from "./headless-client.js";
-import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
+import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 import { FriendBook } from "../../src/friends.js";
+import { Gateway, NOT_ONLINE, SqliteSocialStore } from "@mmo-engine/engine-core";
 
 let now = 0;
 let gw: Gateway | null = null;

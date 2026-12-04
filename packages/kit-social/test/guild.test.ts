@@ -1,15 +1,8 @@
 /** GuildBook rules (roadmap S4): create, invites, ranks, leadership succession, MOTD, log, persistence. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  GUILD_INVITE_TTL_MS,
-  GUILD_LOG_KEEP,
-  GUILD_MOTD_MAX,
-  GuildBook,
-  GuildOpSchema,
-  memoryGuildStore,
-  type GuildStore,
-} from "../src/guild.js";
+import { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GuildBook, memoryGuildStore } from "../src/guild.js";
+import { GUILD_MOTD_MAX, GuildOpSchema, type GuildStore } from "@mmo-engine/engine-core";
 
 function make(store?: GuildStore, max?: number): { book: GuildBook; tick: (ms: number) => void } {
   let now = 1000;

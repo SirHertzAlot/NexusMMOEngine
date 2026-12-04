@@ -2,7 +2,10 @@
  * Social module — server entry.
  *
  * Builds the social domain's SQLite-backed stores — guilds, friends/blocks
- * and parties — and the three books the gateway reads them through.
+ * and parties — and the factory the host opens the three books with.
+ * The books and the guild and party stores come from `@mmo-engine/kit-social`
+ * (`ES5v`); the social store, which also holds the chat rules' block lists,
+ * is the engine's own.
  * Gateway-only (no tick systems): the manifest declares an empty systems
  * list, and server.ts reads both off ctx.stores post-assembly.
  *
@@ -18,12 +21,11 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { SqliteGuildStore } from "../../packages/engine-core/dist/src/guild-store.js";
 import { SqliteSocialStore } from "../../packages/engine-core/dist/src/social-store.js";
-import { SqlitePartyStore } from "../../packages/engine-core/dist/src/party-store.js";
-import { GuildBook } from "../../packages/engine-core/dist/src/guild.js";
-import { PartyBook } from "../../packages/engine-core/dist/src/party.js";
-import { FriendBook } from "../../packages/engine-core/dist/src/friends.js";
+// The books and their two stores are a kit (`ES5v`): a game swaps this import
+// for its own package, or forks this file. The block list the chat rules keep
+// is not among them, so the social store above is still the engine's.
+import { FriendBook, GuildBook, PartyBook, SqliteGuildStore, SqlitePartyStore } from "@mmo-engine/kit-social";
 
 export function createSystems(ctx) {
   // No configured dataDir means a harness, not a server: ./data (gitignored)

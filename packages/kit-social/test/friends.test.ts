@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { FRIEND_LIMIT, FriendBook, FriendSchema, memoryFriendStore } from "../src/friends.js";
+import { FRIEND_LIMIT, FriendBook, memoryFriendStore } from "../src/friends.js";
 import { SqliteFriendStore } from "../src/friend-store.js";
+import { FriendSchema, SqliteSocialStore } from "@mmo-engine/engine-core";
 
 describe("FriendBook", () => {
   it("adds, lists in order and removes case-insensitively", () => {
@@ -73,5 +74,29 @@ describe("friend persistence", () => {
       for (const s of stores) s.close();
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("a book over the engine's social store comes back after a restart (ES5v)", () => {
+    // The store stays on the engine's side, because a friends list and a
+    // block list share the file and blocking is the gateway's own. This is
+    // the half of `engine-core/test/social-store.test.ts` that needed a
+    // book, and so had to move here with it.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kit-social-"));
+    const file = path.join(dir, "social.db");
+    let store = new SqliteSocialStore(file);
+    const b = new FriendBook(store);
+    b.add("Ann", "Bob");
+    b.add("Ann", "Cy");
+    b.add("Ann", "Di");
+    b.remove("Ann", "cy");
+    store.close();
+
+    store = new SqliteSocialStore(file);
+    const b2 = new FriendBook(store);
+    assert.deepEqual(b2.list("ann"), ["Bob", "Di"]);
+    assert.deepEqual(b2.watchers("bob"), ["ann"]);
+    assert.equal(b2.add("Ann", "BOB"), "exists");
+    store.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
