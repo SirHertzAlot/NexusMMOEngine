@@ -19,8 +19,8 @@ import { addComponent, entityExists, hasComponent, removeComponent } from "bitec
 import { BROKEN_VARIANT, type CivicSiteView } from "@mmo-engine/protocol";
 import type { CivicRules, CivicSiteDef } from "@mmo-engine/rules";
 import { fnv1a32 } from "@mmo-engine/scatter";
-import { AssetRef, BodyConfig, MotionType, ShapeKind, Transform, Velocity } from "../components.js";
-import type { SimWorld } from "../world.js";
+import { AssetRef, BodyConfig, MotionType, ShapeKind, Transform, Velocity } from "@mmo-engine/engine-core";
+import type { SimWorld } from "@mmo-engine/engine-core";
 import type { StoredSite } from "./civic-store.js";
 
 const COLLIDER_ASSET_HASH = fnv1a32("collider") >>> 0;

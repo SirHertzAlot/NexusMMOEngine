@@ -25,7 +25,7 @@ import {
   planRepairContributionWithKits,
   resolveReforgeTargetTrait,
   runCivicAdminCommand,
-} from "@mmo-engine/engine-core/dist/src/civic/index.js";
+} from "../src/index.js";
 import {
   AssetRef,
   BodyConfig,
@@ -35,7 +35,7 @@ import {
   Transform,
   Velocity,
 } from "@mmo-engine/engine-core/dist/src/components.js";
-import { WalletSystem } from "../../src/wallet.js";
+import { WalletSystem } from "@mmo-engine/kit-economy/dist/src/wallet.js";
 import { NavObstacleSystem } from "@mmo-engine/engine-core/dist/src/navigation/obstacle-system.js";
 import type { TileCacheBackend } from "@mmo-engine/engine-core/dist/src/navigation/backend.js";
 import type { ExtensionPlayer } from "@mmo-engine/engine-core/dist/src/net/extension.js";
@@ -48,7 +48,14 @@ import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
  * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
  * to survey or restore, so a test that wants a town reads the pack.
  */
-const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../", import.meta.url)), "content", "rules", "civic.json"));
+
+// Loaded by *path*, which tsc never checks: a wrong relative depth yields
+// `EMPTY_CIVIC_RULES` rather than an error, and the first failure is then a
+// `TypeError` deep in a case. This is `ES6c` paying for that once.
+if (SAMPLE_CIVIC_RULES.sites.length === 0) {
+  throw new Error("civic fixture not found: expected content/rules/civic.json relative to this test");
+}
 
 function makeRules(): CivicRules {
   return structuredClone(SAMPLE_CIVIC_RULES);

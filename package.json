@@ -86,6 +86,7 @@
     "packages/kit-combat",
     "packages/kit-economy",
     "packages/kit-quests",
+    "packages/kit-logistics",
     "packages/kit-social",
     "packages/bench",
     "packages/addons/template",
