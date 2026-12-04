@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "33f6ce94d4eeaa36d63a1e9160697becdf48eec1",
+    "builtFromCommit": "b45b9909d75f474a5bd677c3804d1e7d4cffaeec",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7696,7 +7696,7 @@
       "modules/residents/server.js": "f35d07dfce98977f4ed038ab22039957bc31606818c487c6f1e255ca8d625fe2",
       "modules/scenes/module.json": "a6505cacda47e7395b0f38791e1d31f69c4bd6b5d6974abb2880aa4c61f4bbed",
       "modules/social/module.json": "1b95bd6c2098e189030a9c9c4a249f55c633b13a724fadbb16aa2a6ae2a43ad0",
-      "modules/social/server.js": "f420cce8f74f4f57e2669e18dfb94e6284a712192e44747e9ecf8cc457a8c7db",
+      "modules/social/server.js": "cae4b0f15110a06554fcef31528f551d480178908afd6a8c873ae0be227eac1a",
       "modules/story/module.json": "5e6c8f195b9364e5e4619cf9e8a812608aa096d4eed688a46fdbe1499122e98b",
       "modules/terrain/module.json": "11f3d6933c55bc57d7e641743915cb5c25d750ede24aa6d4e9535636895cb08a",
       "modules/vfx/module.json": "59f5b523b8c908cf65b17011db223fa06fc5a5f8d011c6e7499c34c2e52a1d37",
