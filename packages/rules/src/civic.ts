@@ -3,7 +3,7 @@
  * escrow contracts, and item provenance schemas + deterministic evaluators.
  *
  * Designed as standalone strict-Zod validated rules (following `worldbuilding.ts`)
- * with complete engine defaults for the Redwater Crossing vertical slice.
+ * The rules themselves are the game pack's (`content/rules/civic.json`, `ES6b`); what is here is the schema, the cross-reference checks and the empty form.
  */
 
 import * as fs from "node:fs";
@@ -114,164 +114,51 @@ export const CivicRulesSchema = z.strictObject({
 });
 export type CivicRules = z.infer<typeof CivicRulesSchema>;
 
-export const DEFAULT_CIVIC_RULES: CivicRules = CivicRulesSchema.parse({
-  surveying: {
-    scanRangeM: 180,
-    pinpointRadiusM: 14,
-    extractReachM: 16,
-    cooldownMs: 2500,
-    minActivePerRegion: 2,
-    maxExtractQtyPerCall: 5,
-  },
-  contracts: {
-    maxOpenPerCharacter: 10,
-    maxDurationHours: 48,
-    defaultDurationHours: 24,
-    maxLotSize: 10_000,
-    maxRewardPerUnit: 1_000_000,
-    escrowFeeRate: 0.02,
-  },
+/**
+ * What a server with no civic rules file has (`ES6b`).
+ *
+ * Until `ES6b` this constant was `DEFAULT_CIVIC_RULES`, and it was the
+ * Redwater Crossing vertical slice written out in full: the Redwater Gorge
+ * Bridge at (42, -18) with its three restoration stages, the Oakhaven and
+ * East Gorge veins, the Millhaven foundry. One game's town, 160 lines of
+ * it, inside the engine's rules package — and the seam to load it from the
+ * game pack (`content/rules/civic.json`, `MMO_CIVIC_RULES`) had existed
+ * since the slice was written, with nothing on the other end of it. Every
+ * boot fell through to this.
+ *
+ * It is `content/rules/civic.json` now, in the sample game pack, where a
+ * fork edits or deletes it. What is left here is a server with no sites to
+ * restore, no veins to survey and no foundry to specialise: the engine's
+ * answer to "civic rules, absent", the same answer an absent module gets.
+ *
+ * The one trait is not a design. `CivicRulesSchema` requires at least one
+ * (a vein's `traitPool` has to name something), so this is the neutral
+ * element: no bonus to anything. A game's traits come with its rules file.
+ *
+ * Its id is `"bog-standard"` because the civic code already treats that id
+ * as "no trait" in ten places — `applyTraitToItemViewStats` and
+ * `applyTraitToWeapon` short-circuit on it, `resolveReforgeTargetTrait`
+ * reads it as an unspecialised foundry, and `civic_foundries.active_trait_id`
+ * defaults to it in SQL. A differently named neutral trait here would be
+ * numerically identical but would not take those paths, so the empty form
+ * uses the id the engine means. That those ten places hardcode a trait id
+ * at all is the coupling that is left; it travels with the code in `ES6c`.
+ */
+export const EMPTY_CIVIC_RULES: CivicRules = CivicRulesSchema.parse({
   traits: [
     {
       id: "bog-standard",
-      name: "Standard Iron",
-      craftTag: "Standard",
+      name: "Standard",
+      craftTag: "standard",
       powerBonusPct: 0,
       durabilityBonusPct: 0,
       staminaReductionPct: 0,
       armourPenetrationPct: 0,
     },
-    {
-      id: "high-carbon",
-      name: "High-Carbon Ore",
-      craftTag: "Quenched",
-      powerBonusPct: 15,
-      durabilityBonusPct: 10,
-      staminaReductionPct: 0,
-      armourPenetrationPct: 0,
-    },
-    {
-      id: "cold-short",
-      name: "Cold-Short Seam",
-      craftTag: "Tempered",
-      powerBonusPct: 8,
-      durabilityBonusPct: 0,
-      staminaReductionPct: 10,
-      armourPenetrationPct: 0,
-    },
-    {
-      id: "deep-vein",
-      name: "Deep-Vein Ferrite",
-      craftTag: "Deep-Forged",
-      powerBonusPct: 6,
-      durabilityBonusPct: 20,
-      staminaReductionPct: 0,
-      armourPenetrationPct: 12,
-    },
-    {
-      id: "masterwork",
-      name: "Masterwork Alloy",
-      craftTag: "Masterwork",
-      powerBonusPct: 20,
-      durabilityBonusPct: 25,
-      staminaReductionPct: 10,
-      armourPenetrationPct: 15,
-    },
   ],
-  sites: [
-    {
-      id: "redwater-bridge",
-      name: "Redwater Gorge Bridge",
-      kind: "bridge",
-      x: 42,
-      z: -18,
-      interactRadiusM: 8,
-      crossingHalfWidthM: 6,
-      crossingCooldownMs: 15_000,
-      wearMax: 1000,
-      wearPerCrossing: 10,
-      wearPerHeavyHaul: 35,
-      damageThreshold: 300,
-      repairCostPer100Wear: { wood: 4, iron: 2 },
-      repairGoldPer100Wear: 5,
-      heavyHaulMinStage: 2,
-      bypassDetourMultiplier: 4,
-      antiWhaleDailyContribCap: 200,
-      stages: [
-        { stage: 0, label: "Ruined Crossing", requirements: {}, goldCost: 0 },
-        { stage: 1, label: "Timber Foot-Scaffold", requirements: { wood: 30, stone: 20 }, goldCost: 25 },
-        { stage: 2, label: "Restored Cart Span", requirements: { wood: 40, iron: 25 }, goldCost: 75 },
-      ],
-    },
-  ],
-  veins: [
-    {
-      id: "oakhaven-surface",
-      material: "iron",
-      stock: 40,
-      isBaseline: true,
-      respawnDelayMs: 20_000,
-      traitPool: ["bog-standard"],
-      spawnAnchors: [
-        { x: -12, z: 14 },
-        { x: -18, z: 22 },
-      ],
-    },
-    {
-      id: "east-gorge-vein",
-      material: "iron",
-      stock: 80,
-      isBaseline: false,
-      respawnDelayMs: 45_000,
-      traitPool: ["high-carbon", "cold-short"],
-      spawnAnchors: [
-        { x: 78, z: -26 },
-        { x: 92, z: -12 },
-        { x: 84, z: -42 },
-      ],
-    },
-    {
-      id: "highland-ridge-vein",
-      material: "iron",
-      stock: 60,
-      isBaseline: false,
-      respawnDelayMs: 60_000,
-      traitPool: ["deep-vein", "high-carbon"],
-      spawnAnchors: [
-        { x: 115, z: 28 },
-        { x: 128, z: 10 },
-      ],
-    },
-  ],
-  foundries: [
-    {
-      id: "oakhaven",
-      name: "Oakhaven Hearth",
-      x: -24,
-      z: 6,
-      interactRadiusM: 14,
-      activationOreThreshold: 25,
-      batchesPerSpecialization: 15,
-      specializationTtlMs: 72 * 3_600_000,
-      antiMonopolyDailyWeightCap: 80,
-      depletedPermilleStep: 15,
-      maxDepletedPermille: 450,
-    },
-    {
-      id: "millhaven",
-      name: "Millhaven Foundry",
-      x: 58,
-      z: -10,
-      interactRadiusM: 14,
-      activationOreThreshold: 40,
-      batchesPerSpecialization: 20,
-      specializationTtlMs: 72 * 3_600_000,
-      antiMonopolyDailyWeightCap: 80,
-      depletedPermilleStep: 25,
-      maxDepletedPermille: 650,
-      requiresBridgeId: "redwater-bridge",
-    },
-  ],
+  sites: [],
+  veins: [],
+  foundries: [],
 });
 
 /** Parse civic rules with strict cross-reference checks (traitPool refs, stage monotonic order). */
@@ -305,10 +192,19 @@ export function parseCivicRules(raw: unknown): CivicRules {
   return parsed;
 }
 
-/** Load content/rules/civic.json when present; fall back to DEFAULT_CIVIC_RULES when absent. */
+/**
+ * Load `content/rules/civic.json` when present; a server without one has
+ * `EMPTY_CIVIC_RULES` — no sites, no veins, no foundries.
+ *
+ * Before `ES6b` the fallback was the Redwater Crossing slice, so a fork
+ * that deleted the file got our town anyway and a fork that never wrote
+ * one never found out the seam existed.
+ */
 export function loadCivicRules(filePath?: string): CivicRules {
   if (!filePath || !fs.existsSync(filePath)) {
-    return DEFAULT_CIVIC_RULES;
+    // A copy, like `engineDefaults()`: the constant is a module singleton and
+    // a caller that edits what it is handed would edit every later boot's.
+    return structuredClone(EMPTY_CIVIC_RULES);
   }
   const raw = JSON.parse(fs.readFileSync(path.resolve(filePath), "utf8"));
   return parseCivicRules(raw);

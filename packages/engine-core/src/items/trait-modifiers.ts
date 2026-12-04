@@ -1,5 +1,5 @@
 /**
- * Pure vein-trait modifier helpers (Redwater Crossing Track A1):
+ * Pure vein-trait modifier helpers:
  * project provenance vein traits onto ItemView stats/durability and
  * server-authoritative combat Weapon specs without mutating base definitions.
  */

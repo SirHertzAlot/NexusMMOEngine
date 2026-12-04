@@ -646,6 +646,65 @@ Four changes make that possible:
     this step draws is the host's, not the package's, and saying which
     is which keeps the gate honest.
 
+17. **And the game's names go out to the game's pack.**
+    *Done (ES6b, 2026-12-04.)* This was meant to be the clerical step —
+    lift a 160-line literal out of `@mmo-engine/rules` into the game
+    pack — and it is the one worth reading, because of *why* it had
+    never been done.
+
+    The seam existed. `civicRulesFile` has been in `seams.ts` since the
+    slice was written, with `MMO_CIVIC_RULES` over it, resolving to
+    `content/rules/civic.json`. Nothing had ever written that file.
+    Every boot fell through to `DEFAULT_CIVIC_RULES`: one town's bridge
+    at (42, −18) with its three restoration stages, the Oakhaven and
+    East Gorge veins, the Millhaven foundry.
+
+    **A seam with nothing on the other end is not a seam, and the
+    fallback is what hides it.** `loadRules` treats an unknown
+    `<name>.json` in the rules folder as a *misspelt rules file* and
+    refuses to start — the right call for `skils.json`, and it meant the
+    seam pointed at a path the loader would have rejected. The seam was
+    not unused; it was unusable, and nobody could find that out while a
+    default stood in for the file. `FOREIGN_FILES` names the files
+    another loader owns, and the misspelling guard still catches
+    `civc.json`.
+
+    That is the thing to look for in `ES7`: for every seam the skeleton
+    advertises, **does anything come down it today?** A configuration
+    path nobody has exercised is a claim, not a capability, and the test
+    is to put a file at the end of it and boot.
+
+    Three smaller leaks came out with the names, each a different shape:
+
+    - **A default that is a design.** `ItemService` set its trait
+      definitions to one game's trait table when given none. The empty
+      answer is no traits.
+    - **A string a player reads.** The foundry haul check sent
+      `crossing_blocked` as `"route across Redwater Gorge Bridge is
+      impassable"` — on a server whose rules name no such bridge, with
+      the site's own `name` in scope two lines down, where the sibling
+      branch already used it. A hard-coded name in a *message* outlives
+      every type check there is.
+    - **A description.** Nine file headers and `modules/civic/module.json`
+      described the engine as that town's vertical slice. Comments are
+      not behaviour, and that is exactly why they survive a split: the
+      first thing a fork reads is the header.
+
+    What is left is named rather than papered over. The civic code
+    treats the trait id `"bog-standard"` as "no trait" in ten places,
+    down to a SQL `DEFAULT`, so `EMPTY_CIVIC_RULES` gives its one
+    neutral trait *that id* — a neutral trait called anything else would
+    be numerically identical and would silently miss those paths.
+    `isBaseline` is already in the schema; making the baseline a
+    declaration travels with the code in `ES6c`.
+
+    The gate derives its forbidden words **from the pack**, not from a
+    list in the test, so a fork that replaces `content/rules/civic.json`
+    gets the gate for its own names. Its allowlist holds one file — this
+    package's own doc comment, recording what `EMPTY_CIVIC_RULES`
+    replaced — and a second case makes every allowlisted file keep
+    earning its reason.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to

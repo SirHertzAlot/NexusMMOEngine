@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHooks, DEFAULT_CIVIC_RULES, loadRules } from "@mmo-engine/rules";
+import { createHooks, loadCivicRules, loadRules } from "@mmo-engine/rules";
 import { fnv1a32 } from "@mmo-engine/scatter";
 import { type CivicService, type CreatureSystem, DEFAULT_L2_CACHE_BYTES, DEFAULT_POOL_CAPACITY, Health, INVALID_POOL_HANDLE, type ItemService, RespawnKind, SimWorld, SlotState, SpawnPoolSoA, TILE_CACHE_SETTINGS, Transform } from "@mmo-engine/engine-core";
 import { assembleServerSystems, type ServerModuleContext } from "@mmo-engine/engine-core/dist/src/modules.js";
@@ -20,6 +20,14 @@ import { compileSpawnPool } from "@mmo-engine/engine-core/dist/src/pools/spawn-p
 import type { DeathSystem } from "../../src/death.js";
 
 const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
+
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(path.join(REPO, "content", "rules", "civic.json"));
 const MODULES_DIR = path.join(REPO, "modules");
 
 describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
@@ -34,7 +42,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         pack: [1, 1],
       };
 
-      const civicRules = structuredClone(DEFAULT_CIVIC_RULES);
+      const civicRules = structuredClone(SAMPLE_CIVIC_RULES);
       civicRules.surveying.minActivePerRegion = 1;
       civicRules.veins = [
         {
@@ -220,7 +228,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
       const { pool: baked, report } = compileSpawnPool({
         bounds: { minX: -500, maxX: 500, minZ: -500, maxZ: 500 },
         groundHeightAt: () => 0,
-        civicRules: DEFAULT_CIVIC_RULES,
+        civicRules: SAMPLE_CIVIC_RULES,
       });
       assert.equal(report.accepted, 7);
       assert.equal(baked.capacity, 7);

@@ -1,5 +1,5 @@
 {
-  "description": "Living Regional Provenance & Civic Logistics (Redwater Crossing): dynamic vein surveying, cooperative bridge restoration with wear & diminishing weights, settlement foundry specialization, escrow frontier contracts, and immutable item provenance.",
+  "description": "Civic logistics and item provenance: dynamic vein surveying, cooperative site restoration with wear & diminishing weights, settlement foundry specialization, escrow frontier contracts, and immutable item provenance. The sites, veins, foundries and traits are the game pack's (content/rules/civic.json).",
   "name": "civic",
   "version": "0.1.0",
   "dependsOn": [

@@ -10,11 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  CreaturesSchema,
-  DEFAULT_CIVIC_RULES,
-  GatheringSchema,
-} from "@mmo-engine/rules";
+import { CreaturesSchema, GatheringSchema, loadCivicRules } from "@mmo-engine/rules";
 import { fnv1a32, parseSpawnTableJSON } from "@mmo-engine/scatter";
 import {
   DEFAULT_L2_CACHE_BYTES,
@@ -36,6 +32,14 @@ import {
   DEFAULT_POOL_FILENAME,
   runBakePoolsCli,
 } from "../../src/pools/bake-pools.js";
+
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(path.join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
 
 function withTempDir(fn: (dir: string) => void): void {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mmo-pool-solver-test-"));
@@ -261,7 +265,7 @@ describe("Track P2: spawn-pool-solver", () => {
         { key: "goblin-sea-fail", kind: "goblin", x: 60, z: 0 },
       ],
       civicRules: {
-        ...DEFAULT_CIVIC_RULES,
+        ...SAMPLE_CIVIC_RULES,
         veins: [
           {
             id: "submerged-vein",
@@ -316,7 +320,7 @@ describe("Track P2: spawn-pool-solver", () => {
       bounds: WORLD_1K,
       groundHeightAt: () => 0,
       exclusionZones: [{ x: 0, z: 0, radiusM: 50_000, label: "global-lockout" }],
-      civicRules: DEFAULT_CIVIC_RULES,
+      civicRules: SAMPLE_CIVIC_RULES,
       resources: [
         { key: "r1", material: "wood", x: 10, z: 10, maxStock: 5, regrowHours: 1 },
         { key: "r2", material: "iron", x: 50, z: 50, maxStock: 5, regrowHours: 1 },
@@ -438,7 +442,7 @@ describe("Track P2: spawn-pool-solver", () => {
     const res = compileSpawnPool({
       bounds: WORLD_1K,
       groundHeightAt: () => 3.5,
-      civicRules: DEFAULT_CIVIC_RULES,
+      civicRules: SAMPLE_CIVIC_RULES,
       gatheringRules,
       creatures,
       creatureSpawns: [{ key: "wolf-pack-north", kind: "wolf", x: -200, z: -200 }],
@@ -447,7 +451,7 @@ describe("Track P2: spawn-pool-solver", () => {
       breakables: [{ key: "barrel-1", modelId: "barrel", x: -260, z: 250, respawnSeconds: 25 }],
     });
 
-    // DEFAULT_CIVIC_RULES has 7 vein anchors + 3 wolves + 1 resource + 1 chest + 1 breakable = 13
+    // SAMPLE_CIVIC_RULES has 7 vein anchors + 3 wolves + 1 resource + 1 chest + 1 breakable = 13
     assert.equal(res.report.accepted, 13);
     assert.equal(res.report.byKind.civicVein, 7);
     assert.equal(res.report.byKind.creature, 3);
@@ -482,7 +486,7 @@ describe("Track P2: spawn-pool-io & bake-pools CLI", () => {
       const compiled = compileSpawnPool({
         bounds: WORLD_1K,
         groundHeightAt: (x, z) => x * 0.25 - z * 0.125,
-        civicRules: DEFAULT_CIVIC_RULES,
+        civicRules: SAMPLE_CIVIC_RULES,
         resources: [
           { key: "oak-alpha", material: "ash-log", modelId: "oak", x: -150, z: 120, maxStock: 25, regrowHours: 2 },
         ],
