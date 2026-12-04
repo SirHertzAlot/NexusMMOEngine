@@ -330,8 +330,8 @@ describe("Track P2: spawn-pool-solver", () => {
     const goblinSlot = res.pool.slotIndexOf(res.pool.findByKey("goblin-land-ok"));
     assert.ok((res.pool.flags[sharkSlot]! & PoolSlotFlags.Aquatic) !== 0);
     assert.equal(res.pool.flags[goblinSlot]! & PoolSlotFlags.Aquatic, 0);
-    assert.notEqual(res.pool.findByKey("civic:submerged-vein:0"), 0);
-    assert.equal(res.pool.findByKey("civic:submerged-vein:1"), 0);
+    assert.notEqual(res.pool.findByKey("node:submerged-vein:0"), 0);
+    assert.equal(res.pool.findByKey("node:submerged-vein:1"), 0);
   });
 
   it("enforces exclusionZones & settlementExclusions, including full-map exclusion without infinite loop", () => {
@@ -492,14 +492,14 @@ describe("Track P2: spawn-pool-solver", () => {
 
     // SAMPLE_NODES has 7 vein anchors + 3 wolves + 1 resource + 1 chest + 1 breakable = 13
     assert.equal(res.report.accepted, 13);
-    assert.equal(res.report.byKind.civicVein, 7);
+    assert.equal(res.report.byKind.finiteNode, 7);
     assert.equal(res.report.byKind.creature, 3);
     assert.equal(res.report.byKind.resourceNode, 1);
     assert.equal(res.report.byKind.chest, 1);
     assert.equal(res.report.byKind.breakableProp, 1);
 
-    const veinSlot = res.pool.slotIndexOf(res.pool.findByKey("civic:surface-seam:0"));
-    assert.equal(res.pool.kind[veinSlot], RespawnKind.CivicVein);
+    const veinSlot = res.pool.slotIndexOf(res.pool.findByKey("node:surface-seam:0"));
+    assert.equal(res.pool.kind[veinSlot], RespawnKind.FiniteNode);
     assert.equal(res.pool.state[veinSlot], SlotState.Active);
     assert.ok((res.pool.flags[veinSlot]! & PoolSlotFlags.Baseline) !== 0);
     assert.equal(res.pool.archetypeHash[veinSlot], fnv1a32("surface-seam"));
@@ -649,7 +649,7 @@ describe("Track P2: spawn-pool-io & bake-pools CLI", () => {
       // The CLI's own nodes, not this file's fixture: it ran against the
       // repo's `content/rules`, so these are the sample pack's vein ids,
       // read as finite nodes (`ES6e`) rather than as civic rules.
-      assert.notEqual(reloaded.findByKey("civic:oakhaven-surface:0"), 0);
+      assert.notEqual(reloaded.findByKey("node:oakhaven-surface:0"), 0);
 
       // Also verify compiled CLI entrypoint when dist exists, or explicit file --out path
       const explicitOutFile = path.join(dir, "custom.sab.bin");
@@ -679,7 +679,7 @@ describe("Track P2: spawn-pool-io & bake-pools CLI", () => {
       const sceneRes = runBakePoolsCli(["--out", sceneOut, "--scene", "test-arena"], () => {});
       assert.ok(sceneRes.report.byKind.chest >= 3);
       assert.ok(sceneRes.report.byKind.creature >= 1);
-      assert.ok(sceneRes.report.byKind.civicVein === 7);
+      assert.ok(sceneRes.report.byKind.finiteNode === 7);
     });
   });
 });

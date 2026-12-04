@@ -450,7 +450,7 @@ export function formatConstraintReport(res: BakeWorldSpawnPoolResult): string {
     `[bake-pools] sabBytes=${report.sabBytes} utilizationPct=${report.utilizationPct.toFixed(2)}%` +
       ` modelRadiiResolved=${report.modelRadiiResolved}` +
       ` kinds={creature=${report.byKind.creature}, resource=${report.byKind.resourceNode},` +
-      ` civicVein=${report.byKind.civicVein}, chest=${report.byKind.chest},` +
+      ` finiteNode=${report.byKind.finiteNode}, chest=${report.byKind.chest},` +
       ` breakable=${report.byKind.breakableProp}}`,
   ].join("\n") + "\n";
 }

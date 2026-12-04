@@ -109,6 +109,29 @@ export const CivicRulesSchema = z.strictObject({
   surveying: CivicSurveyingRulesSchema.prefault({}),
   contracts: CivicContractsRulesSchema.prefault({}),
   traits: z.array(VeinTraitDefSchema).min(1),
+  /**
+   * Which trait means "nothing special" (`ES6f`).
+   *
+   * An unspecialised foundry stamps it, a vein with an empty `traitPool`
+   * yields it, and a reforge away from a specialty returns to it. Until
+   * `ES6f` the id `"bog-standard"` was written into ten places in this
+   * kit's code, one of them a SQL `DEFAULT`, so a game that renamed its
+   * neutral trait got a foundry stamping an id its own rules did not have.
+   *
+   * Left out, it is the first trait in the list, which makes the ordering of
+   * `traits` meaningful and is why `traits` has a `min(1)`.
+   */
+  baselineTraitId: slugId.optional(),
+  /**
+   * Which trait a mature foundry can reforge *up* to, if a game has one
+   * (`ES6f`).
+   *
+   * Left out, there is no such tier and `resolveReforgeTargetTrait` offers
+   * only a foundry's own specialty. `MASTERWORK_TRAIT_ID = "masterwork"` was
+   * a constant in `foundry-pivot.ts`, which meant the kit invented a tier
+   * for a game whose traits had no masterwork in them.
+   */
+  masterworkTraitId: slugId.optional(),
   sites: z.array(CivicSiteDefSchema).default([]),
   veins: z.array(CivicVeinTemplateSchema).default([]),
   foundries: z.array(CivicFoundryDefSchema).default([]),
@@ -136,19 +159,24 @@ export type CivicRules = z.infer<typeof CivicRulesSchema>;
  * (a vein's `traitPool` has to name something), so this is the neutral
  * element: no bonus to anything. A game's traits come with its rules file.
  *
- * Its id is `"bog-standard"` because the civic code already treats that id
- * as "no trait" in ten places — `applyTraitToItemViewStats` and
- * `applyTraitToWeapon` short-circuit on it, `resolveReforgeTargetTrait`
- * reads it as an unspecialised foundry, and `civic_foundries.active_trait_id`
- * defaults to it in SQL. A differently named neutral trait here would be
- * numerically identical but would not take those paths, so the empty form
- * uses the id the engine means. That those ten places hardcode a trait id
- * at all is the coupling that is left; it travels with the code in `ES6c`.
+ * Its id was `"bog-standard"` until `ES6f`, and not by choice: ten places
+ * treated that exact id as "no trait" — two of them in the *engine*, in
+ * `applyTraitToItemViewStats` and `applyTraitToWeapon`, and one a SQL
+ * `DEFAULT` — so a neutral trait called anything else was numerically
+ * identical and would have missed every one of those paths. That is why
+ * this constant was the only place in the repo that had to keep the sample
+ * game's spelling.
+ *
+ * `ES6f` made the role a declaration (`baselineTraitId`, and
+ * `masterworkTraitId` beside it), deleted the engine's two id checks as
+ * redundant — four zero percentages already do nothing — and dropped the
+ * SQL default. So the id here is now just an id, which is the whole point
+ * of the step and is why it says `"plain"`.
  */
 export const EMPTY_CIVIC_RULES: CivicRules = CivicRulesSchema.parse({
   traits: [
     {
-      id: "bog-standard",
+      id: "plain",
       name: "Standard",
       craftTag: "standard",
       powerBonusPct: 0,
@@ -162,11 +190,35 @@ export const EMPTY_CIVIC_RULES: CivicRules = CivicRulesSchema.parse({
   foundries: [],
 });
 
+/**
+ * Which trait means "nothing special" in these rules (`ES6f`).
+ *
+ * The declared `baselineTraitId`, or the first trait in the list. Every place
+ * that used to write `"bog-standard"` calls this, so a game that renames its
+ * neutral trait is renaming one id in one file instead of discovering ten
+ * literals in this kit's code.
+ */
+export function baselineTraitIdOf(rules: Pick<CivicRules, "baselineTraitId" | "traits">): string {
+  return rules.baselineTraitId ?? rules.traits[0]!.id;
+}
+
 /** Parse civic rules with strict cross-reference checks (traitPool refs, stage monotonic order). */
 export function parseCivicRules(raw: unknown): CivicRules {
   const parsed = CivicRulesSchema.parse(raw);
   const traitIds = new Set(parsed.traits.map((t) => t.id));
   const siteIds = new Set(parsed.sites.map((s) => s.id));
+
+  // `ES6f`: both trait roles must name a trait this game has, and the
+  // baseline falls back to the first in the list rather than to an id this
+  // code happens to know.
+  for (const [field, id] of [
+    ["baselineTraitId", parsed.baselineTraitId],
+    ["masterworkTraitId", parsed.masterworkTraitId],
+  ] as const) {
+    if (id !== undefined && !traitIds.has(id)) {
+      throw new Error(`civic rules: ${field} references unknown trait "${id}"`);
+    }
+  }
 
   for (const v of parsed.veins) {
     for (const tid of v.traitPool) {

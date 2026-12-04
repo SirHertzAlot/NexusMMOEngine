@@ -185,10 +185,10 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         assert.ok(civic, "civic extension assembled");
 
         // 1. Verify CivicService seeded/mirrored veins into shared SAB pool
-        const veinHandle = respawnPool.findByKey("civic:wiring-iron:0");
+        const veinHandle = respawnPool.findByKey("node:wiring-iron:0");
         assert.notEqual(veinHandle, INVALID_POOL_HANDLE);
-        assert.equal(civic.poolSlotOf("civic:wiring-iron:0"), veinHandle);
-        assert.equal(respawnPool.kind[respawnPool.slotIndexOf(veinHandle)], RespawnKind.CivicVein);
+        assert.equal(civic.poolSlotOf("node:wiring-iron:0"), veinHandle);
+        assert.equal(respawnPool.kind[respawnPool.slotIndexOf(veinHandle)], RespawnKind.FiniteNode);
 
         // 2. Instantiate active creature slot from SAB pool via assembled CreatureSystem
         const spawned = creaturesRef.instantiateFromPool(
@@ -237,7 +237,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         assert.equal(reloaded.activeCount, respawnPool.activeCount);
         assert.deepEqual(reloaded.encodeBinary(), respawnPool.encodeBinary());
         assert.notEqual(reloaded.findByKey("wiring-goblin-0"), INVALID_POOL_HANDLE);
-        assert.notEqual(reloaded.findByKey("civic:wiring-iron:0"), INVALID_POOL_HANDLE);
+        assert.notEqual(reloaded.findByKey("node:wiring-iron:0"), INVALID_POOL_HANDLE);
       } finally {
         await assembled.disposeModules();
       }
@@ -293,7 +293,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
       assert.ok(expanded.byteLength <= DEFAULT_L2_CACHE_BYTES);
       assert.equal(expanded.activeCount, 7);
       assert.equal(expanded.isFull, false);
-      assert.notEqual(expanded.findByKey("civic:wiring-iron:0"), INVALID_POOL_HANDLE);
+      assert.notEqual(expanded.findByKey("node:wiring-iron:0"), INVALID_POOL_HANDLE);
 
       // Runtime allocations with longer keys + extra slots succeed cleanly
       const extraRes = expanded.allocateSlot({

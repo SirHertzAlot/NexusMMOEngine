@@ -939,6 +939,80 @@ Four changes make that possible:
     engine's codec understands, and every kit that talks to a client
     will ask the same thing. `ES6g`.
 
+21. **A hardcoded id is not untidiness. It was a bug.**
+    *Done (ES6f, 2026-12-04.)* Four gates had passed over this one, and
+    it was in the engine:
+
+    ```ts
+    if (!trait || trait.id === "bog-standard") {
+    ```
+
+    `items/trait-modifiers.ts`, twice. One game's trait id, as a string
+    literal, in the engine's item maths — nothing for a gate over
+    imports or over a list of class names to catch. That is the fourth
+    costume of finding 19's problem, and the reason the habit matters:
+    **the leak takes the shape the gate cannot see.**
+
+    The interesting part is what the branch did. It was *redundant*:
+    every assignment in both functions is already guarded on its own
+    percentage being nonzero, so a trait of four zeroes returned exactly
+    the same object either way. Its only real effect was on a trait that
+    **was** called `bog-standard` and **did** something — the engine
+    threw that away in silence. A game's name hardcoded in the engine is
+    not a tidiness problem waiting for a refactor; it is a bug nobody
+    has hit yet because nobody has had the nerve to reuse the name. Both
+    checks are deleted, and the claim is a test rather than a sentence
+    in a commit message: a zero trait is `deepEqual` to no trait through
+    both functions, and a trait called `bog-standard` with a 50% power
+    bonus applies it.
+
+    ### The pool's third kind
+
+    `RespawnKind.CivicVein` was the other engine half: one game's word
+    for its ore seams, in the engine's binary format, one step after
+    `ES6d` had made the solver's *input* generic. It is `FiniteNode`,
+    with `byKind.finiteNode` and the key prefix `node:`. The **value
+    stays `3`**, because it is written into every baked `"MMOS"` file,
+    and the enum now says so where someone renumbering would read it. A
+    finite node is any node with a stock that runs out and comes back: a
+    vein, a salvage wreck, a mana well. A second kit wanting one would
+    have had to reuse a civic name or add a seventh kind.
+
+    ### Two roles, declared, with honest absences
+
+    In the kit the ten literals became two rules fields, and the
+    defaults are the point:
+
+    - `baselineTraitId` — left out, the first trait in the list. Which
+      is what `traits: z.array(...).min(1)` has always been for, and
+      makes the order of `traits` meaningful instead of incidental.
+    - `masterworkTraitId` — left out, **no masterwork tier at all**. A
+      game that declares none stops having one invented for it; a case
+      holds that the same reforge is refused rather than promoted.
+
+    `resolveReforgeTargetTrait` takes them as a **required** argument. A
+    defaulted one was written first and then taken out: a default puts
+    one game's two ids straight back, one indirection further away,
+    where the next gate will not see them either.
+
+    The SQL `DEFAULT 'bog-standard'` turned out to be dead — the insert
+    in `seedDefaults` names that column — so it is gone from new
+    databases, old ones keep their own DDL harmlessly, and the insert
+    passes the game's baseline.
+
+    ### One line of evidence
+
+    `EMPTY_CIVIC_RULES`' single neutral trait is called `"plain"` now.
+    `ES6b` had been forced to spell it `"bog-standard"` and to write a
+    paragraph explaining that a neutral trait called anything else would
+    be numerically identical but would miss ten code paths. There are no
+    such paths, so the id is just an id. **When a step is really done,
+    some piece of prose explaining a workaround gets shorter.**
+
+    Also, for whoever meets it next: a SQL comment inside a template
+    literal cannot contain a backtick. It ends the literal, and the
+    parser reports four errors forty lines away.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to
