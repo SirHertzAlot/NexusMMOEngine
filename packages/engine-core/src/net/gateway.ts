@@ -3620,8 +3620,12 @@ export class Gateway {
         kind: "debug",
         query: "timings",
         ticks: t.ticks,
+        window: t.window,
         p50: t.p50,
         p99: t.p99,
+        avg: t.avg,
+        max: t.max,
+        recent: t.recent,
         systems: t.systems,
       };
     } else {
