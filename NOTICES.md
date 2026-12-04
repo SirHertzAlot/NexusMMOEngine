@@ -7,7 +7,9 @@ on this engine can include this file as-is; everything in it is in their
 build too.
 
 Analysis behind it, including what each licence obliges:
-[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md). Last regenerated 2026-11-22.
+[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md). Last regenerated 2026-11-22;
+the Recast commit, the two skill-set licence texts and the removal of an
+unused dependency are `DEP2`, 2026-12-04.
 
 Art is not covered here. Licensed art under `/assets/` ships with no build;
 the engine runs on stand-ins and a game brings its own content pack.
@@ -20,7 +22,7 @@ addons.
 | Library | Version / commit | Licence | Copyright | Upstream |
 | --- | --- | --- | --- | --- |
 | Jolt Physics | `074b2a84` | MIT | © 2021 Jorrit Rouwe | https://github.com/jrouwe/JoltPhysics |
-| Recast & Detour | vendored 2026 | zlib | © 2009 Mikko Mononen | https://github.com/recastnavigation/recastnavigation |
+| Recast & Detour | `1.6.0` (`9f4ce644`) | zlib | © 2009 Mikko Mononen | https://github.com/recastnavigation/recastnavigation |
 | FastNoise2 | `06969a19` | MIT | © 2020 Jordan Peck | https://github.com/Auburn/FastNoise2 |
 | FastSIMD | ships with FastNoise2 | MIT | © 2022 Jordan Peck | https://github.com/Auburn/FastSIMD |
 | manifold | `v3.5.4` (`ce50d78`) | Apache-2.0 | © The Manifold authors | https://github.com/elalish/manifold |
@@ -78,11 +80,16 @@ Per-app detail, with the full licence text of each adapted source, lives in
 Not part of any shipped build; listed because they are redistributed with
 this repository.
 
-| Project | Licence | Where |
-| --- | --- | --- |
-| Open 3D Skills (8 skills) | MIT | `.agents/skills/` |
-| 3Dviz Pro Max | MIT | `.agents/skills/3dviz-pro-max/` |
-| Blender MCP | MIT | `.agents/skills/blender-vfx/vendor/blender-mcp/` |
+| Project | Licence | Where | Licence text |
+| --- | --- | --- | --- |
+| Open 3D Skills (8 skills) | MIT | `.agents/skills/` | `.agents/skills/LICENSE-open-3d-skills.txt` |
+| 3Dviz Pro Max | MIT | `.agents/skills/3dviz-pro-max/` | `.agents/skills/3dviz-pro-max/LICENSE` |
+| Blender MCP | MIT | `.agents/skills/blender-vfx/vendor/blender-mcp/` | its own `LICENSE`, as vendored |
+
+The first two were vendored without their upstream `LICENSE` files; the texts
+beside them now are the standard MIT template with the copyright holders this
+repository recorded at vendoring time. `.agents/skills/UPSTREAM-PROVENANCE.md`
+says exactly where that text came from and what to do if upstream's differs.
 
 ## Build tools redistributed in this repository
 

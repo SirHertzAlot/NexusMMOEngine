@@ -264,10 +264,10 @@ product with unread terms). None of those are in the engine's code path.
 | --- | --- | --- | --- |
 | G1 | No aggregated notices file: notices were scattered across `apps/client/THIRD_PARTY_NOTICES.md`, `packages/dungeon/THIRD_PARTY_NOTICES.md`, seven `third_party/` trees and two loose `LICENSE-*` files. A shipped build had nothing to carry | blocks shipping | **fixed here** — [`../NOTICES.md`](../NOTICES.md) |
 | G2 | `third_party/flatc/{flatc,flatc.exe,flatc-macos}` are Apache-2.0 binaries redistributed in a public repo with no licence copy | compliance | **fixed here** — `third_party/flatc/LICENSE` |
-| G3 | `physx-js-webidl` is a `devDependency` of `apps/client`, but `src/physics/physx-world.ts:41,47` imports it and its `.wasm` in shipped code. It is both a packaging bug and a notices gap (the wrapper is MIT; the embedded PhysX 5.12.0 is NVIDIA's and needs its own notice) | ships wrong | `DEP2`, own PR |
-| G4 | Recast/Detour is the only vendored library with no recorded commit — every other tree has a `VENDORING.md` | provenance | `DEP2` |
+| G3 | `physx-js-webidl` is a `devDependency` of `apps/client`, but `src/physics/physx-world.ts:41,47` imports it and its `.wasm` in shipped code. It is both a packaging bug and a notices gap (the wrapper is MIT; the embedded PhysX 5.12.0 is NVIDIA's and needs its own notice) | ships wrong | packaging half **fixed** by `#744`; the NVIDIA notice is **still open** and blocked — see §8 |
+| G4 | Recast/Detour is the only vendored library with no recorded commit — every other tree has a `VENDORING.md` | provenance | **fixed** — `packages/addons/navigation/VENDORING.md` pins `9f4ce644`, and `NOTICES.md` carries `1.6.0` (`9f4ce644`) where it used to say "vendored 2026" |
 | G5 | `apps/editor` has no `THIRD_PARTY_NOTICES.md` though it carries an adapted three.quarks editor (`LICENSE-quarks-editor`) | compliance | covered by `NOTICES.md` |
-| G6 | Vendored MIT skill sets under `.agents/skills/` (Open 3D Skills ×8, 3dviz-pro-max, 805 files) carry no upstream licence text in-tree | compliance | listed in `NOTICES.md`; texts to add in `DEP2` |
+| G6 | Vendored MIT skill sets under `.agents/skills/` (Open 3D Skills ×8, 3dviz-pro-max, 805 files) carry no upstream licence text in-tree | compliance | **fixed** — `.agents/skills/LICENSE-open-3d-skills.txt` and `.agents/skills/3dviz-pro-max/LICENSE`, with the provenance of the text itself recorded in `UPSTREAM-PROVENANCE.md` (standard MIT template, holders as vendored; this container cannot fetch upstream to compare) |
 | G7 | `webgl-constants` 1.1.1 declares no licence in its metadata (prod tree). Its published tarball does contain an MIT licence, © 2019 Tim van Scherpenzeel | low | noted; transitive |
 | G8 | `libvips` 0.0.2 declares no licence (dev, optional, never installed on our platforms) | low | noted |
 
@@ -317,9 +317,18 @@ Two practical notes for whenever that call is made:
   from the tree itself and are accurate; upstream liveness is not.
 - **The `surreal` CLI binary's terms** (§3.3). Only the embedded
   `@surrealdb/node` path was checked.
-- **PhysX 5.12.0's own licence.** `physx-js-webidl` declares MIT for the
-  wrapper; the licence of the NVIDIA PhysX code inside the WASM was not
-  read from a file in this container and must be before `DEP2` closes.
+- **PhysX 5.12.0's own licence (G3, still the one open item).**
+  `physx-js-webidl` declares MIT for the wrapper. The installed package
+  carries `package.json`, `README.md`, the `.d.ts`, the `.mjs` and the
+  `.wasm` — and **no licence file for the PhysX code inside the WASM**; its
+  README names NVIDIA PhysX 5.12.0 and links the API docs without stating
+  terms. So the notice cannot be written from anything in this repository or
+  in `node_modules`, and the container that looked has no route to the
+  upstream repository. Checked 2026-12-04. Writing a notice from memory of
+  what NVIDIA's terms are is exactly the kind of guess a notices file must
+  not contain, so this stays open until someone with a browser reads
+  NVIDIA's `LICENSE.md` at the version the WASM was built from and pastes
+  the copyright line and clause wording verbatim.
 - **Whether upstreams ship `NOTICE` files** we would have to propagate
   under Apache-2.0 §4(d). No `NOTICE` exists in any vendored tree, which is
   consistent with upstream having none, but was not confirmed upstream.
