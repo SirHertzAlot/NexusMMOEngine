@@ -7,9 +7,11 @@ on this engine can include this file as-is; everything in it is in their
 build too.
 
 Analysis behind it, including what each licence obliges:
-[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md). Last regenerated 2026-11-22;
-the Recast commit, the two skill-set licence texts and the removal of an
-unused dependency are `DEP2`, 2026-12-04.
+[`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md). Last regenerated 2026-12-04,
+by `DEP2`, which added the NVIDIA PhysX notice and the two skill-set licence
+texts, recorded the Recast commit, dropped an unused dependency — and found
+this file a package out of date, because nothing had been running
+`gen-notices.mjs --check`. `scripts/test/notices-fresh.test.mjs` runs it now.
 
 Art is not covered here. Licensed art under `/assets/` ships with no build;
 the engine runs on stand-ins and a game brings its own content pack.
@@ -91,6 +93,26 @@ beside them now are the standard MIT template with the copyright holders this
 repository recorded at vendoring time. `.agents/skills/UPSTREAM-PROVENANCE.md`
 says exactly where that text came from and what to do if upstream's differs.
 
+## Other projects compiled inside npm packages
+
+An npm package normally carries its own licence text, and the list below
+relies on that. One package does not: `physx-js-webidl` is an MIT wrapper
+whose `.wasm` has **NVIDIA PhysX compiled into it**, and MIT covers the
+wrapper, not what it wraps. The package ships no licence for the PhysX
+inside, so the notice has to come from the source the WASM was built from.
+
+| Inside | Project | Version | Licence | Copyright |
+| --- | --- | --- | --- | --- |
+| `physx-js-webidl` 2.9.1's `.wasm` | NVIDIA PhysX | 5.12.0 | BSD-3-Clause | © 2008-2025, NVIDIA Corporation |
+
+The full text is in
+[`apps/client/THIRD_PARTY_NOTICES.md`](apps/client/THIRD_PARTY_NOTICES.md),
+which is where it belongs: `apps/client` is the artefact that ships the WASM
+(`src/physics/physx-world.ts` imports the module and the `.wasm` at run
+time). BSD-3-Clause asks a binary redistribution to reproduce the copyright
+notice, the conditions and the disclaimer in its documentation, which is
+what that file and this one do together.
+
 ## Build tools redistributed in this repository
 
 | Tool | Version | Licence | Where |
@@ -99,12 +121,12 @@ says exactly where that text came from and what to do if upstream's differs.
 
 ## npm packages in the production tree
 
-189 packages resolve into the production dependency tree of this
+190 packages resolve into the production dependency tree of this
 repository. Their licences, counted:
 
 | Licence | Packages |
 | --- | --- |
-| MIT | 152 |
+| MIT | 153 |
 | Apache-2.0 | 22 |
 | ISC | 8 |
 | BSD-3-Clause | 2 |
@@ -118,7 +140,7 @@ Each package's own licence text travels inside the package, under
 `node_modules/<name>/`, and is reproduced there by `npm install`.
 
 <details>
-<summary>Full list (189 packages)</summary>
+<summary>Full list (190 packages)</summary>
 
 | Package | Version | Licence |
 | --- | --- | --- |
@@ -247,6 +269,7 @@ Each package's own licence text travels inside the package, under
 | `parseurl` | 1.3.3 | MIT |
 | `path-key` | 3.1.1 | MIT |
 | `path-to-regexp` | 8.4.2 | MIT |
+| `physx-js-webidl` | 2.9.1 | MIT |
 | `postprocessing` | 6.39.5 | Zlib |
 | `potpack` | 1.0.2 | ISC |
 | `promise-worker-transferable` | 1.0.4 | Apache-2.0 |

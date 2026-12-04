@@ -264,7 +264,7 @@ product with unread terms). None of those are in the engine's code path.
 | --- | --- | --- | --- |
 | G1 | No aggregated notices file: notices were scattered across `apps/client/THIRD_PARTY_NOTICES.md`, `packages/dungeon/THIRD_PARTY_NOTICES.md`, seven `third_party/` trees and two loose `LICENSE-*` files. A shipped build had nothing to carry | blocks shipping | **fixed here** — [`../NOTICES.md`](../NOTICES.md) |
 | G2 | `third_party/flatc/{flatc,flatc.exe,flatc-macos}` are Apache-2.0 binaries redistributed in a public repo with no licence copy | compliance | **fixed here** — `third_party/flatc/LICENSE` |
-| G3 | `physx-js-webidl` is a `devDependency` of `apps/client`, but `src/physics/physx-world.ts:41,47` imports it and its `.wasm` in shipped code. It is both a packaging bug and a notices gap (the wrapper is MIT; the embedded PhysX 5.12.0 is NVIDIA's and needs its own notice) | ships wrong | packaging half **fixed** by `#744`; the NVIDIA notice is **still open** and blocked — see §8 |
+| G3 | `physx-js-webidl` is a `devDependency` of `apps/client`, but `src/physics/physx-world.ts:41,47` imports it and its `.wasm` in shipped code. It is both a packaging bug and a notices gap (the wrapper is MIT; the embedded PhysX 5.12.0 is NVIDIA's and needs its own notice) | ships wrong | **both halves fixed**: packaging by `#744`, the notice by `DEP2` — BSD-3-Clause, © 2008-2025 NVIDIA Corporation, full text in `apps/client/THIRD_PARTY_NOTICES.md`, summarised in `NOTICES.md`. See §8 for where the text came from |
 | G4 | Recast/Detour is the only vendored library with no recorded commit — every other tree has a `VENDORING.md` | provenance | **fixed** — `packages/addons/navigation/VENDORING.md` pins `9f4ce644`, and `NOTICES.md` carries `1.6.0` (`9f4ce644`) where it used to say "vendored 2026" |
 | G5 | `apps/editor` has no `THIRD_PARTY_NOTICES.md` though it carries an adapted three.quarks editor (`LICENSE-quarks-editor`) | compliance | covered by `NOTICES.md` |
 | G6 | Vendored MIT skill sets under `.agents/skills/` (Open 3D Skills ×8, 3dviz-pro-max, 805 files) carry no upstream licence text in-tree | compliance | **fixed** — `.agents/skills/LICENSE-open-3d-skills.txt` and `.agents/skills/3dviz-pro-max/LICENSE`, with the provenance of the text itself recorded in `UPSTREAM-PROVENANCE.md` (standard MIT template, holders as vendored; this container cannot fetch upstream to compare) |
@@ -317,18 +317,36 @@ Two practical notes for whenever that call is made:
   from the tree itself and are accurate; upstream liveness is not.
 - **The `surreal` CLI binary's terms** (§3.3). Only the embedded
   `@surrealdb/node` path was checked.
-- **PhysX 5.12.0's own licence (G3, still the one open item).**
-  `physx-js-webidl` declares MIT for the wrapper. The installed package
+- **PhysX 5.12.0's own licence (G3) is now recorded, and this says where
+  the text came from, because that is the part worth doubting.**
+  `physx-js-webidl` declares MIT for the wrapper, and the installed package
   carries `package.json`, `README.md`, the `.d.ts`, the `.mjs` and the
   `.wasm` — and **no licence file for the PhysX code inside the WASM**; its
   README names NVIDIA PhysX 5.12.0 and links the API docs without stating
-  terms. So the notice cannot be written from anything in this repository or
-  in `node_modules`, and the container that looked has no route to the
-  upstream repository. Checked 2026-12-04. Writing a notice from memory of
-  what NVIDIA's terms are is exactly the kind of guess a notices file must
-  not contain, so this stays open until someone with a browser reads
-  NVIDIA's `LICENSE.md` at the version the WASM was built from and pastes
-  the copyright line and clause wording verbatim.
+  terms. So the notice could not be written from anything in this repository
+  or in `node_modules`, and writing one from memory of what NVIDIA's terms
+  are is exactly the kind of guess a notices file must not contain. It was
+  fetched instead, on 2026-12-04, from `LICENSE.md` in
+  `https://github.com/fabmax/PhysX` at branch `webidl-bindings` — the tree
+  the wrapper builds the WASM from, which is the copy that governs what we
+  ship — and checked byte-for-byte against `LICENSE.md` in
+  `https://github.com/NVIDIA-Omniverse/PhysX` on `main`, which is identical:
+  BSD-3-Clause, © 2008-2025, NVIDIA Corporation. The full text is in
+  `apps/client/THIRD_PARTY_NOTICES.md`, in the app that ships the `.wasm`.
+  What is still *not* verified is narrower than before: the fork's branch
+  is a moving ref rather than a release tag, so the fetch pins the text we
+  carry, not a commit. PhysX has been BSD-3-Clause since 5.1 and this
+  wrapper's version has no older terms in the tree to disagree with, but a
+  future bump should re-read the licence rather than assume it.
+- **`NOTICES.md` was stale on `main` and nothing was running the guard.**
+  `--check` had been failing since `#744` moved `physx-js-webidl` into
+  `apps/client`'s `dependencies`: a package entering the production tree
+  changes the generated list, and the file was never regenerated. The
+  `--check` flag existed and was documented here, but no CI job, npm script
+  or test ever ran it, so it was already red when `DEP1` wrote it down.
+  `scripts/test/notices-fresh.test.mjs` (`DEP2`) runs it now, in the root
+  test runner, and a second case proves the gate still fails on a stale
+  file. A guard nothing runs is a guard that is already red.
 - **Whether upstreams ship `NOTICE` files** we would have to propagate
   under Apache-2.0 §4(d). No `NOTICE` exists in any vendored tree, which is
   consistent with upstream having none, but was not confirmed upstream.
