@@ -2,10 +2,11 @@
  * This kit's boundary with the engine (`ES6c`).
  *
  * The other five kits have a version of this file. This one matters most,
- * because this kit is the largest and the one the engine held longest: its
- * nine files were `engine-core/src/civic/`, `src/world/civic-sync.ts` and
- * `src/logging/civic-metrics.ts`, and two of those three were reachable from
- * the engine's own barrels. A move that big is exactly where one import of an
+ * because this kit is the largest and the one the engine held longest: nine
+ * of its ten files were `engine-core/src/civic/`, `src/world/civic-sync.ts`
+ * and `src/logging/civic-metrics.ts`, and two of those three were reachable
+ * from the engine's own barrels. The tenth is `civic-rules.ts`, which was
+ * `@mmo-engine/rules`' `civic.ts` until `ES6e`. A move that big is exactly where one import of an
  * engine internal slips in and nobody notices for a release.
  *
  * The engine's side of the same line is `engine-core/test/civic/host-boundary.test.ts`,
@@ -61,7 +62,7 @@ describe("kit boundary (ES6c)", () => {
     // `engine-core/dist/test` for the headless client and the auth harness,
     // as the other kits' gateway tests do; that is a harness, not a
     // dependency of the code.)
-    assert.equal(files.length, 9, `expected this kit's nine sources, found ${files.length}`);
+    assert.equal(files.length, 10, `expected this kit's ten sources, found ${files.length}`);
     const specs = files.flatMap((f) => specifiers(readFileSync(f, "utf8")));
     assert.ok(specs.includes("@mmo-engine/engine-core"), "this kit should reach the engine");
     for (const spec of specs) {
@@ -127,36 +128,53 @@ describe("kit boundary (ES6c)", () => {
     );
   });
 
-  it("knows where the engine still names this kit's rules, and it is one build step", () => {
-    // The honest limit, pinned from this side so it cannot be forgotten.
+  it("holds its own rules, and the engine names them nowhere", () => {
+    // The end of the thread `ES6c` left hanging, and the case that used to
+    // say the opposite.
     //
-    // `ES6d` took the *running* engine off this kit's rules: the solver asks
-    // for `finiteNodes` (six fields per node) instead of a whole `CivicRules`,
-    // and `server.ts` hands `modules/civic/` a `rulesFile` rather than reading
-    // a game's foundries and escrow terms to hand them straight back. What is
-    // left is one build-time CLI, `pools/bake-pools.ts`, which reads
-    // `content/rules/civic.json` to fill `finiteNodes` in.
+    // `ES6c` moved the code and left the schema in `@mmo-engine/rules`,
+    // because the engine's pool solver took a `CivicRules` to read one array
+    // out of it. `ES6d` gave the solver the six fields it actually reads and
+    // took `server.ts` off the loader, leaving one build step —
+    // `pools/bake-pools.ts`, which read `civic.json` as civic rules to find
+    // that array. `ES6e` reads it as a file of finite nodes instead, so the
+    // engine is out of this kit's rules entirely and the schema lives here.
     //
-    // So: the solver must *not* name it, and the baker is the only file that
-    // may. Both halves fail loudly — the first if the engine takes a step
-    // back, the second when `ES6e` moves the schema in here and this case
-    // becomes the reminder to delete itself.
+    // Which is why this asks for zero, not for a list: the previous two
+    // versions of this case both pinned a hold, and a hold that is gone
+    // should fail loudly if it comes back.
     const engineSrc = join(REPO, "packages", "engine-core", "src");
-    const solver = readFileSync(join(engineSrc, "pools", "spawn-pool-solver.ts"), "utf8");
-    assert.doesNotMatch(code(solver), /CivicRules/, "the engine's pool solver should ask for the shape it reads, not a game's rules");
-    assert.match(solver, /finiteNodes\?: readonly FiniteNodeInput\[\]/, "the solver's own declaration of what it needs");
-
     const namesRules = sources(engineSrc)
-      .filter((f) => /\bCivicRules\b|loadCivicRules/.test(code(readFileSync(f, "utf8"))))
+      .filter((f) => /\bCivicRules\b|loadCivicRules|parseCivicRules/.test(code(readFileSync(f, "utf8"))))
       .map((f) => f.slice(engineSrc.length + 1))
       .sort();
-    assert.deepEqual(
-      namesRules,
-      ["pools/bake-pools.ts"],
-      "the engine names this kit's rules somewhere new; ES6e is the schema move, and the baker is the only file that was left",
-    );
+    assert.deepEqual(namesRules, [], "the engine names this kit's rules again");
 
-    const specs = files.flatMap((f) => specifiers(readFileSync(f, "utf8")));
-    assert.ok(specs.includes("@mmo-engine/rules"), "while that holds, this kit reads its schema from the rules package");
+    // And the schema is here, with its loader, reachable from the entry.
+    const entry = readFileSync(join(SRC, "index.ts"), "utf8");
+    for (const name of ["CivicRulesSchema", "loadCivicRules", "parseCivicRules", "EMPTY_CIVIC_RULES"]) {
+      assert.match(entry, new RegExp(`\\b${name}\\b`), `${name} should be on this kit's public entry`);
+    }
+  });
+
+  it("reaches @mmo-engine/rules for one name, and it is item vocabulary", () => {
+    // `VeinTraitDef` stayed in the engine's rules package on purpose: what a
+    // trait *does* to an item is read by `items/trait-modifiers.ts`, so the
+    // declaration has an implementor on each side of the line and stays on
+    // the line (`ES5v`'s rule). It is the only thing this kit still takes
+    // from there, which is the fact worth pinning — a second name would mean
+    // either the split is incomplete or the engine has kept something of
+    // ours.
+    const imported = new Set<string>();
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      for (const m of text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*"@mmo-engine\/rules"/g)) {
+        for (const part of (m[1] as string).split(",")) {
+          const name = part.trim().replace(/^type\s+/, "");
+          if (name) imported.add(name);
+        }
+      }
+    }
+    assert.deepEqual([...imported].sort(), ["VeinTraitDef", "VeinTraitDefSchema"]);
   });
 });

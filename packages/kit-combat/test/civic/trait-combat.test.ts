@@ -6,23 +6,37 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { addComponent } from "bitecs";
 import { combatMove, IntentButton, Move, type ItemProvenanceView } from "@mmo-engine/protocol";
-import { engineDefaults, loadCivicRules, type LootRules, type VeinTraitDef } from "@mmo-engine/rules";
+import { engineDefaults, VeinTraitDefSchema, type LootRules, type VeinTraitDef } from "@mmo-engine/rules";
 import { CombatSystem } from "../../src/combat.js";
 import { applyTraitToItemViewStats, applyTraitToWeapon, IntegrateSystem, IntentSystem, ItemDefs, ItemService, loadGameRules, type PoolItemLike, resolveTraitById, SimWorld, type Weapon } from "@mmo-engine/engine-core";
 import * as C from "@mmo-engine/engine-core";
 import { ATTACK_COST, DODGE_COST, StaminaSystem } from "../../src/stats/stamina-system.js";
 
 /**
- * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
- * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
- * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
- * to survey or restore, so a test that wants a town reads the pack.
+ * The sample game's trait definitions (`ES6b`, narrowed by `ES6e`).
+ *
+ * This file is about what a trait does to an item, which is the engine's
+ * side of the line: `VeinTraitDef` and `items/trait-modifiers.ts` stayed in
+ * the engine when the rest of the civic schema went to
+ * `@mmo-engine/kit-logistics`, because "made of that material, and a little
+ * better for it" is item vocabulary. So this reads the pack's `traits`
+ * array and validates it with the schema the engine still owns, rather than
+ * loading a whole civic rules file through a kit this one must not depend
+ * on.
  */
-const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
+const SAMPLE_TRAITS: readonly VeinTraitDef[] = (
+  JSON.parse(readFileSync(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"), "utf8")) as {
+    traits: unknown[];
+  }
+).traits.map((t) => VeinTraitDefSchema.parse(t));
+if (SAMPLE_TRAITS.length === 0) {
+  throw new Error("trait fixture not found: expected content/rules/civic.json relative to this test");
+}
 
 const DT = 1 / 30;
 const { hooks } = loadGameRules();
@@ -189,7 +203,7 @@ function setupCombat(opts: {
 }
 
 describe("Track A1 pure vein-trait modifiers", () => {
-  const traits = SAMPLE_CIVIC_RULES.traits;
+  const traits = SAMPLE_TRAITS;
 
   it("resolveTraitById resolves known traits and returns undefined for missing/unknown ids", () => {
     assert.equal(resolveTraitById(traits, "high-carbon")?.powerBonusPct, 15);
@@ -337,7 +351,7 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
 
   it("applies trait stats/durability in view() and weaponForCharacter() across bog-standard, unknown, and active traits", () => {
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
-    items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
+    items.setTraitDefs(SAMPLE_TRAITS);
 
     const provenanceMap = new Map<number, ItemProvenanceView>();
     items.setProvenanceLookup((id) => provenanceMap.get(id));
@@ -430,7 +444,7 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
     // real store is `kit-logistics/test/civic.test.ts`'s.
     const provenance = new Map<number, ItemProvenanceView>();
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
-    items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
+    items.setTraitDefs(SAMPLE_TRAITS);
     items.setProvenanceLookup((id) => provenance.get(id));
 
     const swordDef = defs.indexOf("iron-sword-1");
@@ -456,7 +470,7 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
 });
 
 describe("Track A1 CombatSystem hit damage, armour penetration clamping & stamina bounds", () => {
-  const traits = SAMPLE_CIVIC_RULES.traits;
+  const traits = SAMPLE_TRAITS;
 
   it("increases hit damage proportionally for high-carbon and stays backward-compatible for bog-standard/unknown", () => {
     const baseRun = setupCombat({ weaponOf: () => BASE_WEAPON });
@@ -606,7 +620,7 @@ describe("Track A1 CombatSystem hit damage, armour penetration clamping & stamin
   it("integrates ItemService.weaponForCharacter end-to-end into CombatSystem + StaminaSystem", () => {
     const defs = new ItemDefs(POOL, RULES);
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
-    items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
+    items.setTraitDefs(SAMPLE_TRAITS);
     const provenanceMap = new Map<number, ItemProvenanceView>();
     items.setProvenanceLookup((id) => provenanceMap.get(id));
 

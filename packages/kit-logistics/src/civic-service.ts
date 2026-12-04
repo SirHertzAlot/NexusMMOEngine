@@ -17,6 +17,7 @@
 import { hasComponent } from "bitecs";
 import { fnv1a32 } from "@mmo-engine/scatter";
 import { z } from "zod";
+import type { VeinTraitDef } from "@mmo-engine/rules";
 import {
   computeContractTotals,
   computeSurveyBearing,
@@ -24,8 +25,7 @@ import {
   type CivicFoundryDef,
   type CivicRules,
   type CivicSiteDef,
-  type VeinTraitDef,
-} from "@mmo-engine/rules";
+} from "./civic-rules.js";
 import type {
   CivicClientMessage,
   CivicContractView,
