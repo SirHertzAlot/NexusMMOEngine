@@ -307,6 +307,17 @@ list, not a blocker.
   1,000-tick ring while each system's mean and peak are running totals
   since the server started. The panel says so; windowing them is a tick
   change and goes in its own PR (`PERF-TT1` on the roadmap).
+- **EU11** — the themes reach the panels the rebuild never touched.
+  Not a mockup row: it is the backlog `EU1` left behind. 138 colours in
+  the editor were written out by hand, so no theme could reach them; 96
+  are now the `--m3-*` token they were spelling out, and the five tokens
+  the editor had been writing by hand (`--m3-warning`,
+  `--m3-warning-container`, `--m3-on-success-container`,
+  `--m3-inverse-on-surface`, `--m3-primary-bright`) exist in both
+  stylesheets. `test/raw-colours.test.ts` holds the 41 that genuinely
+  cannot be a variable — canvases, a popup window, a character's own
+  appearance, a map legend — to an exact count per file.
+
 - **EU8** — console; runtime discovery. The console half is built
   (`ui/console-log.ts` holds it, `ui/forge-console.tsx` draws it). We had
   the streams and no console: the play server's log was polled into the
@@ -318,8 +329,23 @@ list, not a blocker.
   already polls the server log pushes into it, and the bakes store is
   mirrored by one subscription. Server lines take their level from the
   same `lineTone` the Server tab colours by, so the two cannot disagree.
-  Runtime discovery (probe local ports, list, attach) is still open; the
-  attach half exists in `server-gate.ts` and `mirror-connect.ts`.
+  **Runtime discovery** is the other half, and it is built now:
+  `runtime-host.ts` asks this machine's known ports what they are and
+  `runtime-probe.ts` (pure) decides what each answer means. Nothing is
+  identified from a port being open — the region gateway is the one that
+  answers `GET /health` with the plain text "ok", the edge the one whose
+  health is JSON carrying `core`, which is repeated as it stands because
+  "the edge is up and the region is not" is the state that looks like
+  the game being broken. Anything else that answers is reported as
+  exactly that. It is a list rather than a port sweep, deliberately: a
+  range scan would be slower, noisier, recognise no more, and an editor
+  that quietly probes a hundred ports on someone's machine is not a
+  thing to build by accident. The findings appear twice — read-only rows
+  in the Integrations list, and in the inspector's connect form, where
+  the ones that speak the game channel fill the URL field in
+  (`ui/found-runtimes.tsx`). Filling in, not connecting: connecting
+  signs in, and a button that says "found a server" must not also log
+  you into it.
 - **EU9** — VS Code handoff (not an embedded IDE). Built:
   `code-handoff.ts` (pure: parse `file:line`, the refusals, the URI and
   the copyable command), `code-host.ts` (`GET /api/editor/code`,

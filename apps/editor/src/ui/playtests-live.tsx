@@ -250,10 +250,10 @@ function ScenarioView({ entry, onChanged }: { entry: ScenarioEntry; onChanged: (
         <section className="flex flex-col gap-2 rounded-xl p-3" style={card}>
           <p className="font-mono text-[11px]" style={dim}>HISTORY · {hist.length} RUN{hist.length === 1 ? "" : "S"}</p>
           <div className="grid grid-cols-2 gap-2">
-            <StatTile label="Pass rate" value={rate === null ? "—" : `${rate}%`} sub="last 10 runs" accent={rate === null ? undefined : rate === 100 ? "#9CD67D" : "#FFB4AB"} />
+            <StatTile label="Pass rate" value={rate === null ? "—" : `${rate}%`} sub="last 10 runs" accent={rate === null ? undefined : rate === 100 ? "var(--m3-success)" : "var(--m3-error)"} />
             <StatTile label="Tick p99" value={hist[0]?.tickP99Ms != null ? `${hist[0].tickP99Ms.toFixed(1)} ms` : "—"} sub="latest run" />
           </div>
-          {p99s.length >= 2 && <Chart points={p99s} color="#B9C3FF" height={70} caption="tick p99 per run, oldest to newest" />}
+          {p99s.length >= 2 && <Chart points={p99s} color="var(--m3-primary)" height={70} caption="tick p99 per run, oldest to newest" />}
           <ol className="flex max-h-56 flex-col gap-1 overflow-auto" aria-label="Run history">
             {hist.map((r) => (
               <li key={r.id}>
@@ -285,13 +285,13 @@ function RunResult({ run, onReplay }: { run: PlaytestRun; onReplay?: () => void 
         )}
         {onReplay && <Button size="sm" variant="outline" className="ml-auto" onClick={onReplay}>Replay these inputs</Button>}
       </div>
-      {run.error && <p className="mt-2 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "#93000A", color: "#FFDAD6" }}>{run.error}</p>}
+      {run.error && <p className="mt-2 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--m3-error-container)", color: "var(--m3-on-error-container)" }}>{run.error}</p>}
       {run.results.length > 0 && (
         <table className="mt-2 w-full border-collapse text-[12.5px]">
           <thead><tr>{["Assertion", "Actual", ""].map((h) => <th key={h} className="px-2 text-left font-medium" style={{ ...dim, height: 28 }}>{h}</th>)}</tr></thead>
           <tbody>
             {run.results.map((r, i) => (
-              <tr key={i} style={{ borderBottom: "1px solid #2a2b31" }}>
+              <tr key={i} style={{ borderBottom: "1px solid var(--m3-outline-variant)" }}>
                 <td className="px-2 py-1">{r.label}</td>
                 <td className="px-2 font-mono">{r.actual}</td>
                 <td className="px-2 text-right">{pill(r.ok)}</td>
@@ -332,8 +332,8 @@ function ReplayScrubber({ id }: { id: string }): React.JSX.Element {
     <section className="rounded-xl p-3" style={card} aria-label="Replay">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl" style={{ background: "#14241a" }} role="img" aria-label="Replay trace map">
         <path d={path} fill="none" stroke="#7d8aa8" strokeWidth="1.5" />
-        <circle cx={sx(tr[0].x)} cy={sy(tr[0].z)} r="4" fill="#9CD67D" />
-        <circle cx={sx(at.x)} cy={sy(at.z)} r="5" fill="#FFB59A" data-testid="replay-marker" />
+        <circle cx={sx(tr[0].x)} cy={sy(tr[0].z)} r="4" fill="var(--m3-success)" />
+        <circle cx={sx(at.x)} cy={sy(at.z)} r="5" fill="var(--m3-tertiary)" data-testid="replay-marker" />
         <text x={pad} y={H - 6} fill="#9aa" fontSize="11" fontFamily="monospace">seed {replay.seed} · {replay.bots} bots · x {minX.toFixed(0)}..{maxX.toFixed(0)} z {minZ.toFixed(0)}..{maxZ.toFixed(0)}</text>
       </svg>
       <div className="mt-2 flex items-center gap-2 text-xs" style={dim}>

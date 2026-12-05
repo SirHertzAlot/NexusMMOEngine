@@ -54,7 +54,7 @@ function LogView({ lines, max = 12 }: { lines: LogLine[]; max?: number }): React
         <li key={l.id} className="rounded-lg px-2 py-1" style={{ background: "var(--m3-surface-3)" }}>
           <span style={{ color: "var(--m3-on-surface-variant)" }}>&gt; {l.line}</span>
           <br />
-          <span style={{ color: l.ok ? "var(--m3-on-surface)" : "#FFB4AB" }} className="whitespace-pre-wrap break-all">{l.message.length > 400 ? `${l.message.slice(0, 400)}…` : l.message}</span>
+          <span style={{ color: l.ok ? "var(--m3-on-surface)" : "var(--m3-error)" }} className="whitespace-pre-wrap break-all">{l.message.length > 400 ? `${l.message.slice(0, 400)}…` : l.message}</span>
         </li>
       ))}
     </ol>
@@ -205,7 +205,7 @@ export function LiveOpsOverview(): React.JSX.Element {
           <>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <StatTile label="Server tick" value={s.lastTick === null ? "—" : s.lastTick.toLocaleString()} sub={s.tickRate === null ? "measuring" : `${s.tickRate.toFixed(1)} ticks/s received`} />
-              <StatTile label="Tick p99" value={s.telemetry ? `${s.telemetry.tick.p99Ms.toFixed(1)} ms` : "—"} sub={s.telemetry ? `p50 ${s.telemetry.tick.p50Ms.toFixed(1)} · max ${s.telemetry.tick.maxMs.toFixed(1)} ms` : "waiting"} accent={s.telemetry && s.telemetry.tick.p99Ms > 33 ? "#FFB4AB" : "#9CD67D"} />
+              <StatTile label="Tick p99" value={s.telemetry ? `${s.telemetry.tick.p99Ms.toFixed(1)} ms` : "—"} sub={s.telemetry ? `p50 ${s.telemetry.tick.p50Ms.toFixed(1)} · max ${s.telemetry.tick.maxMs.toFixed(1)} ms` : "waiting"} accent={s.telemetry && s.telemetry.tick.p99Ms > 33 ? "var(--m3-error)" : "var(--m3-success)"} />
               <StatTile label="Round trip" value={s.rttMs === null ? "—" : `${s.rttMs} ms`} sub="admin ping from this editor" />
               <StatTile label="Linked for" value={s.connectedAt === null ? "—" : formatUptime(Date.now() - s.connectedAt)} sub={`${s.reconnects} reconnect${s.reconnects === 1 ? "" : "s"}`} />
             </div>

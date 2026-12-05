@@ -15,6 +15,7 @@
 
 import * as React from "react";
 import { playUiStore, requestPlayStart, requestPlayStop, requestPlayTick, setPlayAutoRefresh, setPlayEntityId } from "./play-mode.js";
+import { onGoPlayRequest } from "./go-play.js";
 import { moduleRegistry, useModuleRegistry } from "./modules-panel.js";
 import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, StatusChip, TreeItem, notify, useLocalStorage } from "./components.js";
 import { clipboardVersion, subscribeClipboard } from "./clipboard.js";
@@ -345,6 +346,12 @@ export function App(): React.JSX.Element {
 
   const playSavedRef = React.useRef(playSaved);
   playSavedRef.current = playSaved;
+  // The Scenes workspace's Game segment (EU6) asks the shell to play,
+  // because play mode is a workspace of its own: ui/go-play.ts. It is the
+  // same goPlay the toolbar's Play and F5 run, so there is one path in.
+  const goPlayRef = React.useRef(goPlay);
+  goPlayRef.current = goPlay;
+  React.useEffect(() => onGoPlayRequest(() => goPlayRef.current()), []);
   const savedSetups = savedSetupsStore.useValue();
 
   /** The shell's own commands for Ctrl K: what the menus, toolbar and shortcuts do, plus the layout and play settings. */
@@ -1114,7 +1121,7 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
         className="flex-none select-none text-[15px] font-extrabold"
         style={{
           letterSpacing: "0.18em",
-          background: "linear-gradient(135deg, var(--m3-primary), #7f8cff 55%, var(--m3-tertiary))",
+          background: "linear-gradient(135deg, var(--m3-primary), var(--m3-primary-bright) 55%, var(--m3-tertiary))",
           WebkitBackgroundClip: "text",
           backgroundClip: "text",
           color: "transparent",
@@ -2143,7 +2150,7 @@ function GameplayDetails(): React.JSX.Element {
       
         <div
         className="rounded-xl p-2.5 text-[12.5px]"
-        style={{ background: "var(--m3-success-container)", color: "#d7f8c3" }}
+        style={{ background: "var(--m3-success-container)", color: "var(--m3-on-success-container)" }}
       >
         <MIcon name="bolt" size={16} /> Saved tables hot-reload into the running server
       </div>
@@ -2157,7 +2164,7 @@ function GameplayDetails(): React.JSX.Element {
       ) : (
         <ul className="text-[12.5px]" aria-label={`Unsaved changes in ${report.label}`}>
           {report.changes.map((c, i) => (
-            <li key={`${c.kind}:${c.path}:${i}`} className="flex items-center gap-2 border-b py-1.5" style={{ borderColor: "#2a2b31" }}>
+            <li key={`${c.kind}:${c.path}:${i}`} className="flex items-center gap-2 border-b py-1.5" style={{ borderColor: "var(--m3-outline-variant)" }}>
               <MIcon name={icon[c.kind]} size={16} />
               <span className="font-mono text-xs">{c.path}</span>
               <span className="ml-auto text-right" style={{ color: c.kind === "error" ? "var(--m3-error)" : "var(--m3-on-surface-variant)" }}>{c.change}</span>

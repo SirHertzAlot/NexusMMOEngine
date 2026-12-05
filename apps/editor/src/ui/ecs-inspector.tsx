@@ -28,6 +28,7 @@ import {
 } from "./components.js";
 import { KvTable } from "./data-table.js";
 import { editorSelection } from "./editor-selection.js";
+import { FoundRuntimes, useDiscovery } from "./found-runtimes.js";
 
 const ALL_COMPONENTS: ComponentKind[] = [
   "transform",
@@ -85,6 +86,7 @@ export function useEcsInspectorSession(
   const inspector = inspectorRef.current;
 
   const bump = React.useCallback(() => setVersion((v) => v + 1), []);
+
 
   async function onConnect(): Promise<void> {
     if (!username) {
@@ -183,6 +185,10 @@ export function EcsInspectorPanel({
     detail, live,
     onConnect, onDisconnect,
   } = useEcsInspectorSession(fixture, initialSelected);
+  // EU8: what is running on this machine, asked once while this panel
+  // is mounted. A fixture means the panel is standing in for itself (the
+  // preview harness, the tests), and then nothing is asked.
+  const found = useDiscovery(fixture === undefined);
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
@@ -229,6 +235,8 @@ export function EcsInspectorPanel({
                   {connecting ? "Connecting…" : "Connect"}
                 </Button>
               </div>
+              {/* EU8: what is running here, so the URL does not have to be known. */}
+              {fixture === undefined && <FoundRuntimes found={found} onUse={setUrl} />}
               <p className="text-xs text-muted-foreground">
                 Connects to any running server — including the one Play Mode
                 starts. Credentials are the server's dev users
