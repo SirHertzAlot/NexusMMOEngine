@@ -220,17 +220,24 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
   });
 
   it("agrees with the dungeons kit's own constant, which engine-core does not depend on", () => {
-    // `DEFAULT_DUNGEON_CONTENT` left with the dungeons (ES5t), so this is the
-    // same shape as the quests below: read the kit's text, assert both halves
-    // — the kit still resolves `content/dungeons`, and the seam the engine
-    // hands a module resolves to the same place. It cannot be in CONSTANTS
-    // any more, because that table is "the engine's own constant" and this
-    // one is a kit's.
+    // `DEFAULT_DUNGEON_CONTENT` left with the dungeons (ES5t), so this reads
+    // the kit's text and asserts both halves — the kit still resolves
+    // `content/dungeons`, and the seam the engine hands a module resolves to
+    // the same place. It cannot be in CONSTANTS any more, because that table
+    // is "the engine's own constant" and this one is a kit's.
+    //
+    // Unlike the quests below, this kit no longer works the path out for
+    // itself: ES7a gave the engine one question for where a game's content
+    // is, and the ES7a/ES5t merge pointed the kit at it. So what is asserted
+    // is that it asks `gameContentPath` rather than that it still carries
+    // the three fallbacks ES7a took out.
     const text = source("packages/kit-dungeons/src/content.ts");
-    assert.match(text, /export const DEFAULT_DUNGEON_CONTENT = resolveDungeonContent\(\);/);
-    for (const literal of ['"../../../../../content/dungeons"', '"../../../../content/dungeons"', 'resolve(process.cwd(), "content/dungeons")']) {
-      assert.ok(text.includes(literal), `${literal} is no longer in kit-dungeons/src/content.ts`);
-    }
+    assert.match(text, /export const DEFAULT_DUNGEON_CONTENT = gameContentPath\("dungeons"\);/);
+    assert.match(text, /import \{ gameContentPath \} from "@mmo-engine\/engine-core";/);
+    assert.ok(
+      !/resolveDungeonContent|content-root\.js/.test(text),
+      "kit-dungeons/src/content.ts has gone back to working the path out itself (ES7a)",
+    );
     assert.equal(project.paths.dungeonsDir, join(REPO_ROOT, "content", "dungeons"));
     assert.equal(project.sources.dungeonsDir, "default");
   });
