@@ -275,6 +275,14 @@ export {
 export { NavObstacleSystem } from "./navigation/obstacle-system.js";
 export type { NavObstacleOptions } from "./navigation/obstacle-system.js";
 export { loadScale, scaleResolver, type ScaleResolver } from "./scale.js";
+/**
+ * Where a game's content is (`ES7a`), for a kit that reads a game's own
+ * files. `kit-dungeons` loads a run's rules, spawns and looks from there,
+ * and it used to reach `../content-root.js` while the code still lived in
+ * this package; the move into the kit (`ES5t`) left that import pointing at
+ * nothing. One answer to the question, asked through the entry point.
+ */
+export { gameContentPath } from "./content-root.js";
 export { clearOfStatics, PropCollisionSystem } from "./prop-collision.js";
 export { CharacterBridgeSystem, TELEPORT_DISTANCE, type CharacterBackend } from "./character-bridge.js";
 export type { NavigationSystemOptions } from "./navigation/system.js";

@@ -22,7 +22,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SpawnTableSchema, type SpawnTable } from "@mmo-engine/scatter";
 import { z } from "zod";
-import { gameContentPath } from "../content-root.js";
+import { gameContentPath } from "@mmo-engine/engine-core";
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, "lowercase id (a-z, 0-9, -)");
 const range = z.tuple([z.number().int().min(0), z.number().int().min(0)]).refine(([a, b]) => a <= b, "min above max");
