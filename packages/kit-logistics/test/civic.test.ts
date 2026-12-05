@@ -13,7 +13,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { addComponent } from "bitecs";
-import { type CivicRules, loadCivicRules, loadRules } from "@mmo-engine/rules";
+import { loadRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "../src/index.js";
 import {
   CivicService,
   SqliteCivicStore,

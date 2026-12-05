@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addComponent, hasComponent } from "bitecs";
 import { BROKEN_VARIANT } from "@mmo-engine/protocol";
-import { type CivicRules, loadCivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "../src/index.js";
 import {
   CaravanEscortCoordinator,
   CivicService,

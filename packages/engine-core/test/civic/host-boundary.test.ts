@@ -261,15 +261,22 @@ describe("ES6d: the engine's run time does not read a game's civic rules", () =>
     assert.match(code(read("server.ts")), /rulesFile: GAME\.paths\.civicRulesFile/);
   });
 
-  it("one build step names them, and the roadmap says which", () => {
-    // Not zero: `pools/bake-pools.ts` is a CLI that reads `civic.json` to fill
-    // the solver's `finiteNodes` in, and it goes when the schema moves
-    // (`ES6e`). A list rather than a count, so a new one is named in review.
+  it("nothing in the engine names them at all (ES6e)", () => {
+    // `ES6d` left exactly one: `pools/bake-pools.ts`, a CLI that read
+    // `civic.json` *as civic rules* to find the array the solver wanted.
+    // `ES6e` reads it as a file of finite nodes — six fields, a loose schema,
+    // other keys none of the baker's business — and the civic schema moved to
+    // the kit that implements it. A list rather than a count, so a new one is
+    // named in review rather than counted past.
     const names = files
-      .filter((f) => /\bCivicRules\b|loadCivicRules/.test(code(readFileSync(f, "utf8"))))
+      .filter((f) => /\bCivicRules\b|loadCivicRules|parseCivicRules/.test(code(readFileSync(f, "utf8"))))
       .map((f) => f.slice(SRC.length + 1))
       .sort();
-    assert.deepEqual(names, ["pools/bake-pools.ts"], "a new file in the engine reads a game's civic rules");
+    assert.deepEqual(names, [], "a file in the engine reads a game's civic rules");
+
+    // What the engine keeps is the trait definition, and it keeps it because
+    // `items/trait-modifiers.ts` is its implementor (`ES5v`'s rule).
+    assert.match(code(read("items/trait-modifiers.ts")), /VeinTraitDef/);
   });
 
   it("the solver declares the six fields it reads", () => {

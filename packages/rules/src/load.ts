@@ -110,15 +110,17 @@ const DEPENDS_ON: Record<RuleFile, RuleFile[]> = {
  * `loadRules` treats an unknown `<name>.json` as a misspelt rules file
  * rather than ignoring it, which is the right call — `skils.json` should
  * stop the boot, not be silently skipped. But not every file in the folder
- * is the engine's: `civic.json` is the civic module's, with its own schema
- * (`parseCivicRules`) and its own loader, reached through the
+ * is the engine's: `civic.json` is `@mmo-engine/kit-logistics`' since
+ * `ES6e`, schema and loader both, reached through the
  * `civicRulesFile` seam. Before `ES6b` nothing had ever written that file,
  * so the clash never showed: the seam pointed at a path this function
  * would have refused to boot with.
  *
  * Listing it keeps the misspelling guard intact — `civc.json` is still an
  * error — and the error message names these too, so a typo in one of them
- * reads as a typo.
+ * reads as a typo. The name is all this package knows about the file: it
+ * does not parse it, and it cannot, because the kit that owns it depends on
+ * this package and not the other way round.
  */
 const FOREIGN_FILES = new Set(["civic.json"]);
 

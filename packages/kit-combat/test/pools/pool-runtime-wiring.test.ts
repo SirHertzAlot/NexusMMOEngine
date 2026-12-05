@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHooks, loadCivicRules, loadRules } from "@mmo-engine/rules";
+import { createHooks, loadRules } from "@mmo-engine/rules";
 import { fnv1a32 } from "@mmo-engine/scatter";
 import { type CreatureSystem, DEFAULT_L2_CACHE_BYTES, DEFAULT_POOL_CAPACITY, Health, INVALID_POOL_HANDLE, type ItemService, RespawnKind, SimWorld, SlotState, SpawnPoolSoA, TILE_CACHE_SETTINGS, Transform } from "@mmo-engine/engine-core";
 import { assembleServerSystems, type ServerModuleContext } from "@mmo-engine/engine-core/dist/src/modules.js";
@@ -22,12 +22,48 @@ import type { DeathSystem } from "../../src/death.js";
 const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
 
 /**
- * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
- * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
- * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
- * to survey or restore, so a test that wants a town reads the pack.
+ * The two finite nodes this boot should find in the pool (`ES6e`).
+ *
+ * This file used to call `loadCivicRules` and hand the parsed rules to the
+ * civic module as `config.rules`, which made a combat kit's test name
+ * another kit's schema — through `@mmo-engine/rules`, which is why neither
+ * `ES6c`'s gate nor a reviewer caught it. The civic module is handed a
+ * `rulesFile` now (`ES6d`), so this test writes the file and knows nothing
+ * about what is inside it beyond the nodes it expects to see placed.
  */
-const SAMPLE_CIVIC_RULES = loadCivicRules(path.join(REPO, "content", "rules", "civic.json"));
+const WIRING_NODES = [
+  {
+    id: "wiring-iron",
+    material: "iron",
+    stock: 25,
+    isBaseline: true,
+    respawnDelayMs: 5000,
+    spawnAnchors: [
+      { x: 60, z: -20 },
+      { x: 90, z: -30 },
+    ],
+  },
+] as const;
+
+/**
+ * The sample game's civic pack with this test's nodes in place of its own.
+ *
+ * Read as JSON and written back as JSON: a kit that is not the logistics kit
+ * has no business parsing this file, and does not need to — the module it
+ * belongs to validates it on boot, which is itself part of what this test
+ * checks.
+ */
+function writeCivicRulesFile(dir: string): string {
+  const pack = JSON.parse(fs.readFileSync(path.join(REPO, "content", "rules", "civic.json"), "utf8")) as {
+    surveying?: Record<string, unknown>;
+    veins: unknown[];
+  };
+  pack.surveying = { ...(pack.surveying ?? {}), minActivePerRegion: 1 };
+  pack.veins = WIRING_NODES.map((n) => ({ ...n, traitPool: ["high-carbon"] }));
+  const out = path.join(dir, "civic.json");
+  fs.writeFileSync(out, JSON.stringify(pack));
+  return out;
+}
 const MODULES_DIR = path.join(REPO, "modules");
 
 describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
@@ -42,22 +78,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         pack: [1, 1],
       };
 
-      const civicRules = structuredClone(SAMPLE_CIVIC_RULES);
-      civicRules.surveying.minActivePerRegion = 1;
-      civicRules.veins = [
-        {
-          id: "wiring-iron",
-          material: "iron",
-          stock: 25,
-          isBaseline: true,
-          respawnDelayMs: 5000,
-          traitPool: ["high-carbon"],
-          spawnAnchors: [
-            { x: 60, z: -20 },
-            { x: 90, z: -30 },
-          ],
-        },
-      ];
+      const civicRulesFile = writeCivicRulesFile(tmp);
 
       // Pre-compile a shared SpawnPoolSoA with 1 goblin + civic veins
       const { pool: respawnPool } = compileSpawnPool({
@@ -65,7 +86,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         groundHeightAt: () => 0,
         creatures: rules.creatures.creatures,
         creatureSpawns: [{ key: "wiring-goblin-0", kind: "goblin", x: 18, z: 12, count: 1, respawnSeconds: 1 }],
-        finiteNodes: civicRules.veins,
+        finiteNodes: WIRING_NODES,
       });
 
       const setFile = path.join(tmp, "modules.json");
@@ -135,7 +156,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
           },
           civic: {
             dataDir: tmp,
-            rules: civicRules,
+            rulesFile: civicRulesFile,
             respawnPool,
           },
         },
@@ -230,10 +251,27 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
   it("expands tightly-baked compileSpawnPool binary to DEFAULT_POOL_CAPACITY within 2 MiB for runtime allocations", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mmo-pool-expand-"));
     try {
+      // Seven anchors, so the baked pool is tight at seven slots. These were
+      // the sample pack's seven vein anchors until `ES6e`; they are this
+      // case's own now, because what is being measured is the binary's
+      // expansion and not one game's geography.
       const { pool: baked, report } = compileSpawnPool({
         bounds: { minX: -500, maxX: 500, minZ: -500, maxZ: 500 },
         groundHeightAt: () => 0,
-        finiteNodes: SAMPLE_CIVIC_RULES.veins,
+        finiteNodes: [
+          {
+            ...WIRING_NODES[0],
+            spawnAnchors: [
+              { x: -12, z: 14 },
+              { x: -18, z: 22 },
+              { x: 78, z: -26 },
+              { x: 92, z: -12 },
+              { x: 84, z: -42 },
+              { x: 115, z: 28 },
+              { x: 128, z: 10 },
+            ],
+          },
+        ],
       });
       assert.equal(report.accepted, 7);
       assert.equal(baked.capacity, 7);
@@ -255,7 +293,7 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
       assert.ok(expanded.byteLength <= DEFAULT_L2_CACHE_BYTES);
       assert.equal(expanded.activeCount, 7);
       assert.equal(expanded.isFull, false);
-      assert.notEqual(expanded.findByKey("civic:oakhaven-surface:0"), INVALID_POOL_HANDLE);
+      assert.notEqual(expanded.findByKey("civic:wiring-iron:0"), INVALID_POOL_HANDLE);
 
       // Runtime allocations with longer keys + extra slots succeed cleanly
       const extraRes = expanded.allocateSlot({

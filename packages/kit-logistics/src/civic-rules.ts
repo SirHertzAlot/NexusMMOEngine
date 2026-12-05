@@ -1,30 +1,31 @@
 /**
  * Civic logistics, dynamic surveying, settlement foundry specialization,
- * escrow contracts, and item provenance schemas + deterministic evaluators.
+ * escrow contracts and item provenance: the schema, the cross-reference
+ * checks, the loader and the deterministic evaluators.
  *
- * Designed as standalone strict-Zod validated rules (following `worldbuilding.ts`)
- * The rules themselves are the game pack's (`content/rules/civic.json`, `ES6b`); what is here is the schema, the cross-reference checks and the empty form.
+ * This was `packages/rules/src/civic.ts` until `ES6e`. The code that
+ * implements these rules left the engine in `ES6c`, and for two steps the
+ * schema stayed behind because the engine's pool solver took a `CivicRules`
+ * to read one array out of it; `ES6d` gave the solver the six fields it
+ * actually reads, which is what let this follow its code.
+ *
+ * `VeinTraitDef` stayed in `@mmo-engine/rules` on purpose — see
+ * `rules/src/traits.ts`. The rules themselves are the game pack's
+ * (`content/rules/civic.json`, `ES6b`); what is here is the shape of that
+ * file and what can be computed from it without a world.
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { z } from "zod";
+import { VeinTraitDefSchema, type VeinTraitDef } from "@mmo-engine/rules";
 import type { SurveyBand, SurveyDirection } from "@mmo-engine/protocol";
 
 const slugId = z.string().regex(/^[a-z][a-z0-9-]*$/, "lowercase id (a-z, 0-9, -)").max(64);
 const positiveInt = z.number().int().positive();
 const nonNegInt = z.number().int().min(0);
 
-export const VeinTraitDefSchema = z.strictObject({
-  id: slugId,
-  name: z.string().min(1).max(64),
-  craftTag: z.string().min(1).max(32),
-  powerBonusPct: z.number().min(-50).max(200).default(0),
-  durabilityBonusPct: z.number().min(-50).max(200).default(0),
-  staminaReductionPct: z.number().min(0).max(50).default(0),
-  armourPenetrationPct: z.number().min(0).max(100).default(0),
-});
-export type VeinTraitDef = z.infer<typeof VeinTraitDefSchema>;
+export type { VeinTraitDef };
 
 export const CivicStageDefSchema = z.strictObject({
   stage: nonNegInt,

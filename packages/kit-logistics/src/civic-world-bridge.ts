@@ -17,7 +17,7 @@
 
 import { addComponent, entityExists, hasComponent, removeComponent } from "bitecs";
 import { BROKEN_VARIANT, type CivicSiteView } from "@mmo-engine/protocol";
-import type { CivicRules, CivicSiteDef } from "@mmo-engine/rules";
+import type { CivicRules, CivicSiteDef } from "./civic-rules.js";
 import { fnv1a32 } from "@mmo-engine/scatter";
 import { AssetRef, BodyConfig, MotionType, ShapeKind, Transform, Velocity } from "@mmo-engine/engine-core";
 import type { SimWorld } from "@mmo-engine/engine-core";

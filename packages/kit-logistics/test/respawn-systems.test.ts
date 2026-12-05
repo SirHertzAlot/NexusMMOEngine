@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { addComponent, defineQuery, entityExists, hasComponent } from "bitecs";
-import { type CivicRules, loadCivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "../src/index.js";
 import { fnv1a32, parseSpawnTableJSON } from "@mmo-engine/scatter";
 import { AssetRef, BodyConfig, Breakable, CharacterRef, CreatureSystem, Health, INVALID_POOL_HANDLE, loadGameRules, PlayerIntent, PoolSlotFlags, RespawnKind, type ResourceNodeSpec, SimWorld, SlotState, SpawnPoolSoA, spawnScatterEntity, Transform, Velocity } from "@mmo-engine/engine-core";
 import { CivicService, SqliteCivicStore } from "../src/index.js";
