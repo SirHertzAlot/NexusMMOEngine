@@ -68,6 +68,16 @@ function specifiers(text: string): string[] {
 }
 
 /** The engine files that make up the host and its net layer. */
+/** Every `.ts` under the engine's `src`, recursively. */
+function sources(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) sources(full, out);
+    else if (entry.name.endsWith(".ts")) out.push(full);
+  }
+  return out;
+}
+
 const HOST = ["server.ts", "services.ts", "net/gateway.ts", "net/health.ts"] as const;
 
 /** What the host used to name. None of these may appear in it. */
@@ -158,16 +168,6 @@ describe("ES6a: the host does not name the civic slice", () => {
 });
 
 describe("ES6c: the engine has no civic code left", () => {
-  /** Every `.ts` under the engine's `src`, recursively. */
-  function sources(dir: string, out: string[] = []): string[] {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) sources(full, out);
-      else if (entry.name.endsWith(".ts")) out.push(full);
-    }
-    return out;
-  }
-
   const files = sources(SRC);
 
   it("has no civic source file: not a civic/ directory, not the sync, not the metrics", () => {
@@ -227,5 +227,74 @@ describe("ES6c: the engine has no civic code left", () => {
     for (const declared of ["CivicService", "CivicRecords", "CivicBridges", "CivicBridge"]) {
       assert.match(entry, new RegExp(`\\b${declared}\\b`), `${declared} is declared here, so a kit must be able to import it`);
     }
+  });
+});
+
+/**
+ * `ES6d`: the running engine no longer reads a game's civic rules.
+ *
+ * `ES6c` moved the code and `ES6a`'s gate was happy, but two holds survived
+ * both because neither is a civic *name*: `server.ts` called
+ * `loadCivicRules(GAME.paths.civicRulesFile)` and handed the parsed rules to
+ * the module that owns them, and `pools/spawn-pool-solver.ts` took a whole
+ * `CivicRules` as an option to read one array out of it. The specifier was
+ * `@mmo-engine/rules`, which is the engine's own package, and `loadCivicRules`
+ * was not in `CIVIC_NAMES` — so a gate asking "does the host name the slice?"
+ * answered no while the host was parsing the slice's rules file.
+ *
+ * Which is the `ES5u` lesson in a third costume: a gate over names sees names.
+ * So this block asks what the code *does* — who loads, who declares, and
+ * whether the one thing the host still needs from a game (its trait list) has
+ * something on the other end publishing it.
+ */
+describe("ES6d: the engine's run time does not read a game's civic rules", () => {
+  const files = sources(SRC);
+
+  it("the host loads no rules of its own", () => {
+    for (const rel of HOST) {
+      const text = code(read(rel));
+      assert.doesNotMatch(text, /loadCivicRules/, `src/${rel} loads a game's civic rules`);
+      assert.doesNotMatch(text, /\bCivicRules\b/, `src/${rel} names a game's civic rules type`);
+    }
+    // And it hands over the path instead, the way every other module is given
+    // one. `modules/civic/server.js` has read `config.rulesFile` since `ES6a`.
+    assert.match(code(read("server.ts")), /rulesFile: GAME\.paths\.civicRulesFile/);
+  });
+
+  it("one build step names them, and the roadmap says which", () => {
+    // Not zero: `pools/bake-pools.ts` is a CLI that reads `civic.json` to fill
+    // the solver's `finiteNodes` in, and it goes when the schema moves
+    // (`ES6e`). A list rather than a count, so a new one is named in review.
+    const names = files
+      .filter((f) => /\bCivicRules\b|loadCivicRules/.test(code(readFileSync(f, "utf8"))))
+      .map((f) => f.slice(SRC.length + 1))
+      .sort();
+    assert.deepEqual(names, ["pools/bake-pools.ts"], "a new file in the engine reads a game's civic rules");
+  });
+
+  it("the solver declares the six fields it reads", () => {
+    // The replacement, not just the removal. A game's `CivicVeinTemplate`
+    // satisfies this structurally, so nothing on the other side had to change
+    // — what changed is that placing an ore vein no longer requires the engine
+    // to know what a foundry or an escrow contract is.
+    const solver = code(read("pools/spawn-pool-solver.ts"));
+    assert.match(solver, /export interface FiniteNodeInput \{/);
+    for (const field of ["id", "material", "stock", "respawnDelayMs", "isBaseline", "spawnAnchors"]) {
+      assert.match(solver, new RegExp(`readonly ${field}`), `FiniteNodeInput should declare ${field}`);
+    }
+    assert.match(solver, /finiteNodes\?: readonly FiniteNodeInput\[\]/);
+  });
+
+  it("the one thing the host still needs from a game has something publishing it", () => {
+    // What a trait *does* to an item stays in the engine: `VeinTraitDef` and
+    // `items/trait-modifiers.ts` are item vocabulary, because "made of that
+    // material, and a little better for it" is not a civic idea. *Which*
+    // traits exist is the game's, and the host used to read them off rules it
+    // had parsed. A `stores` key with nothing writing it would be the `ES5u`
+    // mistake again, so both ends are held here.
+    assert.match(code(read("server.ts")), /stores!\.itemTraits as readonly VeinTraitDef\[\]/);
+    const module = readFileSync(join(REPO, "modules", "civic", "server.js"), "utf8");
+    assert.match(code(module), /ctx\.stores\.itemTraits = rules\.traits/, "modules/civic should publish the trait list");
+    assert.match(code(module), /"itemTraits"/, "and drop it again on dispose, like its other publications");
   });
 });

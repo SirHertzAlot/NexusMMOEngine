@@ -1,4 +1,30 @@
 /**
+ * A finite, respawning node a game wants in the shared pool, as the solver
+ * needs it (`ES6d`).
+ *
+ * Six fields. Until `ES6d` this option was a whole `CivicRules` — the
+ * engine's pool solver imported one game's rules type to read one array out
+ * of it, and then six properties off each element. A game's
+ * `CivicVeinTemplate` satisfies this structurally, so nothing had to change
+ * on the other side; what changed is that the engine no longer knows what a
+ * foundry or an escrow contract is in order to place an ore vein.
+ */
+export interface FiniteNodeInput {
+  /** The node's id, which becomes its pool key and its archetype. */
+  readonly id: string;
+  /** What it yields, used to find a model when the id does not name one. */
+  readonly material: string;
+  /** How much it holds when full. */
+  readonly stock: number;
+  /** How long after exhaustion it comes back; 0 or non-finite means never. */
+  readonly respawnDelayMs: number;
+  /** A baseline node is the one a region falls back to, and is flagged in the pool. */
+  readonly isBaseline: boolean;
+  /** Every place it may appear; the pool holds one slot per anchor. */
+  readonly spawnAnchors: readonly { readonly x: number; readonly z: number }[];
+}
+
+/**
  * Constraint- & Model-Driven Spawn Pool Solver (Track P2).
  *
  * Compiles world bounds, terrain height/water probes, model bounds, spawn-table
@@ -7,7 +33,7 @@
  * limits, and spatial overlap clearances into an L2-cache-bounded `SpawnPoolSoA`.
  */
 
-import type { CivicRules, CreaturesRules, CreatureRules, GatheringRules } from "@mmo-engine/rules";
+import type { CreaturesRules, CreatureRules, GatheringRules } from "@mmo-engine/rules";
 import { fnv1a32, type SpawnArchetype, type SpawnTable } from "@mmo-engine/scatter";
 import type { ModelBounds } from "../procgen/prop-shape.js";
 import {
@@ -147,7 +173,7 @@ export interface CompileSpawnPoolInput {
   creatureLairs?: readonly (CreatureAnchorInput & { kind: string })[];
   creatureAnchors?: readonly (CreatureAnchorInput & { kind: string })[];
   creatureModels?: Readonly<Record<string, string>>;
-  civicRules?: CivicRules;
+  finiteNodes?: readonly FiniteNodeInput[];
   veinModels?: Readonly<Record<string, string>>;
   gatheringRules?: GatheringRules;
   resources?: readonly ResourceCandidateInput[];
@@ -497,8 +523,8 @@ function collectCandidates(input: CompileSpawnPoolInput, clearanceM: number): In
   const hourMs = (input.gatheringRules?.regrowHourSeconds ?? 3600) * 1000 || DEFAULT_HOUR_MS;
 
   // 1. Civic veins & anchors
-  if (input.civicRules) {
-    for (const vein of input.civicRules.veins) {
+  if (input.finiteNodes) {
+    for (const vein of input.finiteNodes) {
       const explicitModel = input.veinModels?.[vein.id] ?? input.veinModels?.[vein.material];
       const modelId = explicitModel ?? vein.id;
       const arch = findSpawnArchetype(input.spawnTable, vein.id, modelId);

@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "cd0adf2e57f651aaad0ebae48f43ed0b9a2d2630",
+    "builtFromCommit": "fe49771310a061b11ff8721ccfe7e0b9e443e6e6",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7661,7 +7661,7 @@
       "modules/characters/module.json": "64066d43ae85a5dfa6616d9da2c21591e7f3b839ed9069ac72f9b268434fe253",
       "modules/chat/module.json": "3c9272de7ccc037eb80ef1a1b4d66a6e29479d4bfef09b91a12f1483982e45d2",
       "modules/civic/module.json": "bd4a9d935337b533267d4e8a5d18417a02579283a627fc2463c5e36b194ca6d2",
-      "modules/civic/server.js": "33c5a817ba86c954f76bc30c3f6f3ced12a4bd8583166f1e62b8d671895bf056",
+      "modules/civic/server.js": "5a94c1625d9add23c388c51576e269640716660508c453ad87295a0b05728159",
       "modules/combat/module.json": "ae615ac7acfb0654d76414937106eedce1fd3070729d1abf8983d81c95c65684",
       "modules/combat/server.js": "eb374d765adcec397899119f88bb11806ef9499c2b4c0c99a3c7815c5cf413e0",
       "modules/core/module.json": "e4056a2b3f9dbde62122530b9b6d5ee5dc0d070decf30e662d9e7a820979f381",
@@ -7808,12 +7808,12 @@
       "packages/engine-core/src/persist/terrain-cache.ts": "dce733f9e94786477fa82b8c7bb942d1e3e999cc900ac5dcdec92cc711d194c6",
       "packages/engine-core/src/persist/terrain-tiles.ts": "b5229fb8221f15ab672fc11c24402a3f47a1252f6d6904f200c81d430ab089bd",
       "packages/engine-core/src/persist/world-catalog.ts": "bde2c474ee28aba90242dc5129dfb727410132d4f787c7928d6ee7c6b3cad55d",
-      "packages/engine-core/src/pools/bake-pools.ts": "2776e10786f1535c69959fd9eb063d8ce23ab30997bc254df5daa6b6da592b22",
+      "packages/engine-core/src/pools/bake-pools.ts": "a040001867509df82b3dd55d325601c27e28c556f7c24b40240c19bf0c29b32d",
       "packages/engine-core/src/pools/index.ts": "ac226140373b1dfd88bffa1cfc97d9cc697c4dfa5d964043d54ecfb86d94a088",
       "packages/engine-core/src/pools/native-pool-bridge.ts": "3d044ac62f77f6954f651054e157d05705c2972ed2e960b48fdb4ef06d7815d8",
       "packages/engine-core/src/pools/spawn-pool-io.ts": "51f32a7742ad6ff000199ab89c071f9cf318c5c2d1ab94f795e6c19f35c7c202",
       "packages/engine-core/src/pools/spawn-pool-soa.ts": "defbc41566b21325f2807394f28df2e1bb9800e35907c594184071b339f23379",
-      "packages/engine-core/src/pools/spawn-pool-solver.ts": "d9b4fca14e8ab39ddb5587b66ebee4f032e23dadf6b9d05bafb0d4d77ba98e0b",
+      "packages/engine-core/src/pools/spawn-pool-solver.ts": "e6b87ca55a9633b974de715dd56d24f8472e4975ace29bfb1455bd79e2057307",
       "packages/engine-core/src/preview-world.ts": "f83933f60b289a5fcb5d6d523b4da2e6888e951420d964ed0fa218a15b993360",
       "packages/engine-core/src/procgen/biome-registry.ts": "4299b74b7905d5441f07a8c08edddbfbe3117dfa94d08cc11ce194d7b4d73087",
       "packages/engine-core/src/procgen/chunk-source.ts": "e5fd4c271958cf75446f4e66fa133b8f996d4bd709681120259f555d7ea8ba4e",
@@ -7842,7 +7842,7 @@
       "packages/engine-core/src/scale.ts": "b3d72d676284ff3d0eaeeba41f92f3125575c40aef64bd3f932880ce02ce8629",
       "packages/engine-core/src/scene-spawn.ts": "b4e16eb0597a9dfa861169ecf21587e926bdd1605d47aead65d14f6a2d47e1b2",
       "packages/engine-core/src/server-settings.ts": "e7693685abc136300b30d06fbfbf97e34f0ef740bf8c20d7e3188824d7f4e0d6",
-      "packages/engine-core/src/server.ts": "4b12027b89bfbdd05ca7591b7dc894d5b90a59dc2a82350267505e45f377270b",
+      "packages/engine-core/src/server.ts": "78dae3dafac9fa07bb2a37fdae748baf904a9b1b10a44b9f131567ed3282f2e5",
       "packages/engine-core/src/services.ts": "52aac058c2ad110a7b30134d1ae8a0778d36aefbeea6ad8b32dfb1e1a3c6cc9e",
       "packages/engine-core/src/session.ts": "9fee4bad296a9f3a4d98fee3fd1dd8ba75814b9802c0a0d420aa8621c56f5de5",
       "packages/engine-core/src/sim-worker.ts": "a6dd85d279f8a5370afe4cecd0fc314271d469049c90e51169630980d175aba7",

@@ -264,23 +264,22 @@ describe("Track P2: spawn-pool-solver", () => {
         { key: "goblin-shallow-fail", kind: "goblin", x: 15, z: 0 },
         { key: "goblin-sea-fail", kind: "goblin", x: 60, z: 0 },
       ],
-      civicRules: {
-        ...SAMPLE_CIVIC_RULES,
-        veins: [
-          {
-            id: "submerged-vein",
-            material: "iron",
-            stock: 40,
-            isBaseline: true,
-            respawnDelayMs: 20_000,
-            traitPool: ["bog-standard"],
-            spawnAnchors: [
-              { x: -80, z: 0 }, // dry land OK
-              { x: 50, z: 20 }, // underwater 2.0m -> rejected
-            ],
-          },
-        ],
-      },
+      // `ES6d`: six fields, and nothing else. This used to spread a whole
+      // `CivicRules` to change one array, because the option was the rules;
+      // a game supplying finite nodes needs none of the rest of that file.
+      finiteNodes: [
+        {
+          id: "submerged-vein",
+          material: "iron",
+          stock: 40,
+          isBaseline: true,
+          respawnDelayMs: 20_000,
+          spawnAnchors: [
+            { x: -80, z: 0 }, // dry land OK
+            { x: 50, z: 20 }, // underwater 2.0m -> rejected
+          ],
+        },
+      ],
     });
 
     assert.equal(res.report.accepted, 3);
@@ -320,7 +319,7 @@ describe("Track P2: spawn-pool-solver", () => {
       bounds: WORLD_1K,
       groundHeightAt: () => 0,
       exclusionZones: [{ x: 0, z: 0, radiusM: 50_000, label: "global-lockout" }],
-      civicRules: SAMPLE_CIVIC_RULES,
+      finiteNodes: SAMPLE_CIVIC_RULES.veins,
       resources: [
         { key: "r1", material: "wood", x: 10, z: 10, maxStock: 5, regrowHours: 1 },
         { key: "r2", material: "iron", x: 50, z: 50, maxStock: 5, regrowHours: 1 },
@@ -442,7 +441,7 @@ describe("Track P2: spawn-pool-solver", () => {
     const res = compileSpawnPool({
       bounds: WORLD_1K,
       groundHeightAt: () => 3.5,
-      civicRules: SAMPLE_CIVIC_RULES,
+      finiteNodes: SAMPLE_CIVIC_RULES.veins,
       gatheringRules,
       creatures,
       creatureSpawns: [{ key: "wolf-pack-north", kind: "wolf", x: -200, z: -200 }],
@@ -486,7 +485,7 @@ describe("Track P2: spawn-pool-io & bake-pools CLI", () => {
       const compiled = compileSpawnPool({
         bounds: WORLD_1K,
         groundHeightAt: (x, z) => x * 0.25 - z * 0.125,
-        civicRules: SAMPLE_CIVIC_RULES,
+        finiteNodes: SAMPLE_CIVIC_RULES.veins,
         resources: [
           { key: "oak-alpha", material: "ash-log", modelId: "oak", x: -150, z: 120, maxStock: 25, regrowHours: 2 },
         ],

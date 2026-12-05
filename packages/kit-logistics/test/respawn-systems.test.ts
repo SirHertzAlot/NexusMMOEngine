@@ -1002,7 +1002,7 @@ describe("Track P3: Engine Respawn Systems on Shared SpawnPoolSoA", () => {
       bounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 },
       groundHeightAt: () => 0,
       spawnTable: PROP_TABLE,
-      civicRules,
+      finiteNodes: civicRules.veins,
       creatureSpawns: [{ key: "lair/goblin-0", kind: "goblin", x: -30, z: 15, count: 1, respawnSeconds: 2 }],
       resources: [{ key: "compiled/tree-0", material: "yew-log", x: 10, z: 10, maxStock: 2, regrowHours: 5 / 3600 }],
       chests: [{ key: "compiled/chest-0", x: -10, z: -10, refillSeconds: 3 }],
