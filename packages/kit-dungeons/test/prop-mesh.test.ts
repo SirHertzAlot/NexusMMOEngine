@@ -7,8 +7,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { decodePcgMesh } from "@mmo-engine/picg";
-import { PROP_KINDS, PROP_SLOTS, propMesh } from "../../src/dungeons/prop-mesh.js";
-import { DEFAULT_DUNGEON_CONTENT } from "../../src/dungeons/content.js";
+import { PROP_KINDS, PROP_SLOTS, propMesh } from "../src/prop-mesh.js";
+import { DEFAULT_DUNGEON_CONTENT } from "../src/content.js";
 
 const table = JSON.parse(readFileSync(`${DEFAULT_DUNGEON_CONTENT}/props.json`, "utf8")) as {
   archetypes: Record<string, { collision: { halfExtents: [number, number, number] } }>;

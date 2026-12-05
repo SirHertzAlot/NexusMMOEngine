@@ -35,6 +35,7 @@ const PORTS_SRC = srcPath("net", "ports.ts");
 /** The interface that types each port, by the key a system offers it under. */
 const PORT_INTERFACE: Readonly<Record<keyof GatewayPorts, string>> = {
   combat: "CombatPort",
+  mastery: "MasteryPort",
   life: "LifePort",
   abilities: "AbilityPort",
   telegraphs: "TelegraphPort",
@@ -75,6 +76,7 @@ test("the port table names every port the gateway reads, once", () => {
     "duels",
     "gathering",
     "life",
+    "mastery",
     "residents",
     "statuses",
     "telegraphs",
@@ -93,7 +95,7 @@ test("a run with none of these systems opens every port empty", () => {
   // A system of a game's own that offers nothing the gateway reads.
   const ports = openPorts<GatewayPorts>(GATEWAY_PORTS, [{ name: "weather", update: (): void => {} }]);
   assert.equal(ports.absent.length, GATEWAY_PORTS.length);
-  assert.match(ports.summary, /^ports: 0\/14, off: abilities, auction, breaks, /);
+  assert.match(ports.summary, /^ports: 0\/15, off: abilities, auction, breaks, /);
   assert.equal(ports.first("combat"), undefined);
   assert.equal(ports.first("vendors"), undefined);
   assert.deepEqual(ports.all("duels"), []);
@@ -186,6 +188,13 @@ test("the engine's own wiring reaches for no kit (ES5f, ES6a)", () => {
     "StaminaSystem",
     "StatusSystem",
     "TelegraphSystem",
+    // `ES5q`: the progression, before it leaves for `kit-progress`. The
+    // gateway held the system and wrote its sheet's arrays; `server.ts`
+    // built a scratch `SkillSheet` from its index for an offline gather;
+    // `services.ts` typed the registry's row by importing the class.
+    "MasterySystem",
+    "SkillIndex",
+    "SkillSheet",
   ];
   for (const file of ["server.ts", "services.ts", "net/gateway.ts"]) {
     const raw = readFileSync(srcPath(...file.split("/")), "utf8");
