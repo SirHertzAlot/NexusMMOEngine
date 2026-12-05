@@ -7,18 +7,10 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
 import { setCombatMoves, validateCombatMoves } from "@mmo-engine/protocol";
+import { gameContentPath } from "./content-root.js";
 
-function resolveCombatFile(): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const candidate4 = path.resolve(here, "../../../../content/combat/moves.json");
-  if (fs.existsSync(candidate4)) return candidate4;
-  const candidate3 = path.resolve(here, "../../../content/combat/moves.json");
-  if (fs.existsSync(candidate3)) return candidate3;
-  return path.resolve(process.cwd(), "content/combat/moves.json");
-}
-export const DEFAULT_COMBAT_FILE = resolveCombatFile();
+export const DEFAULT_COMBAT_FILE = gameContentPath("combat", "moves.json");
 
 /** Load the moves; returns a boot-log line (null: no file, built-in moves in force). */
 export function loadCombatContent(file = DEFAULT_COMBAT_FILE): string | null {

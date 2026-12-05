@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { hash } from "./ecology.js";
 import { bossModels } from "./megafauna.js";
+import { engineContentPath } from "../content-root.js";
 
 export const ROLES = ["apex_predator", "mesopredator", "large_herbivore", "small_prey", "scavenger", "livestock", "aquatic"] as const;
 export const TEMPERAMENTS = ["flee", "defend", "territorial", "hunt", "raid"] as const;
@@ -229,7 +230,7 @@ export const WildlifeTableSchema = z.strictObject({
 export type WildlifeTable = z.infer<typeof WildlifeTableSchema>;
 export type Species = z.infer<typeof SpeciesSchema>;
 
-export const DEFAULT_WILDLIFE_TABLE = fileURLToPath(new URL("../../../content/wildlife/wildlife.json", import.meta.url));
+export const DEFAULT_WILDLIFE_TABLE = engineContentPath("wildlife", "wildlife.json");
 
 const trophicOf = (s: Species): "predator" | "prey" | "other" =>
   s.trophic ?? (s.role === "apex_predator" || s.role === "mesopredator" ? "predator" : s.role === "large_herbivore" || s.role === "small_prey" ? "prey" : "other");
@@ -481,7 +482,7 @@ if (isMain) {
     process.exit(0);
   }
   const catalog = JSON.parse(readFileSync(flag("--catalog") ?? `${root}assets/catalog.json`, "utf8")) as { models: CatalogModel[] };
-  const out = flag("--out") ?? `${root}packages/engine-core/content/wildlife/models.local.json`;
+  const out = flag("--out") ?? engineContentPath("wildlife", "models.local.json");
   const map = speciesModels(t, catalog.models);
   writeFileSync(out, JSON.stringify(map, null, 1));
   const missing = Object.keys(t.species).filter((k) => !map[k]);
