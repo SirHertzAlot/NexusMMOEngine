@@ -148,19 +148,29 @@ function Shell(): React.JSX.Element {
  * fed through the panel's real budget arithmetic — the panel computes
  * every share and tone on screen from them.
  */
+/** The fixture tick trace: shaped like a real one, and the same every run. */
+const RECENT = Array.from(
+  { length: 120 },
+  (_, i) => 8.4 + 2.1 * Math.sin(i / 7) + (i % 23 === 0 ? 7.5 : 0) + (i === 94 ? 13.3 : 0),
+);
+
 const TIMINGS: Timings = {
   ticks: 1000,
+  window: 1000,
   p50: 8.42,
   p99: 21.7,
+  avg: 9.06,
+  max: 21.7,
+  recent: RECENT,
   systems: [
-    { name: "interest", avg: 4.12, max: 18.24 },
-    { name: "movement", avg: 2.48, max: 9.07 },
-    { name: "prop-collision", avg: 1.31, max: 5.6 },
-    { name: "character-bridge", avg: 0.94, max: 3.38 },
-    { name: "combat", avg: 0.77, max: 3.41 },
-    { name: "abilities", avg: 0.41, max: 2.15 },
-    { name: "resident-schedule", avg: 0.33, max: 1.78 },
-    { name: "death", avg: 0.08, max: 0.52 },
+    { name: "interest", avg: 4.12, max: 18.24, ran: 1000 },
+    { name: "movement", avg: 2.48, max: 9.07, ran: 1000 },
+    { name: "prop-collision", avg: 1.31, max: 5.6, ran: 1000 },
+    { name: "character-bridge", avg: 0.94, max: 3.38, ran: 1000 },
+    { name: "combat", avg: 0.77, max: 3.41, ran: 1000 },
+    { name: "abilities", avg: 0.41, max: 2.15, ran: 612 },
+    { name: "resident-schedule", avg: 0.33, max: 1.78, ran: 1000 },
+    { name: "death", avg: 0.08, max: 0.52, ran: 241 },
   ],
 };
 

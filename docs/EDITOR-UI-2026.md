@@ -303,10 +303,15 @@ list, not a blocker.
   server feed: `TickTimings` in engine-core has recorded both since the
   gateway was written and the debug API serves them. What was missing is
   the budget. `ui/forge-profiler.tsx` draws every system as a share of
-  the 33.33 ms tick. Note the two windows: `p50`/`p99` come from a
-  1,000-tick ring while each system's mean and peak are running totals
-  since the server started. The panel says so; windowing them is a tick
-  change and goes in its own PR (`PERF-TT1` on the roadmap).
+  the 33.33 ms tick. It used to carry a disclaimer about two windows —
+  `p50`/`p99` from a 1,000-tick ring, each system's mean and peak running
+  totals since the server started — because fixing that meant changing
+  the tick path. `PERF-TT1` has since done it: the whole snapshot is one
+  window, it carries `recent` (the last 120 tick durations) and `window`,
+  and the panel draws the sparkline this row asked for with the budget
+  dashed across it. A window that is still filling says so instead of
+  claiming a full one, and a system's row says how many of the window's
+  ticks it ran in.
 - **EU11** — the themes reach the panels the rebuild never touched.
   Not a mockup row: it is the backlog `EU1` left behind. 138 colours in
   the editor were written out by hand, so no theme could reach them; 96
