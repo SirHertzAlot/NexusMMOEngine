@@ -13,7 +13,12 @@ export const FriendSchema = z
   .object({ kind: z.literal("friend"), name: z.string().trim().min(1).max(32), on: z.boolean() })
   .strict();
 
-export type FriendResult = "ok" | "self" | "full" | "exists";
+/**
+ * What adding a friend did. `"off"` is `ES5u`'s: a server with no social
+ * module has no friend lists, and the gateway tells the player so rather
+ * than pretending the list is full.
+ */
+export type FriendResult = "ok" | "self" | "full" | "exists" | "off";
 
 /** Synchronous write-through storage; `memoryFriendStore` is the default. */
 export interface FriendStore {

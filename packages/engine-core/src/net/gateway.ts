@@ -188,9 +188,10 @@ import {
 import type { ChunkDataSource } from "../procgen/chunk-source.js";
 import type { DungeonAnchor, LessonTerms } from "../vocabulary.js";
 import { STEP_MS, TickLoop } from "../tick-loop.js";
-import { PartyBook, PartyOpSchema, type PartyResult, type PartyStore } from "../party.js";
-import { GuildBook, GuildOpSchema, type GuildResult, type GuildStore } from "../guild.js";
-import { FriendBook, FriendSchema } from "../friends.js";
+import { PartyOpSchema, type PartyResult } from "../party.js";
+import { GuildOpSchema, type GuildResult } from "../guild.js";
+import { FriendSchema } from "../friends.js";
+import { NO_FRIENDS, NO_GUILDS, NO_PARTIES, type FriendBookApi, type GuildBookApi, type PartyBookApi } from "./social.js";
 import type { SocialStore } from "../social-store.js";
 // Fallback during migration; removed once all bootstraps inject chatRules.
 import * as builtInChat from "../chat.js";
@@ -343,11 +344,23 @@ export interface GatewayOptions {
    * the local one, unchanged (standalone mode never passes one).
    */
   atomicOps?: WorldAtomicOps;
-  /** Guild persistence (S4b). Default: in memory; the production server passes a SqliteGuildStore. */
-  guildStore?: GuildStore;
-  /** Party persistence (S3b). Default: in memory; the production server passes a SqlitePartyStore. */
-  partyStore?: PartyStore;
-  /** Friends and blocks persistence (S2c). Default: in memory; the production server passes a SqliteSocialStore. */
+  /**
+   * The guilds, parties and friend lists (`ES5u`). Until then the gateway
+   * took the three *stores* and built a `GuildBook`, a `PartyBook` and a
+   * `FriendBook` over them itself, which is the knot `ES4c`/`ES4d` left: it
+   * cannot ask for something by name and also decide how it is built.
+   * `modules/social/` builds them now and passes them in. Absent: this
+   * server has no guilds, no parties and no friend lists, and refuses each
+   * op with a reason — the rule the ports and the dungeon slots follow.
+   */
+  guilds?: GuildBookApi;
+  parties?: PartyBookApi;
+  friends?: FriendBookApi;
+  /**
+   * Friends and blocks persistence (S2c) — still a store, because the chat
+   * rules' `BlockList` is built from it here and blocking is the gateway's
+   * own, not a game's. Default: in memory.
+   */
   socialStore?: SocialStore;
   /**
    * Cross-region presence (S2): the world directory behind friends lists
@@ -855,10 +868,11 @@ export class Gateway {
       | "world"
       | "credentialStore"
       | "characterStore"
-      | "guildStore"
+      | "guilds"
+      | "parties"
+      | "friends"
       | "socialStore"
       | "presence"
-      | "partyStore"
       | "characterCatalog"
       | "maxCharacters"
       | "social"
@@ -982,12 +996,12 @@ export class Gateway {
   private readonly playerAbilities: number;
   /** Who blocks whom, by account (S2). */
   private readonly blocks: InstanceType<ChatRules["BlockList"]>;
-  private readonly friends: FriendBook;
+  private readonly friends: FriendBookApi;
   /** Cross-region presence adapter (S2); null: presence stays local. */
   private readonly presence: PresenceAdapter | null;
   /** Parties, in memory (S3). */
-  private readonly parties: PartyBook;
-  private readonly guilds: GuildBook;
+  private readonly parties: PartyBookApi;
+  private readonly guilds: GuildBookApi;
   /** Region chat text filter (GatewayOptions.textFilter). */
   private readonly textFilter: builtInChat.TextFilter;
   /** Chat rules bundle (GatewayOptions.chatRules; slice 1: injectable module). */
@@ -1087,11 +1101,11 @@ export class Gateway {
     this.fanoutStatus = nf.status;
     this.dataPlaneQueue = opts.dataPlaneQueue;
     this.clock = opts.clock ?? Date.now;
-    this.guilds = new GuildBook(() => this.clock(), opts.guildStore);
-    this.parties = new PartyBook(() => this.clock(), opts.partyStore);
+    this.guilds = opts.guilds ?? NO_GUILDS;
+    this.parties = opts.parties ?? NO_PARTIES;
     this.chatRules = opts.chatRules ?? (builtInChat as unknown as ChatRules);
     this.blocks = new this.chatRules.BlockList(opts.socialStore);
-    this.friends = new FriendBook(opts.socialStore);
+    this.friends = opts.friends ?? NO_FRIENDS;
     this.presence = opts.presence ?? null;
     this.credentialStore = opts.credentialStore ?? new CsvCredentialStore();
     this.characterStore = opts.characterStore ?? new MemoryCharacterStore();
@@ -4603,7 +4617,8 @@ export class Gateway {
       return;
     }
     const res = this.friends.add(me, target.character?.name ?? target.username);
-    if (res === "self") this.sendSystem(s, "cannot add yourself");
+    if (res === "off") this.sendSystem(s, "friend lists are not enabled here");
+    else if (res === "self") this.sendSystem(s, "cannot add yourself");
     else if (res === "full") this.sendSystem(s, "friends list is full");
     else if (res === "exists") this.sendSystem(s, "already a friend");
     else this.sendSystem(s, `added ${target.character?.name ?? target.username}`);

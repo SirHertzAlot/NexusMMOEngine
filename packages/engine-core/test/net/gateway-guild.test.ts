@@ -12,13 +12,22 @@ import {
 import { Gateway } from "../../src/net/gateway.js";
 import { HeadlessClient } from "./headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { GuildBook } from "../../src/guild.js";
 
 let now = 0;
 let gw: Gateway | null = null;
 
 async function start(): Promise<string> {
   now = 1_000_000;
-  gw = new Gateway({ clock: () => now, disconnectGraceMs: 1000, credentialStore: await makeCredentialStore() });
+  gw = new Gateway({
+    clock: () => now,
+    disconnectGraceMs: 1000,
+    credentialStore: await makeCredentialStore(),
+    // `ES5u`: the gateway is handed its books rather than building them, so
+    // a test that exercises guilds passes one. A gateway given none has no
+    // guilds at all, which is what `gateway-social-absent.test.ts` checks.
+    guilds: new GuildBook(() => now),
+  });
   const port = await gw.listen();
   gw.frame(now);
   return `ws://127.0.0.1:${port}`;

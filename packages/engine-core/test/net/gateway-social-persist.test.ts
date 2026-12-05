@@ -15,6 +15,7 @@ import { NOT_ONLINE } from "../../src/chat.js";
 import { SqliteSocialStore } from "../../src/social-store.js";
 import { HeadlessClient } from "./headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { FriendBook } from "../../src/friends.js";
 
 let now = 0;
 let gw: Gateway | null = null;
@@ -27,6 +28,10 @@ async function start(store: SqliteSocialStore): Promise<string> {
     disconnectGraceMs: 1000,
     credentialStore: await makeCredentialStore(),
     socialStore: store,
+    // `ES5u`: the gateway reads friends through a book it is handed. The
+    // point of this suite is that the book's rows survive a restart, so both
+    // the book and the `BlockList` are built over the same store.
+    friends: new FriendBook(store),
   });
   const port = await gw.listen();
   gw.frame(now);
@@ -74,6 +79,7 @@ describe("gateway: cross-region friends presence", () => {
         report: (names) => void reported.push(names),
         query: async (names) => Object.fromEntries(names.map((n) => [n, n === "user-a" ? "r2" : null])),
       },
+      friends: new FriendBook(),
     });
     const port = await gw.listen();
     gw.frame(now);

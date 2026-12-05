@@ -568,6 +568,32 @@ Four changes make that possible:
     build, repointed at the kit, and given a named helper so the next one
     is a parameter rather than a path.
 
+16. **And the gateway stops building the social books.**
+    *Done (ES5u, 2026-12-03.)* The one every earlier step put off, and a
+    harder knot than naming: the gateway did not merely *name*
+    `GuildBook`, `PartyBook` and `FriendBook`, it **constructed** all
+    three. A thing you build is a thing whose shape you have already
+    decided, so no amount of asking politely afterwards makes it
+    replaceable. Thirty-six members across the three, reached through
+    three private fields, are three interfaces in `net/social.ts` now,
+    written out as a contract rather than inferred from the classes.
+
+    A **factory**, not three ready-made books, and that is the part
+    worth reading. Only the host knows which store each should be built
+    over: in fleet mode `SocialWorldSync`'s tracked stores stand in
+    front of the module's SQLite ones, and that is settled after every
+    module has run. So `modules/social/` publishes the knowing-how and
+    `server.ts` supplies the what — the division `ES5k`'s facades make,
+    one layer up.
+
+    One behaviour change, stated rather than hidden. A gateway with no
+    social module used to get books over in-memory stores: guilds
+    worked, and quietly persisted nothing. Every op is refused with a
+    reason now, which is the rule the ports and the dungeon slots
+    already follow. `FriendResult` gained an `"off"` case to carry it,
+    because that union is what the reply switches on and a pretend
+    `"full"` would have been a lie to the player.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to

@@ -49,6 +49,10 @@ import type { LootDropper } from "./items/loot-dropper.js";
 import type { CivicService } from "./civic/index.js";
 import type { GatewayExtension } from "./net/extension.js";
 import type { DungeonAnchor, InstanceResult, LifeEvent } from "./vocabulary.js";
+import type { FriendBookApi, GuildBookApi, PartyBookApi } from "./net/social.js";
+import type { GuildStore } from "./guild.js";
+import type { PartyStore } from "./party.js";
+import type { SocialStore } from "./social-store.js";
 
 /**
  * What the host itself calls on a game's combat and telegraphs (`ES5f`).
@@ -188,6 +192,29 @@ export interface GatheringRecords {
   replacePouch(charId: number, pouch: unknown): void;
   /** Every node's stock, for the range snapshot (PL3a: the stocks are the range's, held by the world). */
   allNodes(): readonly unknown[];
+}
+
+/**
+ * The guilds, parties and friend lists, built by whoever owns them (`ES5u`).
+ *
+ * A factory rather than three objects, because only the host knows which
+ * store each book should be built over: in fleet mode `server.ts` wraps the
+ * module's SQLite stores in the world sync's own, and that choice is made
+ * after every module has run. So the module publishes the knowing-how and
+ * the host supplies the what — the same division `InstanceResults` makes.
+ *
+ * Absent module: the gateway has no guilds, no parties and no friend lists,
+ * and refuses each op with a reason (`NO_GUILDS` and the two beside it).
+ * Before `ES5u` the gateway built all three itself over in-memory stores
+ * when none were passed, so a server without the social module had guilds
+ * that worked and quietly did not persist.
+ */
+export interface SocialBooks {
+  open(stores: { guilds: GuildStore; parties: PartyStore; social: SocialStore; clock: () => number }): {
+    guilds: GuildBookApi;
+    parties: PartyBookApi;
+    friends: FriendBookApi;
+  };
 }
 
 /**
