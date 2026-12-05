@@ -491,3 +491,53 @@ export interface ChestSpec {
   /** An item base the user must carry (a key); `consume` uses one up when it opens. */
   requires?: { base: string; consume: boolean };
 }
+
+/**
+ * How a dungeon run ended (`ES5s`).
+ *
+ * Declared here rather than with the run, because the engine's world client
+ * posts these to the world server and the host's save loop flushes them: two
+ * readers that must not have to name a game's dungeon code to know what a
+ * finished run looks like.
+ */
+export type InstanceOutcome = "cleared" | "timeout" | "abandoned" | "died";
+
+/**
+ * What a finished dungeon run reports (`ES5s`).
+ *
+ * The world server is the durable store for everything a character earned,
+ * so a run's kills, deaths and loot have to leave the region as data. They
+ * were declared inside `dungeons/instance.ts`, which meant `world/client.ts`
+ * imported a game's dungeon module to type an HTTP body.
+ */
+export interface InstanceResult {
+  instance: string;
+  dungeon: string;
+  entrance: string;
+  outcome: InstanceOutcome;
+  startedAt: number;
+  endedAt: number;
+  members: number[];
+  /** Creatures killed, per killer character and kind. */
+  kills: { characterId: number; kind: string; count: number }[];
+  /** Times each character died. */
+  deaths: { characterId: number; count: number }[];
+  /** Item definitions granted, per character (rolled at each kill, from the mob pool). */
+  loot: { characterId: number; def: number }[];
+}
+
+/**
+ * Where a run's door stands in the open world (`ES5s`).
+ *
+ * A character who logs out inside a run comes back at the entrance they went
+ * in by, so the host needs the list of them to place a returning player. It
+ * had been reading a game's `content/dungeons/instances.json` itself through
+ * `loadDungeonContent`, with an `any` cast over the result; a game whose
+ * dungeons are not a flat record of named entrances could not be read that
+ * way at all.
+ */
+export interface DungeonAnchor {
+  readonly name: string;
+  readonly x: number;
+  readonly z: number;
+}

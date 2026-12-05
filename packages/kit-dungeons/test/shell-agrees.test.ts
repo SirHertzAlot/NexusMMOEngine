@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { BUILTIN_DRESSING, BUILTIN_THEMES, DUNGEON_CELL, SHELL_PARTS, dressDungeon, dungeonShell, encodeDungeon, generateDungeon, type GeometryOps } from "@mmo-engine/dungeon";
-import { CELL_M, readLayout, walkableAt } from "../../src/dungeons/pool.js";
+import { CELL_M, readLayout, walkableAt } from "../src/pool.js";
 
 const geo = createRequire(import.meta.url)("@mmo-engine/addon-geometry") as GeometryOps;
 const FLOOR = SHELL_PARTS.indexOf("floor");

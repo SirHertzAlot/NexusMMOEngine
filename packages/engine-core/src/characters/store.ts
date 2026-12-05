@@ -15,7 +15,6 @@
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { SkillSave } from "../stats/mastery.js";
 
 export interface CharacterRecord {
   id: number;
@@ -49,10 +48,16 @@ export interface CharacterStore {
   saveState?(characterId: number, state: CharacterState): void;
   /** The last saved state, or null (never saved). */
   loadState?(characterId: number): CharacterState | null;
-  /** Save the character's skills (M1b; synchronous like saveState). */
-  saveSkills?(characterId: number, skills: SkillSave): void;
-  /** The last saved skills, or null (never saved). */
-  loadSkills?(characterId: number): SkillSave | null;
+  /**
+   * Save the character's progress (M1b; synchronous like saveState).
+   *
+   * `unknown` on purpose (`ES5q`): the store keeps a character's skills as
+   * whatever the game's progression wrote, writes it as JSON, and never
+   * looks inside. What is valid on the way back is that system's question.
+   */
+  saveSkills?(characterId: number, skills: unknown): void;
+  /** The last saved progress, or null (never saved). */
+  loadSkills?(characterId: number): unknown | null;
 }
 
 /** Where a character was and how it was, as of its last save (roadmap P2b). */
@@ -192,7 +197,7 @@ export class SqliteCharacterStore implements CharacterStore {
     return r ?? null;
   }
 
-  saveSkills(characterId: number, skills: SkillSave): void {
+  saveSkills(characterId: number, skills: unknown): void {
     this.db
       .prepare(
         "INSERT INTO character_skills (character_id, skills, saved_at) VALUES (?, ?, ?) " +
@@ -201,13 +206,13 @@ export class SqliteCharacterStore implements CharacterStore {
       .run(characterId, JSON.stringify(skills), this.clock());
   }
 
-  loadSkills(characterId: number): SkillSave | null {
+  loadSkills(characterId: number): unknown | null {
     const r = this.db.prepare("SELECT skills FROM character_skills WHERE character_id = ?").get(characterId) as
       | { skills: string }
       | undefined;
     if (!r) return null;
     try {
-      return JSON.parse(r.skills) as SkillSave;
+      return JSON.parse(r.skills) as unknown;
     } catch {
       return null;
     }
@@ -244,13 +249,13 @@ export class MemoryCharacterStore implements CharacterStore {
 
   private readonly skills = new Map<number, string>();
 
-  saveSkills(characterId: number, skills: SkillSave): void {
+  saveSkills(characterId: number, skills: unknown): void {
     this.skills.set(characterId, JSON.stringify(skills));
   }
 
-  loadSkills(characterId: number): SkillSave | null {
+  loadSkills(characterId: number): unknown | null {
     const j = this.skills.get(characterId);
-    return j === undefined ? null : (JSON.parse(j) as SkillSave);
+    return j === undefined ? null : (JSON.parse(j) as unknown);
   }
 
   async list(username: string): Promise<CharacterRecord[]> {

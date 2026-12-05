@@ -31,9 +31,14 @@ before(() => {
   cpSync(join(REPO, "content", "crafting"), join(ROOT, "content", "crafting"), { recursive: true });
   cpSync(join(REPO, "content", "vfx"), join(ROOT, "content", "vfx"), { recursive: true });
   cpSync(join(REPO, "content", "server"), join(ROOT, "content", "server"), { recursive: true });
-  // The schemas are read from <root>/packages/engine-core/dist: borrow the real build.
+  // The schemas are read from <root>/packages/<pkg>/dist: borrow the real
+  // builds. `kit-dungeons` is in the list because `ES5t` moved the instance
+  // and entrance schemas there with the rest of the dungeons, and the Rules
+  // panel loads them by path — a path nothing but this test would notice
+  // going stale.
   mkdirSync(join(ROOT, "packages"), { recursive: true });
   symlinkSync(join(REPO, "packages", "engine-core"), join(ROOT, "packages", "engine-core"), "junction");
+  symlinkSync(join(REPO, "packages", "kit-dungeons"), join(ROOT, "packages", "kit-dungeons"), "junction");
   symlinkSync(join(REPO, "packages", "crafting"), join(ROOT, "packages", "crafting"), "junction");
   symlinkSync(join(REPO, "packages", "art"), join(ROOT, "packages", "art"), "junction");
 });

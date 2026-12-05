@@ -16,7 +16,12 @@
  * `ES5n`: the eight economy and world ports are guarded the same way in
  * `kit-economy`'s own `test/net/gateway-ports.test.ts`, because their systems
  * are that kit's now and this kit imports no other kit. Each half names the
- * other's keys, so a fifteenth port cannot fall through both.
+ * other's keys, so a new port cannot fall through both.
+ *
+ * `ES5q`: the fifteenth port, `mastery`, is answered by a system that has not
+ * moved into a kit yet, so it is guarded in `engine-core`'s own
+ * `test/stats/mastery-port.test.ts` and named here as guarded elsewhere. It
+ * joins a kit's list when `kit-progress` takes the file.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -66,6 +71,7 @@ const _keys: readonly (keyof GatewayPorts)[] = [
   "chests",
   "breaks",
   "residents",
+  "mastery",
 ];
 void _keys;
 
@@ -80,9 +86,13 @@ const ANSWERED_BY: Readonly<Partial<Record<keyof GatewayPorts, object>>> = {
 };
 
 /**
- * The ports another kit answers. Naming them is what keeps the split honest:
- * a new port that neither half claims fails the completeness check below
- * rather than going unguarded because each kit assumed the other had it.
+ * The ports guarded somewhere else. Naming them is what keeps the split
+ * honest: a new port that nobody claims fails the completeness check below
+ * rather than going unguarded because each half assumed the other had it.
+ *
+ * Eight are `kit-economy`'s. `mastery` is neither kit's yet — `MasterySystem`
+ * is still the engine's file, so its conformance claim and its port behaviour
+ * live in `engine-core`'s `test/stats/mastery-port.test.ts` (`ES5q`).
  */
 const ELSEWHERE: readonly (keyof GatewayPorts)[] = [
   "trade",
@@ -93,6 +103,7 @@ const ELSEWHERE: readonly (keyof GatewayPorts)[] = [
   "chests",
   "breaks",
   "residents",
+  "mastery",
 ];
 
 /** `method`, `getter`, `field` or `missing`, without running a getter. */
@@ -130,16 +141,17 @@ test("every member the table names is one the answering system has", () => {
       );
     }
   }
-  // Every port is answered by one half or the other, and no key is claimed
-  // by both: this kit's six plus the eight `kit-economy` guards are the table.
+  // Every port is guarded once: this kit's six, the eight `kit-economy`
+  // guards and the one still the engine's own are the table, with no key
+  // claimed twice.
   const mine = Object.keys(ANSWERED_BY) as (keyof GatewayPorts)[];
   assert.deepEqual(
     [...mine, ...ELSEWHERE].sort(),
     GATEWAY_PORTS.map((d) => d.key).sort(),
-    "a port is guarded by neither kit, or by both",
+    "a port is guarded by nobody, or by two",
   );
   for (const key of ELSEWHERE) {
-    assert.ok(!(key in ANSWERED_BY), `${key} is claimed here and in kit-economy`);
+    assert.ok(!(key in ANSWERED_BY), `${key} is claimed here and elsewhere`);
   }
 });
 
@@ -163,6 +175,7 @@ test("the real systems answer the ports they offer", () => {
     "breaks",
     "chests",
     "gathering",
+    "mastery",
     "residents",
     "trade",
     "vendors",
@@ -170,7 +183,7 @@ test("the real systems answer the ports they offer", () => {
   ]);
   assert.equal(
     ports.summary,
-    "ports: 6/14, off: auction, breaks, chests, gathering, residents, trade, vendors, wallet",
+    "ports: 6/15, off: auction, breaks, chests, gathering, mastery, residents, trade, vendors, wallet",
   );
   assert.equal(ports.first("combat"), systems[0]);
   assert.equal(ports.first("life"), systems[1]);

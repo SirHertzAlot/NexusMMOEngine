@@ -4,8 +4,9 @@
  * Exports createSystems(ctx) per the module contract. Builds the dungeon
  * pool, the InstanceManager, and the SQLite-backed instance-result store.
  * The manager is a gateway extension (not a tick system) — server.ts passes
- * it to the Gateway via the assembled module. The result store is published
- * on ctx.stores for server.ts's world-client reporter.
+ * it to the Gateway via the assembled module. The result store stays here;
+ * what goes on ctx.stores for server.ts's world-client reporter is an
+ * `InstanceResults` facade over it (ES5s).
  *
  * Dependencies (via ctx.config.dungeons): content dir, data dir, game
  * accessor, instance host, and callbacks. Callbacks are lazy because the
@@ -14,18 +15,24 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { loadDungeonContent } from "../../packages/engine-core/dist/src/dungeons/content.js";
-import { DungeonPool } from "../../packages/engine-core/dist/src/dungeons/pool.js";
-import { InstanceManager } from "../../packages/engine-core/dist/src/dungeons/manager.js";
-import { SqliteInstanceResultStore } from "../../packages/engine-core/dist/src/dungeons/results.js";
-// The fighting a run gets. `dungeons/instance.ts` knows only the slot
-// (dungeons/combat-slot.js); this is the engine's own wiring of it, and the
-// only thing a game replaces to fight differently underground. It moves
-// into @mmo-engine/kit-combat with the systems it builds.
+// The runs themselves (`ES5t`): this module is the only thing in the repo
+// that builds from the dungeons kit, so a module set without `dungeons` is a
+// server where no run can start.
+import {
+  DungeonPool,
+  InstanceManager,
+  SqliteInstanceResultStore,
+  flushInstanceResults,
+  loadDungeonContent,
+} from "@mmo-engine/kit-dungeons";
+// The fighting a run gets. The kit's `instance.ts` knows only the slot
+// (the engine's `dungeons/combat-slot.ts`); this is kit-combat's own wiring
+// of it, and the only thing a game replaces to fight differently
+// underground.
 import { defaultDungeonCombat } from "@mmo-engine/kit-combat";
 // The chests, breakables and veins a run gets. Same shape as the fighting
-// above: `dungeons/instance.ts` knows only the slot (dungeons/world-slot.js),
-// and this is that kit's own wiring of it.
+// above: the kit's `instance.ts` knows only the slot (the engine's
+// `dungeons/world-slot.ts`), and this is that kit's own wiring of it.
 import { defaultDungeonWorld } from "@mmo-engine/kit-economy";
 
 export function createSystems(ctx) {
@@ -37,9 +44,19 @@ export function createSystems(ctx) {
   const dungeonPool = new DungeonPool(dataDir + "/dungeons");
 
   // Instance results (SQLite-backed): runs commit here; the world reporter
-  // flushes them. Published on ctx.stores for server.ts.
+  // flushes them. The manager gets the store; the host gets two functions.
+  //
+  // Until ES5s the store itself went on ctx.stores, and server.ts cast the
+  // row back to `SqliteInstanceResultStore` and called `flushInstanceResults`
+  // out of the engine's own dungeon folder on it — the engine importing a
+  // dungeon to report a dungeon. What it actually wants is this, declared as
+  // `InstanceResults` in packages/engine-core/src/services.ts: flush what has
+  // not been reported, and close on the way out.
   const instanceResults = new SqliteInstanceResultStore(path.join(dataDir, "instances.db"));
-  ctx.stores.instanceResults = instanceResults;
+  ctx.stores.instanceResults = {
+    flush: (report) => flushInstanceResults(instanceResults, report),
+    close: () => instanceResults.close(),
+  };
 
   // The character module builds this first (see dependsOn in module.json).
   const characterStore = ctx.stores.characterStore;

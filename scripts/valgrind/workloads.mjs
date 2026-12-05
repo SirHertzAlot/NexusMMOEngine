@@ -322,7 +322,9 @@ export const WORKLOADS = {
       const C = await core();
       const { addComponent } = await import("bitecs");
       const comps = await import(pathToFileURL(join(root, "packages/engine-core/dist/src/components.js")).href);
-      const { ResidentSystem } = await import(pathToFileURL(join(root, "packages/engine-core/dist/src/residents/index.js")).href);
+      // `ES5n` moved the residents into `kit-economy`; this is a string, so
+      // nothing but a run of this workload notices when it goes stale.
+      const { ResidentSystem } = await import(pathToFileURL(join(root, "packages/kit-economy/dist/src/index.js")).href);
       const settlement = await import(pathToFileURL(join(root, "packages/settlement/dist/src/index.js")).href);
       const arch = { house: "house", bakery: "bakery", chapel: "chapel", tavern: "tavern" };
       const structures = Array.from({ length: 60 }, (_, i) => ["h" + i, { x: (i % 10) * 20, z: Math.floor(i / 10) * 20 }]);

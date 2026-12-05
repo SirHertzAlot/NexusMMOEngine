@@ -23,9 +23,10 @@ before(() => {
   mkdirSync(join(ROOT, "content", "rules"), { recursive: true });
   cpSync(join(REPO, "content", "quests"), join(ROOT, "content", "quests"), { recursive: true });
   for (const f of ["items", "creatures"]) cpSync(join(REPO, "content", "rules", `${f}.json`), join(ROOT, "content", "rules", `${f}.json`));
-  // The server's quest loader is read from <root>/packages/engine-core/dist: borrow the real build.
+  // The server's quest loader is read from <root>/packages/kit-quests/dist: borrow the real build.
   mkdirSync(join(ROOT, "packages"), { recursive: true });
   symlinkSync(join(REPO, "packages", "engine-core"), join(ROOT, "packages", "engine-core"), "junction");
+  symlinkSync(join(REPO, "packages", "kit-quests"), join(ROOT, "packages", "kit-quests"), "junction");
 });
 after(() => rmSync(ROOT, { recursive: true, force: true }));
 
@@ -85,7 +86,7 @@ describe("saveStoryFile", () => {
     const reread = readStoryFile(ROOT, "quests").content as Any;
     assert.equal(reread.quests["rat-problem"].name, "Rat problem");
 
-    const mod = (await import(pathToFileURL(join(ROOT, "packages", "engine-core", "dist", "src", "quests", "content.js")).href)) as {
+    const mod = (await import(pathToFileURL(join(ROOT, "packages", "kit-quests", "dist", "src", "content.js")).href)) as {
       loadQuestContent(dir: string): { quests: Record<string, unknown>; dialogs: Record<string, { nodes: Record<string, unknown> }> };
     };
     const loaded = mod.loadQuestContent(join(ROOT, "content", "quests"));
