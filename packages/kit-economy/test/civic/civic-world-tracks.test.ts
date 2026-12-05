@@ -7,12 +7,13 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addComponent, hasComponent } from "bitecs";
 import { BROKEN_VARIANT } from "@mmo-engine/protocol";
-import { DEFAULT_CIVIC_RULES, type CivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "@mmo-engine/rules";
 import {
   CaravanEscortCoordinator,
   CivicService,
@@ -41,8 +42,16 @@ import type { ExtensionPlayer } from "@mmo-engine/engine-core/dist/src/net/exten
 import { PropCollisionSystem } from "@mmo-engine/engine-core/dist/src/prop-collision.js";
 import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
 
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
+
 function makeRules(): CivicRules {
-  return structuredClone(DEFAULT_CIVIC_RULES);
+  return structuredClone(SAMPLE_CIVIC_RULES);
 }
 
 interface HarnessPlayer extends ExtensionPlayer {
@@ -360,21 +369,21 @@ describe("Track A2: CivicWorldBridge physical entities, NavObstacle & PropCollis
 
 describe("Track C6: Mature-town foundry pivot, masterwork reforge, and repair-kit efficiency", () => {
   it("evaluates pure maturity, reforge trait resolution, and repair-kit overshoot planning", () => {
-    const millDef = DEFAULT_CIVIC_RULES.foundries.find((f) => f.id === "millhaven")!;
+    const millDef = SAMPLE_CIVIC_RULES.foundries.find((f) => f.id === "millhaven")!;
     assert.equal(isFoundryMature({ depletedPermille: 499 }, millDef), false);
     assert.equal(isFoundryMature({ depletedPermille: 500 }, millDef), true);
 
-    assert.deepEqual(resolveReforgeTargetTrait("bog-standard", "high-carbon", DEFAULT_CIVIC_RULES.traits), {
+    assert.deepEqual(resolveReforgeTargetTrait("bog-standard", "high-carbon", SAMPLE_CIVIC_RULES.traits), {
       ok: true,
       traitId: "high-carbon",
       usedActiveSpecialty: true,
     });
-    assert.deepEqual(resolveReforgeTargetTrait("high-carbon", "high-carbon", DEFAULT_CIVIC_RULES.traits), {
+    assert.deepEqual(resolveReforgeTargetTrait("high-carbon", "high-carbon", SAMPLE_CIVIC_RULES.traits), {
       ok: true,
       traitId: "masterwork",
       usedActiveSpecialty: false,
     });
-    assert.equal(resolveReforgeTargetTrait("masterwork", "high-carbon", DEFAULT_CIVIC_RULES.traits).ok, false);
+    assert.equal(resolveReforgeTargetTrait("masterwork", "high-carbon", SAMPLE_CIVIC_RULES.traits).ok, false);
 
     // 1 repair kit (cost iron:2, wood:2 -> 4*2=8 progress) clamps overshoot when offering 10 kits against 18 need
     const plan = planRepairContributionWithKits({ [REPAIR_KIT_MATERIAL_ID]: 10 }, { wood: 12, iron: 6 }, { iron: 2, wood: 2 });

@@ -1,7 +1,8 @@
 /**
  * CivicService — authoritative SimSystem + GatewayExtension ("civic" / 0x11)
- * implementing the Redwater Crossing Living Regional Provenance & Civic Logistics
- * vertical slice:
+ * implementing the civic logistics and item provenance slice. The sites,
+ * veins, foundries and traits are the game pack's
+ * (`content/rules/civic.json`, `ES6b`); what is here is the mechanism:
  *
  * 1. Dynamic surveying & finite veins (zero pre-discovery coordinate leaks)
  * 2. Civic restoration sites & traffic wear (stage progression, reversible repair,
@@ -1446,7 +1447,10 @@ export class CivicService implements SimSystem, GatewayExtension {
     const bridgeSite = bridgeDef ? this.store.getSite(bridgeDef.id) : undefined;
     if (foundryDef.requiresBridgeId) {
       if (!bridgeSite || !bridgeDef || bridgeSite.stage < 1 || bridgeSite.damaged) {
-        this.sendNotice(player, false, "crossing_blocked", "route across Redwater Gorge Bridge is impassable", msg.opId);
+        // The site's own name from the game's rules: a game that renames its
+        // bridge gets its name here, and the engine ships no town's (`ES6b`).
+        const blocked = bridgeDef?.name ?? foundryDef.requiresBridgeId;
+        this.sendNotice(player, false, "crossing_blocked", `route across ${blocked} is impassable`, msg.opId);
         return;
       }
       if (msg.qty > 5 && bridgeSite.stage < bridgeDef.heavyHaulMinStage) {

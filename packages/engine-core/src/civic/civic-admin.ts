@@ -1,6 +1,7 @@
 /**
- * Admin / GM inspection & recovery command handler for the Redwater Crossing
- * civic & escrow slice (wired into Gateway `admin` console as `"civic"`).
+ * Admin / GM inspection & recovery command handler for the civic & escrow
+ * slice. It reaches the gateway console as `"civic"` through
+ * `AdminExtension` (`ES6a`), so the engine's console does not list it.
  */
 
 import { z } from "zod";

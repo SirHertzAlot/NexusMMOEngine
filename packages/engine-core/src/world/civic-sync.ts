@@ -1,6 +1,6 @@
 /**
- * CivicWorldSync — Track B4: Multi-Region Snapshot Export & Atomic Recall
- * for the Redwater Crossing Living Regional Provenance & Civic Logistics SQLite store.
+ * CivicWorldSync — multi-region snapshot export and atomic recall for the
+ * civic logistics SQLite store.
  *
  * Exports and atomically imports all 10 persistent civic tables inside
  * `store.runImmediate(...)`:

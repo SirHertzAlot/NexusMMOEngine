@@ -17,9 +17,11 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import Database from "better-sqlite3";
 import { addComponent, defineQuery, entityExists, hasComponent } from "bitecs";
-import { DEFAULT_CIVIC_RULES, type CivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "@mmo-engine/rules";
 import { fnv1a32, parseSpawnTableJSON } from "@mmo-engine/scatter";
 import { AssetRef, BodyConfig, Breakable, CharacterRef, CivicService, CreatureSystem, Health, INVALID_POOL_HANDLE, loadGameRules, PlayerIntent, PoolSlotFlags, RespawnKind, type ResourceNodeSpec, SimWorld, SlotState, SpawnPoolSoA, spawnScatterEntity, SqliteCivicStore, Transform, Velocity } from "@mmo-engine/engine-core";
 import { buildSpawn } from "@mmo-engine/engine-core/dist/src/admin/spawn.js";
@@ -32,6 +34,14 @@ import { ChestSystem } from "../../src/chests.js";
 import { GatheringSystem } from "../../src/gathering.js";
 import { SqliteGatheringStore } from "../../src/gathering-store.js";
 import { WalletSystem } from "../../src/wallet.js";
+
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
 
 const GAME = loadGameRules();
 
@@ -79,7 +89,7 @@ const ORE_SPEC: ResourceNodeSpec = {
 };
 
 function makeCivicRules(): CivicRules {
-  const rules = structuredClone(DEFAULT_CIVIC_RULES);
+  const rules = structuredClone(SAMPLE_CIVIC_RULES);
   rules.surveying.minActivePerRegion = 1;
   rules.surveying.cooldownMs = 0;
   rules.veins = [

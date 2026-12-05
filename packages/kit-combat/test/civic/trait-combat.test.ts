@@ -6,13 +6,23 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { addComponent } from "bitecs";
 import { combatMove, IntentButton, Move, type ItemProvenanceView } from "@mmo-engine/protocol";
-import { DEFAULT_CIVIC_RULES, engineDefaults, type LootRules, type VeinTraitDef } from "@mmo-engine/rules";
+import { engineDefaults, loadCivicRules, type LootRules, type VeinTraitDef } from "@mmo-engine/rules";
 import { CombatSystem } from "../../src/combat.js";
 import { applyTraitToItemViewStats, applyTraitToWeapon, IntegrateSystem, IntentSystem, ItemDefs, ItemService, loadGameRules, type PoolItemLike, resolveTraitById, SimWorld, SqliteCivicStore, type Weapon } from "@mmo-engine/engine-core";
 import * as C from "@mmo-engine/engine-core";
 import { ATTACK_COST, DODGE_COST, StaminaSystem } from "../../src/stats/stamina-system.js";
+
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
 
 const DT = 1 / 30;
 const { hooks } = loadGameRules();
@@ -179,7 +189,7 @@ function setupCombat(opts: {
 }
 
 describe("Track A1 pure vein-trait modifiers", () => {
-  const traits = DEFAULT_CIVIC_RULES.traits;
+  const traits = SAMPLE_CIVIC_RULES.traits;
 
   it("resolveTraitById resolves known traits and returns undefined for missing/unknown ids", () => {
     assert.equal(resolveTraitById(traits, "high-carbon")?.powerBonusPct, 15);
@@ -327,7 +337,7 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
 
   it("applies trait stats/durability in view() and weaponForCharacter() across bog-standard, unknown, and active traits", () => {
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
-    items.setTraitDefs(DEFAULT_CIVIC_RULES.traits);
+    items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
 
     const provenanceMap = new Map<number, ItemProvenanceView>();
     items.setProvenanceLookup((id) => provenanceMap.get(id));
@@ -414,7 +424,7 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
   it("persists provenance and live trait modifiers across moveItem and equip", () => {
     const store = new SqliteCivicStore(":memory:");
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
-    items.setTraitDefs(DEFAULT_CIVIC_RULES.traits);
+    items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
     items.setProvenanceLookup((id) => store.getProvenanceByItemId(id));
 
     const swordDef = defs.indexOf("iron-sword-1");
@@ -450,7 +460,7 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
 });
 
 describe("Track A1 CombatSystem hit damage, armour penetration clamping & stamina bounds", () => {
-  const traits = DEFAULT_CIVIC_RULES.traits;
+  const traits = SAMPLE_CIVIC_RULES.traits;
 
   it("increases hit damage proportionally for high-carbon and stays backward-compatible for bog-standard/unknown", () => {
     const baseRun = setupCombat({ weaponOf: () => BASE_WEAPON });
@@ -600,7 +610,7 @@ describe("Track A1 CombatSystem hit damage, armour penetration clamping & stamin
   it("integrates ItemService.weaponForCharacter end-to-end into CombatSystem + StaminaSystem", () => {
     const defs = new ItemDefs(POOL, RULES);
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
-    items.setTraitDefs(DEFAULT_CIVIC_RULES.traits);
+    items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
     const provenanceMap = new Map<number, ItemProvenanceView>();
     items.setProvenanceLookup((id) => provenanceMap.get(id));
 
