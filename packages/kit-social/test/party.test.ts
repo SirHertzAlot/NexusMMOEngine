@@ -1,7 +1,8 @@
 /** PartyBook rules (roadmap S3): cap, leader powers, invite expiry, offline removal, disband. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { INVITE_TTL_MS, OFFLINE_TTL_MS, PARTY_MAX, PartyBook, PartyOpSchema } from "../src/party.js";
+import { INVITE_TTL_MS, OFFLINE_TTL_MS, PARTY_MAX, PartyBook } from "../src/party.js";
+import { PartyOpSchema } from "@mmo-engine/engine-core";
 
 function make(): { book: PartyBook; tick: (ms: number) => void } {
   let now = 0;

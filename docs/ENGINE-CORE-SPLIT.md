@@ -594,6 +594,64 @@ Four changes make that possible:
     because that union is what the reply switches on and a pretend
     `"full"` would have been a lie to the player.
 
+15. **And the social code follows it out.**
+    *Done (ES5v, 2026-12-04.)* `@mmo-engine/kit-social`, the sixth and
+    last kit. `ES5u` left this a rewrite of import paths, and it mostly
+    was — except that three of the six files **split** rather than
+    moved, and the split is the finding of this stage.
+
+    The engine keeps `world/social-sync.ts`: a region's guilds are a hot
+    cache of the world server's copy, and keeping the two in step is
+    infrastructure rather than a game's rules. That file names a guild
+    *record* and a guild *store*. So `guild.ts`, `party.ts` and
+    `friends.ts` stayed where they are and became vocabulary — the wire
+    schema, the result shape, the record, the storage interface — while
+    the rules, the limits and the three classes went to the kit. It is
+    the `ES5s` shape again, where `src/dungeons/` survived holding only
+    the two slots two kits implement: **a declaration with an
+    implementor on each side of a line stays on the line.** Expect it
+    wherever the engine keeps a job over the same nouns a kit owns, and
+    pin it from both sides, so that a later "finish the move" tidy-up
+    fails loudly instead of quietly coupling the engine to a kit.
+
+    `SocialStore` is the single store that stayed implemented in the
+    engine, for a reason worth repeating because it is not symmetry: a
+    friends list and a *block* list share the file, and blocking is the
+    gateway's own rather than a game's. The store stays where the block
+    list is, and the kit's `FriendBook` writes through to the engine's
+    rather than bringing one of its own.
+
+    One limit this stage could not resolve, named rather than papered
+    over. `GUILD_RANKS` and `GUILD_MOTD_MAX` stay in the engine because
+    `GuildOpSchema` is built from them, so those four rank names are the
+    *protocol's* limits and a kit that wants a fifth rank is a protocol
+    change, not a swap. Widening the wire shape so that a book declares
+    its own ranks is `ES8`'s work; pretending it was done here would
+    have been worse than writing it down. It is the clearest case so far
+    of a kit boundary that stops at the protocol.
+
+    Two things fell out of the move that were worth having on their own.
+    `server.ts` had been casting the stores a module publishes to the
+    *SQLite classes* — `import("./guild-store.js").SqliteGuildStore` —
+    and casts to the interfaces now; a host has no business knowing
+    which implementation a module published. And the engine's public
+    entry gained the social vocabulary, `NOT_ONLINE` and
+    `SocialWorldSync`, while losing the three SQLite stores: the fifth
+    kit in a row to widen the entry on its way out, which is the cost
+    the `ES5a` vocabulary work was meant to bound and mostly does.
+
+    The last lesson is about tests, and it generalises past this kit.
+    Ten test files moved and two split, because a test that builds a
+    `GuildBook` cannot live in a package the kit depends on. That left
+    the engine's own suite with nothing covering a file the engine
+    keeps, and **"the kit's tests cover it" is the answer that quietly
+    makes a kit mandatory.** So `engine-core/test/world/social-sync.test.ts`
+    drives the sync through the store interfaces alone — no book, no
+    SQLite, no kit, one fake world, five cases — and if the engine ever
+    comes to need more than a record and a store to keep social state in
+    step, that file stops compiling. Every kit from here should leave
+    one of these behind.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to

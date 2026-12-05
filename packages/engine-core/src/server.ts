@@ -1573,9 +1573,11 @@ async function main(): Promise<void> {
   // store between the gateway and the sync (the gateway's own fallback
   // would be a second, divergent instance).
   const effectiveCharacterStore = characterStore ?? new MemoryCharacterStore();
-  const guildStore = moduleCtx.stores!.guildStore as import("./guild-store.js").SqliteGuildStore | undefined;
-  const socialStore = moduleCtx.stores!.socialStore as import("./index.js").SqliteSocialStore | undefined;
-  const partyStore = moduleCtx.stores!.partyStore as import("./index.js").SqlitePartyStore | undefined;
+  // `ES5v`: the interfaces, not the SQLite classes. Those are a kit's now,
+  // and the host has no business knowing which one a module published.
+  const guildStore = moduleCtx.stores!.guildStore as import("./guild.js").GuildStore | undefined;
+  const socialStore = moduleCtx.stores!.socialStore as import("./social-store.js").SocialStore | undefined;
+  const partyStore = moduleCtx.stores!.partyStore as import("./party.js").PartyStore | undefined;
   /** How this game's guilds, parties and friend lists are built (`ES5u`). */
   const books = moduleCtx.stores!.socialBooks as SocialBooks | undefined;
   /**

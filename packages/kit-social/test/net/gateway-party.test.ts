@@ -2,11 +2,10 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { decodeControl, encodeControl, MessageType, type ChatBroadcast, type PartyState } from "@mmo-engine/protocol";
-import { Gateway } from "../../src/net/gateway.js";
-import { NOT_ONLINE } from "../../src/chat.js";
-import { HeadlessClient } from "./headless-client.js";
-import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
+import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 import { PartyBook } from "../../src/party.js";
+import { Gateway, NOT_ONLINE } from "@mmo-engine/engine-core";
 
 let now = 0;
 let gw: Gateway | null = null;

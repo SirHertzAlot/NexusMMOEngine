@@ -716,10 +716,21 @@ describe("domain stores move to modules (character/social/dungeons)", () => {
     const ctx = storeCtx({ social: { dataDir: tmpDataDir() } });
     const r = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["social"]), provided: { core: {} }, ctx });
     assert.deepEqual(r.systems, [], "a gateway-only module contributes no tick systems");
-    assert.deepEqual(
-      [storeName(ctx.stores!.guildStore), storeName(ctx.stores!.socialStore), storeName(ctx.stores!.partyStore)],
-      ["SqliteGuildStore", "SqliteSocialStore", "SqlitePartyStore"],
-    );
+    // `ES5v`: the guild and party stores are `@mmo-engine/kit-social`'s, so
+    // the engine's own test asks what they *do* rather than which class they
+    // are — pinning the class name here would have made this suite fail for
+    // a game that swapped the kit, which is the thing the kit exists to
+    // allow. The social store is still the engine's, and that one is named:
+    // the chat rules' block lists are kept in it.
+    assert.equal(storeName(ctx.stores!.socialStore), "SqliteSocialStore");
+    for (const [key, calls] of [
+      ["guildStore", ["loadAll", "saveGuild", "deleteGuild", "appendLog"]],
+      ["partyStore", ["loadAll", "saveParty", "deleteParty"]],
+    ] as const) {
+      const store = ctx.stores![key] as Record<string, unknown> | undefined;
+      assert.ok(store, `${key} must be published`);
+      for (const call of calls) assert.equal(typeof store[call], "function", `${key}.${call} must be callable`);
+    }
     await r.disposeModules();
     for (const key of ["guildStore", "socialStore", "partyStore"]) {
       assert.equal(ctx.stores![key], undefined, `dispose clears ${key}`);

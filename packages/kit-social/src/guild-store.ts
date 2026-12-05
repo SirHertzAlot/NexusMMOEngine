@@ -9,7 +9,8 @@
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { GUILD_LOG_KEEP, type GuildRank, type GuildRecord, type GuildStore } from "./guild.js";
+import { type GuildRank, type GuildRecord, type GuildStore } from "@mmo-engine/engine-core";
+import { GUILD_LOG_KEEP } from "./guild.js";
 
 const DDL = `
 CREATE TABLE IF NOT EXISTS guilds (

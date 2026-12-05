@@ -9,7 +9,7 @@
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { PartyRecord, PartyStore } from "./party.js";
+import type { PartyRecord, PartyStore } from "@mmo-engine/engine-core";
 
 const DDL = `
 CREATE TABLE IF NOT EXISTS parties (

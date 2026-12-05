@@ -424,10 +424,56 @@ export type {
   ReadCharacterViewOptions,
   SavedStateView,
 } from "./characters/index.js";
-export { SqliteGuildStore } from "./guild-store.js";
-export { SqlitePartyStore } from "./party-store.js";
-export { memorySocialStore, SqliteSocialStore, type SocialStore } from "./social-store.js";
-export { SqliteFriendStore } from "./friend-store.js";
+
+/**
+ * The social vocabulary (`ES5v`). Guilds, parties and friends lists are
+ * `@mmo-engine/kit-social` now; what the engine keeps is the wire schema it
+ * parses a client's op with, the result it replies, the record its world
+ * store syncs between regions, and the storage interface a book writes
+ * through. The three book interfaces below are what the gateway calls, and
+ * the three absent forms are what it uses when no social module ran.
+ *
+ * `SocialStore` is the exception that stays implemented here: the chat
+ * rules' block lists are kept in the same file, and blocking is the
+ * gateway's own rather than a game's.
+ */
+export {
+  GUILD_MOTD_MAX,
+  GUILD_RANKS,
+  type GuildLogEntry,
+  type GuildMemberInfo,
+  GuildOpSchema,
+  type GuildRank,
+  type GuildRecord,
+  type GuildResult,
+  type GuildStore,
+} from "./guild.js";
+export {
+  type PartyMember,
+  PartyOpSchema,
+  type PartyRecord,
+  type PartyResult,
+  type PartyStore,
+} from "./party.js";
+export { type FriendResult, FriendSchema } from "./friends.js";
+export {
+  type FriendBookApi,
+  type GuildBookApi,
+  NO_FRIENDS,
+  NO_GUILDS,
+  NO_PARTIES,
+  type PartyBookApi,
+} from "./net/social.js";
+export { type BlockRow, type FriendRow, memorySocialStore, SqliteSocialStore, type SocialStore } from "./social-store.js";
+/** The gateway's reply when a named character is not online to be invited or befriended. */
+export { NOT_ONLINE } from "./chat.js";
+/**
+ * A region's guilds, parties and friends are a hot cache of the world
+ * server's copy, and this keeps them in step. The engine keeps it (it is
+ * infrastructure, not a game's rules) and `server.ts` builds it; it is public
+ * because a host written outside this repo builds its own boot sequence.
+ */
+export { SocialWorldSync, type SocialWorldClient, type SocialWorldSyncOptions } from "./world/social-sync.js";
 
 /**
  * The fighting is not here. `CombatSystem`, `DeathSystem`, `BodySystem`,
