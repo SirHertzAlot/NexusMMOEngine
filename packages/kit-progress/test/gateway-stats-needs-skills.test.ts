@@ -8,14 +8,13 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { decodeControl, MessageType, type StatsMessage } from "@mmo-engine/protocol";
 import { loadRules } from "@mmo-engine/rules";
-import { Gateway } from "../../src/net/gateway.js";
-import { SimWorld } from "../../src/world.js";
-import { MasterySystem } from "../../src/stats/mastery-system.js";
-import * as C from "../../src/components.js";
-import { HeadlessClient } from "./headless-client.js";
-import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { Gateway, SimWorld } from "@mmo-engine/engine-core";
+import * as C from "@mmo-engine/engine-core";
+import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
+import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
+import { MasterySystem } from "../src/mastery-system.js";
 
-const rules = loadRules(fileURLToPath(new URL("../../../../../content/rules", import.meta.url)));
+const rules = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url)));
 
 let now = 0;
 let gw: Gateway | null = null;

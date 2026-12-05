@@ -1,48 +1,35 @@
 /**
- * The engine asks for the progression instead of holding it (`ES5q`).
+ * The mastery port and service, against the real system (`ES5q`, `ES5r`).
  *
- * The run-up before `kit-progress`, in the shape `ES5i`–`ES5n` used for the
- * economy and `ES5o` for the quests: nothing here moves a file, what changes
- * is who asks whom. The progression was the deepest of the three couplings
- * so far, because the gateway did not ask the mastery system for anything —
- * it held the system, reached through it for an entity's skill *sheet*, and
- * then read and wrote the sheet's own typed arrays:
+ * `ES5q` made the host ask instead of reach: the gateway had held this
+ * system, pulled an entity's skill *sheet* out of it, and then read and
+ * wrote the sheet's own typed arrays —
  *
  *     sheet.value[i] = v;                       // the `skill` admin command
  *     for (let i = 0; i < sheet.value.length; i++) { ... }   // god mode
  *     rules.skills.map((k, i) => ({ ..., value: tenth(sheet.value[i]) }))
  *
- * A game whose progression is not a pair of flat arrays in rules order could
- * not be reached that way at all: it would have had to fake the shape to
- * keep the console, the 0x1b skills message and the 0x0f stats message
- * working. The same went for `server.ts`, which built a scratch `SkillSheet`
- * from the system's index to credit an offline gather, and for `services.ts`,
- * which typed the registry's `mastery` row by importing the class.
+ * — so a game whose progression is not a pair of flat arrays in rules order
+ * could not be reached at all without faking that shape. `ES5r` then moved
+ * the files here, which is why this test moved with them: the port and the
+ * service are the engine's words, but the only thing that can be held to
+ * them is a real implementation, and that is this package's.
  *
- * What this file holds is the result: the port and the service are what the
- * host calls, the system answers both, and the three things the host used to
- * know about a sheet — its arrays, its index, and what a saved row looks
- * like — are the kit's own.
+ * The other half stayed behind, in `engine-core`'s
+ * `test/stats/progression-boundary.test.ts`: what the *host* may no longer
+ * know. It reads the engine's own source, so it belongs to the engine.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadRules } from "@mmo-engine/rules";
 import { PORTS } from "@mmo-engine/sdk";
-import type { MasteryPort } from "../../src/net/ports.js";
-import type { MasteryService } from "../../src/services.js";
-import { MasterySystem } from "../../src/stats/mastery-system.js";
-import { skillRowsOf } from "../../src/stats/mastery.js";
-import { parseWorldCharacterState } from "../../src/world/character-sync.js";
+import { type MasteryPort, type MasteryService, parseWorldCharacterState } from "@mmo-engine/engine-core";
+import { MasterySystem } from "../src/mastery-system.js";
+import { skillRowsOf } from "../src/mastery.js";
 
-/** This test runs from packages/engine-core/dist/test/stats. */
-const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "src");
-const source = (...parts: string[]): string => readFileSync(join(SRC, ...parts), "utf8");
-
-const rules = loadRules(fileURLToPath(new URL("../../../../../content/rules", import.meta.url)));
+const rules = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url)));
 const system = (): MasterySystem => new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
 
 /**
@@ -228,59 +215,5 @@ describe("the rows the host moves and does not read (ES5q)", () => {
     back.load(1, rows);
     assert.ok(back.levelOf(1, id) > 0, "the act counted");
     assert.equal(sys.trainSaved(rows, "no-such-skill", 1, -1, 1000), null, "and an unknown skill changes nothing");
-  });
-});
-
-describe("what the host may no longer know (ES5q)", () => {
-  it("the character store keeps progress as rows, not as a shape it knows", () => {
-    const text = source("characters", "store.ts");
-    assert.match(text, /^\s*saveSkills\?\(characterId: number, skills: unknown\): void;$/m);
-    assert.match(text, /^\s*loadSkills\?\(characterId: number\): unknown \| null;$/m);
-    assert.doesNotMatch(text, /\bSkillSave\b/, "the store should not name the sheet's save shape");
-  });
-
-  it("the world record carries them the same way, and validates no row", () => {
-    const text = source("world", "character-sync.ts");
-    assert.doesNotMatch(text, /\bSkillSave\b/);
-    assert.doesNotMatch(
-      text,
-      /isSkillSave/,
-      "a host-side row validator is a game's progression the host knows the shape of",
-    );
-    assert.match(text, /skills: Record<string, unknown> \| null;/);
-  });
-
-  it("the service declares exactly what the entry point calls", () => {
-    // End-of-line anchored, not a substring: a demand widened to
-    // `unknown | null` contains the narrow one, and `includes` would have
-    // called the weaker demand the same demand (the lesson from `ES5o`).
-    const text = source("services.ts");
-    for (const member of [
-      "levelOf(eid: number, skill: string): number;",
-      "train(eid: number, skill: string, difficulty: number, targetKey: number, nowMs: number): void;",
-      "trainSaved(rows: unknown, skill: string, difficulty: number, targetKey: number, nowMs: number): unknown | null;",
-      "familiarity(eid: number, family: string): number;",
-      "useFamily(eid: number, family: string, nowMs: number): void;",
-      "knows(eid: number, technique: string): boolean;",
-    ]) {
-      assert.match(
-        text,
-        new RegExp(`^\\s*${member.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"),
-        `services.ts should declare exactly: ${member}`,
-      );
-    }
-    assert.match(text, /mastery: MasteryService;/, "and the registry's row should be the interface");
-  });
-
-  it("the gateway holds no sheet and writes no array of one", () => {
-    const text = source("net", "gateway.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-    assert.ok(text.includes('this.ports.first("mastery")'), "it should ask for the port");
-    assert.doesNotMatch(text, /\bsheetOf\b/, "no reaching through the system for a sheet");
-    assert.doesNotMatch(text, /mastery\??\.index\b/, "no reading the game's skill index");
-    // The option that handed the system over, which was a field of
-    // `GatewayOptions` at the start of its own line. (A lesson's
-    // `info: { npc: string; mastery?: string }` is a different thing and
-    // stays, which is why this is anchored rather than a substring.)
-    assert.doesNotMatch(text, /^ {2}mastery\?: /m, "no option handing the system over");
   });
 });

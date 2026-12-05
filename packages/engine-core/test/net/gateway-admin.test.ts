@@ -13,13 +13,10 @@ import {
   MessageType,
   type AdminResult,
   type ErrorMessage,
-  type SkillsMessage,
 } from "@mmo-engine/protocol";
 import { Gateway, type GatewayOptions } from "../../src/net/gateway.js";
 import { HeadlessClient, type HelloAuth } from "./headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
-import { MasterySystem } from "../../src/stats/mastery-system.js";
-import { loadGameRules } from "../../src/rules/boot.js";
 
 let now = 0;
 let gw: Gateway | null = null;
@@ -310,26 +307,9 @@ describe("gateway: admin console", () => {
     await client.close();
   });
 
-  it("god on maxes every skill; god off keeps them", async () => {
-    const { rules } = loadGameRules();
-    const mastery = new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
-    const url = await startGateway({ admins: ["alice"], systems: [mastery] });
-    const client = await joinClient(url, "alice");
-    const on = await admin(client, "god", { on: true });
-    assert.equal(on.ok, true);
-    const skillsP = client.waitFor(MessageType.Skills, 1);
-    for (let i = 0; i < 30; i++) gw!.frame((now += 100));
-    const [payload] = await skillsP;
-    const msg = decodeControl<SkillsMessage>(payload);
-    assert.ok(msg.skills.length > 0);
-    for (const s of msg.skills) {
-      assert.equal(s.value, msg.max);
-      assert.equal(s.peak, msg.max);
-    }
-    const off = await admin(client, "god", { on: false });
-    assert.equal(off.ok, true);
-    await client.close();
-  });
+  // `god on maxes every skill` lives in
+  // `packages/kit-progress/test/gateway-admin-god-skills.test.ts` (`ES5r`):
+  // it needs a real `MasterySystem`, and the engine may not import a kit.
 
   it("spawnlist names the table; spawn plants at me; despawn removes", async () => {
     const url = await startGateway({
