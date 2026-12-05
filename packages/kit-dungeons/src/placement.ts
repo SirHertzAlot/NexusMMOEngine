@@ -20,7 +20,7 @@
  */
 
 import { fnv1a32 } from "@mmo-engine/picg";
-import { hash } from "../procgen/ecology.js";
+import { hash } from "@mmo-engine/engine-core";
 import type { DungeonProps } from "./content.js";
 import { CELL_M, cellCentre, type InstanceLayout, type LayoutProp } from "./pool.js";
 

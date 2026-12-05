@@ -16,9 +16,8 @@
  */
 
 import { defineQuery, hasComponent } from "bitecs";
-import * as C from "../components.js";
-import type { SimSystem } from "../systems.js";
-import type { SimWorld } from "../world.js";
+import * as C from "@mmo-engine/engine-core";
+import { type SimSystem, type SimWorld } from "@mmo-engine/engine-core";
 import { CELL_M, walkableAt, type InstanceLayout } from "./pool.js";
 
 /** A body's footprint and the teleport threshold (instances.json, EG12). */

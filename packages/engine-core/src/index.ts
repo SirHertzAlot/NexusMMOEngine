@@ -66,8 +66,10 @@ export { SimWorld, SimEventEmitter } from "./world.js";
 export type { QueuedIntent, SimEventName, SimEventPayload, SimEventHandler, SimWorldOptions } from "./world.js";
 export { StatBook, type ModifierSpec, type StatLine } from "./stats/stat-book.js";
 export { StatsSystem } from "./stats/stats-system.js";
-export { MasterySystem } from "./stats/mastery-system.js";
-export { SkillIndex, SkillSheet } from "./stats/mastery.js";
+// `ES5r`: what a skill is and how it grows is `@mmo-engine/kit-progress`'s,
+// reached through the `mastery` port rather than named here. `StatBook` and
+// `StatsSystem` stayed: a stat book is a field of `SimWorld`, and the stats
+// system only copies what the engine already keeps into components.
 
 export {
   NativeIntegrateSystem,
@@ -506,6 +508,7 @@ export type {
   GatheringPort,
   LifePort,
   MagicPort,
+  MasteryPort,
   ResidentPort,
   StatusPort,
   TelegraphPort,
@@ -531,8 +534,24 @@ export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/ex
  * of the same world have to agree.
  */
 export { hash } from "./procgen/ecology.js";
+/**
+ * What it takes to be a host rather than a system (`ES5t`).
+ *
+ * A dungeon run is a server of its own: its own `SimWorld`, its own
+ * `Gateway` on its own port, its own tick order. So `@mmo-engine/kit-dungeons`
+ * needs four things a kit that only ticks never asks for — where a spawn
+ * goes (`buildSpawn`), which transport its gateway opens (`TransportKind`),
+ * and the asset library and RPC mount a client needs to draw a generated
+ * layout (`PcgAssetLibrary`, `mountPcgService`). Any kit that hosts a world
+ * of its own — a raid, an arena, a match — asks for the same four, which is
+ * why they are here rather than reachable only from inside the engine.
+ */
+export { buildSpawn } from "./admin/spawn.js";
+export { PcgAssetLibrary } from "./pcg/asset-library.js";
+export { mountPcgService } from "./pcg/boot.js";
+export type { TransportKind } from "./net/transport.js";
 export { openEngineServices, SERVICE_TABLE } from "./services.js";
-export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, QuestRecords, QuestService, TelegraphService } from "./services.js";
+export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, MasteryService, QuestRecords, QuestService, TelegraphService } from "./services.js";
 export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";
 export type { GameRules, GameRulesSource } from "./rules/boot.js";
 export type {
@@ -548,8 +567,11 @@ export type {
   CombatSkills,
   DuelEndReason,
   DuelEvent,
+  DungeonAnchor,
   GatherResult,
   HitEvent,
+  InstanceOutcome,
+  InstanceResult,
   LifeEvent,
   LessonOffer,
   LessonTerms,
