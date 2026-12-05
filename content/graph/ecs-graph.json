@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "aecd08060ee50dad28a19de5ab6211c543185b70",
+    "builtFromCommit": "02b411543af20dfc097de473cfd1ddebad997af1",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7861,7 +7861,7 @@
       "packages/engine-core/src/scale.ts": "b3d72d676284ff3d0eaeeba41f92f3125575c40aef64bd3f932880ce02ce8629",
       "packages/engine-core/src/scene-spawn.ts": "b4e16eb0597a9dfa861169ecf21587e926bdd1605d47aead65d14f6a2d47e1b2",
       "packages/engine-core/src/server-settings.ts": "e7693685abc136300b30d06fbfbf97e34f0ef740bf8c20d7e3188824d7f4e0d6",
-      "packages/engine-core/src/server.ts": "b51f0798dc9504f84f76a8bf64c44be099e544c49823e36bec93e237de5a6900",
+      "packages/engine-core/src/server.ts": "88381ba8dde3f8526147e3f9851e3fec2c510a289943535283c9659d6b74d850",
       "packages/engine-core/src/services.ts": "238872662077ad9a38f638a8a779f5e6995164ed247b9beda5ba0c62cb0055e1",
       "packages/engine-core/src/session.ts": "9fee4bad296a9f3a4d98fee3fd1dd8ba75814b9802c0a0d420aa8621c56f5de5",
       "packages/engine-core/src/sim-worker.ts": "a6dd85d279f8a5370afe4cecd0fc314271d469049c90e51169630980d175aba7",

@@ -38,8 +38,23 @@ export function prefabOf(table: unknown, ref: string | undefined): PrefabDoc | u
   return row ? { version: 1, name, ...row } : undefined;
 }
 
-/** The whole table with this prefab added or replaced — what a save sends, so the other prefabs survive it. */
+/**
+ * The whole table with this prefab added or replaced — what a save sends, so
+ * the other prefabs survive it.
+ *
+ * **A save rewrites the table, and the host deletes every prefab file the
+ * table leaves out** (`data-host.ts`, unless a scene or another prefab
+ * places it). So a table that was never read is not an empty table: it is
+ * an instruction to delete the lot. `prefabRows` cannot tell those apart —
+ * both give `{}` — so this refuses the absent one outright rather than let
+ * a failed or pending read turn one save into a mass deletion. Every caller
+ * holds a table from `loadGameplay`, which always carries `{prefabs: {…}}`,
+ * empty project included.
+ */
 export function prefabTableContent(table: unknown, prefab: PrefabDoc): { prefabs: Record<string, PrefabRow> } {
+  if (table === null || table === undefined) {
+    throw new Error("the prefabs table has not been read: saving now would delete every prefab it does not list");
+  }
   const { version: _v, name, ...row } = prefab;
   return { prefabs: { ...prefabRows(table), [name]: row } };
 }

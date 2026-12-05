@@ -62,6 +62,24 @@ describe("the prefabs table", () => {
     assert.deepEqual(content.prefabs["goblin-camp"], table.prefabs["goblin-camp"]);
   });
 
+  it("refuses a table that was never read", () => {
+    // A save sends the whole table and the host deletes every prefab file
+    // it leaves out, so an unread table is not an empty one: it is "delete
+    // the lot". Both give {} through prefabRows, so the refusal is here.
+    for (const absent of [null, undefined]) {
+      assert.throws(
+        () => prefabTableContent(absent, { version: 1, name: "watch-post", children: [] }),
+        /has not been read/,
+        `${String(absent)} must not pass for an empty table`,
+      );
+    }
+    assert.deepEqual(
+      Object.keys(prefabTableContent({ prefabs: {} }, { version: 1, name: "watch-post", children: [] }).prefabs),
+      ["watch-post"],
+      "a project with no prefabs yet is a real empty table and still saves",
+    );
+  });
+
   it("replaces one of the same name rather than making a second", () => {
     const content = prefabTableContent(table, { version: 1, name: "goblin-camp", children: [] });
     assert.deepEqual(Object.keys(content.prefabs), ["goblin-camp"]);

@@ -325,6 +325,22 @@ export class ServerLog {
   }
 }
 
+/**
+ * Which `/api/editor/modules` requests carry a body the handler parses.
+ *
+ * The host reads the request body only where it says so, and
+ * `handleModulesRoute` gets `undefined` otherwise — so a route added to the
+ * handler without a line here parses `""` and refuses its own request with
+ * 400 "body must be JSON". `EB8`'s scaffold shipped that way: every **New
+ * module** press failed through the real server while the capture, which
+ * calls the handler directly with a body, showed it working.
+ */
+export function modulesRouteNeedsBody(method: string, pathname: string): boolean {
+  if (method === "PUT") return pathname === "/api/editor/modules";
+  if (method === "POST") return pathname === "/api/editor/modules/scaffold";
+  return false;
+}
+
 /** One read per request: a second call gets the same body instead of waiting on a stream that already ended. */
 const bodies = new WeakMap<IncomingMessage, Promise<string>>();
 
@@ -1521,7 +1537,7 @@ export function editorHost(options: EditorHostOptions): Plugin {
             repoRoot,
             req.method ?? "GET",
             modulesUrl.pathname,
-            req.method === "PUT" && modulesUrl.pathname === "/api/editor/modules" ? await readBody(req) : undefined,
+            modulesRouteNeedsBody(req.method ?? "GET", modulesUrl.pathname) ? await readBody(req) : undefined,
             {
               running: () => owned?.tickOrder() ?? null,
               // "Apply modules": the server reads the set at boot, so a running one restarts.

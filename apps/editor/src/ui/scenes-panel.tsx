@@ -251,7 +251,9 @@ export function ScenesPanel(): React.JSX.Element {
   React.useEffect(refresh, []);
   // The prefabs the project already has. A failed read is not an error the
   // Scenes workspace reports — it only means "Make prefab" cannot say what
-  // would clash, so the button waits rather than offering a name twice.
+  // would clash, and the two buttons that write the table wait for it
+  // (`prefabTable === null` disables them), because a save sends the whole
+  // table and the host deletes what it leaves out.
   const readPrefabs = React.useCallback(() => {
     void loadGameplay().then(
       (snapshot) => setPrefabTable(snapshot.tables.prefabs),
@@ -259,6 +261,18 @@ export function ScenesPanel(): React.JSX.Element {
     );
   }, []);
   React.useEffect(readPrefabs, [readPrefabs]);
+  /**
+   * The prefabs table as it is **now**, for a save to build on. The copy
+   * read at mount goes stale the moment anyone adds a prefab in the
+   * Gameplay grids, and saving against a stale copy deletes what it does
+   * not list, so every write re-reads first. A failed read throws, and the
+   * save it was for is refused — which is the point: nothing is written.
+   */
+  const prefabsNow = async (): Promise<unknown> => {
+    const snapshot = await loadGameplay();
+    setPrefabTable(snapshot.tables.prefabs);
+    return snapshot.tables.prefabs;
+  };
 
   /**
    * EB3: the chosen nodes become a prefab, and the scene keeps one node
@@ -271,7 +285,7 @@ export function ScenesPanel(): React.JSX.Element {
     setMakeIssues([]);
     try {
       const authored = prefabFromNodes(hist.doc, sel.ids, name);
-      const content = prefabTableContent(prefabTable, authored.prefab);
+      const content = prefabTableContent(await prefabsNow(), authored.prefab);
       await saveGameplayRemote("prefabs", content);
       setPrefabTable(content);
       run(`make prefab ${name}`, () => authored.doc);
@@ -472,7 +486,7 @@ export function ScenesPanel(): React.JSX.Element {
       return;
     }
     try {
-      const content = prefabTableContent(prefabTable, prefabFromStage(hist.doc, stage));
+      const content = prefabTableContent(await prefabsNow(), prefabFromStage(hist.doc, stage));
       await saveGameplayRemote("prefabs", content);
       setPrefabTable(content);
       hist.markSaved();
@@ -707,7 +721,8 @@ export function ScenesPanel(): React.JSX.Element {
             <Button
               size="sm"
               variant="outline"
-              disabled={sel.ids.length === 0}
+              disabled={sel.ids.length === 0 || prefabTable === null}
+              title={prefabTable === null ? "Waiting for the prefabs table: a save rewrites it, so it has to be read first" : undefined}
               data-testid="make-prefab"
               onClick={() => {
                 setMakeIssues([]);

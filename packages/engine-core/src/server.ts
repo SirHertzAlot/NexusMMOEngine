@@ -790,7 +790,7 @@ async function main(): Promise<void> {
   // this boundary is budgeted (scripts/lint-no-console.mjs) and a refused
   // file belongs with the boot banners, not in a list of its own.
   console.log(
-    creation.from === undefined
+    creation.from === null
       ? "[characters] creation: the engine's defaults (no character-creation.json)"
       : creation.problems.length === 0
         ? `[characters] creation: ${creation.rules.parts.length} categories, ${creation.rules.colours.length} colours (${creation.from})`
