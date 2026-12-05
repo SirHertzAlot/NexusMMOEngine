@@ -169,10 +169,10 @@ and reach again when a key press arrives. It asks for those by **port**, not
 by class.
 
 A port is a name plus the methods behind it. `packages/engine-core/src/net/ports.ts`
-declares the fourteen our gateway reads — `combat`, `life`, `abilities`,
+declares the fifteen our gateway reads — `combat`, `life`, `abilities`,
 `telegraphs`, `statuses`, `duels`, `trade`, `wallet`, `auction`, `vendors`,
-`gathering`, `chests`, `breaks`, `residents` — and a system offers one by
-naming it:
+`gathering`, `chests`, `breaks`, `residents`, `mastery` — and a system offers
+one by naming it:
 
 ```ts
 import { PORTS } from "@mmo-engine/sdk";
@@ -233,9 +233,36 @@ than the rules: a character's log rides their world record between regions, so
 validator for them, because the only thing that can say which rows are valid
 is whatever wrote them.
 
-A dungeon run is its own host, so it cannot ask for a system by port: it was
-the one building them. It declares two slots instead, and a module fills
-them. `dungeons/combat-slot.ts` is its fighting and `dungeons/world-slot.ts`
+The progression is the fourth. `@mmo-engine/kit-progress` holds what a
+character gets better at and what pushes them to act: `MasterySystem` for
+skills that grow by use and fade by neglect, `NeedsSystem` for hunger and
+thirst, and the sheet they are kept in. `modules/character/` and
+`modules/creatures/` build them from the package. This one is a port
+(`mastery`), and an unusually wide one — thirteen questions, two of which are
+the wire messages themselves, because the gateway used to build those out of
+the sheet's own arrays and a game whose skills are not two parallel arrays
+could not have been reached that way at all. What stayed with the engine is
+the part that is not a design: a `StatBook` is a field of `SimWorld`, and
+`StatsSystem` only copies what the engine already keeps into components, so a
+game that replaces this kit still has both.
+
+The dungeon runs are the fifth. `@mmo-engine/kit-dungeons` holds the run
+itself — the layout pool, the content schema, the instance, the manager that
+starts and ends them, the walls, the prop meshes, the chest and trap
+placement, and the result log — and `modules/dungeons/server.js` is the only
+thing in the repo that builds from it. A run is not a system but a *server*:
+its own `SimWorld`, its own `Gateway` on its own port, its own tick order.
+That is why this kit is the one that asks the engine for four names no other
+kit needs — `buildSpawn`, `TransportKind`, `PcgAssetLibrary` and
+`mountPcgService` — and any kit that hosts a world of its own, a raid or an
+arena or a match, asks for the same four. Drop the module and no run can
+start, which is what a server with no baked layouts has always been.
+
+Two files stayed in the engine, and they are the reason `engine-core/src/
+dungeons/` still exists while the engine has no dungeon in it. A run is its
+own host, so it cannot ask for a system by port: it was the one building
+them. It declares two slots instead, and a module fills them.
+`dungeons/combat-slot.ts` is its fighting and `dungeons/world-slot.ts`
 is its chests, breakables and veins; each takes everything the run can say
 about itself and gives back the systems to tick plus the few things the run
 has to ask afterwards. `modules/dungeons/server.js` passes the two the engine
@@ -243,7 +270,10 @@ ships with in — `defaultDungeonCombat` from `kit-combat` and
 `defaultDungeonWorld` from `kit-economy` — and a game passes its own in their
 place. Pass neither and
 a run still boots and ticks: it just has no fighting and no props, which is
-the rule the ports follow.
+the rule the ports follow. The two declarations could not move into
+`kit-dungeons` with the run, because `kit-combat` and `kit-economy` are what
+implement them and no kit may import another — so they belong to the one
+package all three depend on.
 
 **3. Try it.** Add `"sample-heartbeat"` to `content/modules.json` (or tick it in the editor's Modules workspace and press **Apply modules**). The boot line lists the system between `crowd` and `intent`, and the log shows the heartbeat.
 

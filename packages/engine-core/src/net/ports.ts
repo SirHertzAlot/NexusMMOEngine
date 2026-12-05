@@ -22,7 +22,7 @@
 
 import type { PortDecl } from "@mmo-engine/sdk";
 import type { AppearanceRules, BodyRules, DamageKind, Spell, SpellsRules } from "@mmo-engine/rules";
-import type { ChestView, PouchMessage, ResourceNodeView } from "@mmo-engine/protocol";
+import type { ChestView, PouchMessage, ResourceNodeView, SkillLineMessage, SkillsMessage } from "@mmo-engine/protocol";
 import type { SimWorld } from "../world.js";
 // Every payload below is shared vocabulary, not a system's own: a port names
 // what a system announces, and naming it must not mean importing it.
@@ -111,7 +111,7 @@ export interface DuelPort {
  * with the rest all the same, so that naming it is not naming `BodySystem` —
  * which was the last system class the gateway's own file mentioned.
  *
- * Making it a fifteenth table port, offered through `PORTS` like the others,
+ * Making it a table port of its own, offered through `PORTS` like the others,
  * is a change to how the boot wires it rather than to what it is, and it can
  * follow on its own.
  */
@@ -366,9 +366,62 @@ export interface ResidentPort {
   talk(eid: number, tick: number): { npc: string; name: string; text: string } | undefined;
 }
 
+/**
+ * What a character has got better at, and how a game says so (`ES5q`).
+ *
+ * This one is a longer list than the others, and the reason is worth reading
+ * before shortening it. The gateway did not ask the mastery system for
+ * anything: it held the system itself, reached through it for the skill
+ * *sheet* of an entity, and then read and wrote the sheet's own arrays —
+ * `sheet.value[i] = v` from the `skill` admin command, and a loop over
+ * `sheet.value.length` from god mode. A game whose skills are not a pair of
+ * flat arrays in rules order could not be reached that way at all, and would
+ * have had to fake the shape to keep the console working.
+ *
+ * So each of those reads and writes is a question here instead. Two of them
+ * are the wire messages themselves (`skillsMessage`, `skillLines`), because
+ * what a skill looks like to a player is a game's business and the protocol
+ * already carries the shape; the rest are what the host does *to* a sheet,
+ * named by the occasion rather than by the field it used to touch.
+ *
+ * `save`, `load` and `recall` take and return `unknown`: the host moves a
+ * character's progress between the region, the character store and the world
+ * record without reading inside it, so whatever wrote those rows is the only
+ * thing that can say which are valid (`ES5k`, `ES5o`).
+ */
+export interface MasteryPort {
+  /** The player's own skills, familiarity and disciplines (0x1b). */
+  skillsMessage(eid: number): SkillsMessage;
+  /** The skill lines for the stats message (0x0f), in rules order. */
+  skillLines(eid: number): readonly SkillLineMessage[];
+  /** The ceiling a skill may reach, for the stats message and the console. */
+  skillMax(): number;
+  /** Every skill a game has, for a refusal that lists them. */
+  skillIds(): readonly string[];
+  /** What one skill is at now (0 when there is no such skill). */
+  levelOf(eid: number, skill: string): number;
+  /** Use: training from one act, at a difficulty, against a target. */
+  train(eid: number, skill: string, difficulty: number, targetKey: number, nowMs: number): void;
+  /** A lesson's bonus points, which are outside the use curve (`RS5`). */
+  grant(eid: number, skill: string, points: number, nowMs: number): void;
+  /** Set one skill outright (the `skill` admin command): a refusal, or null. */
+  set(eid: number, skill: string, value: number): string | null;
+  /** Peak every skill, as god mode does — a lifetime of use at once. */
+  peakAll(eid: number): void;
+  /** What persists, as rows the host moves and does not read. */
+  save(eid: number): unknown;
+  /** Rows back from the world record, which are as fresh as the run. */
+  load(eid: number, rows: unknown): void;
+  /** Rows back from the character store, after however long away. */
+  recall(eid: number, rows: unknown, nowMs: number): void;
+  /** Drop what is held for an entity that has gone. */
+  forget(eid: number): void;
+}
+
 /** Every port the gateway reads, by the name a system offers it under. */
 export interface GatewayPorts {
   combat: CombatPort;
+  mastery: MasteryPort;
   life: LifePort;
   abilities: AbilityPort;
   telegraphs: TelegraphPort;
@@ -394,6 +447,11 @@ export interface GatewayPorts {
 export const GATEWAY_PORTS: readonly PortDecl[] = [
   { key: "combat", methods: ["drainHits", "setStance"], what: "the blows struck this tick, and player stance" },
   { key: "life", methods: ["drainEvents"], what: "deaths and respawns" },
+  {
+    key: "mastery",
+    methods: ["skillsMessage", "skillLines", "skillMax", "skillIds", "levelOf", "train", "grant", "set", "peakAll", "save", "load", "recall", "forget"],
+    what: "what a character has got better at",
+  },
   { key: "abilities", methods: ["drainEvents", "trigger"], what: "abilities a player triggers" },
   { key: "telegraphs", methods: ["drainEvents"], what: "telegraphed attack warnings" },
   { key: "statuses", methods: ["drainChanges"], what: "buffs and debuffs" },

@@ -63,6 +63,7 @@ import {
   type ChestPort,
   type GatewayPorts,
   type GatheringPort,
+  type MasteryPort,
   type ResidentPort,
   type VendorPort,
 } from "./ports.js";
@@ -185,7 +186,7 @@ import {
   encodeSnapshotFromSim,
 } from "../snapshot.js";
 import type { ChunkDataSource } from "../procgen/chunk-source.js";
-import type { LessonTerms } from "../vocabulary.js";
+import type { DungeonAnchor, LessonTerms } from "../vocabulary.js";
 import { STEP_MS, TickLoop } from "../tick-loop.js";
 import { PartyBook, PartyOpSchema, type PartyResult, type PartyStore } from "../party.js";
 import { GuildBook, GuildOpSchema, type GuildResult, type GuildStore } from "../guild.js";
@@ -221,7 +222,6 @@ import type { EntityPosition, MigrationHost } from "../world/migration.js";
 import type { WorldCharacterSync } from "../world/character-sync.js";
 import { itemInstanceId, type WorldAtomicOps } from "../world/atomic-ops.js";
 import type { AtomicOpResult, MigrationRecord } from "@mmo-engine/world-server";
-import type { MasterySystem } from "../stats/mastery-system.js";
 import { PlayTelemetry } from "../stats/telemetry.js";
 import { parseLook, withHeld, withLost, type ModularCatalog } from "@mmo-engine/art/character";
 import {
@@ -448,12 +448,6 @@ export interface GatewayOptions {
    */
   groundHeightAt?: (x: number, z: number) => number;
   /**
-   * The mastery system in the tick list (M1b): characters' skills are saved
-   * from and restored into its sheets. Share the one instance. Default: skills
-   * are not persisted.
-   */
-  mastery?: MasterySystem;
-  /**
    * The body system in the tick list (M2): each player is sent their own
    * body (0x18) as it changes. Default: no body messages.
    */
@@ -480,7 +474,7 @@ export interface GatewayOptions {
   /** Centre of the spawn grid, world units. Default (0, 0). */
   spawnPoint?: { x: number; z: number };
   /** Dungeon gates / respawn anchors (where players respawn if nearer than spawnPoint). */
-  respawnAnchors?: { name: string; x: number; z: number }[];
+  respawnAnchors?: readonly DungeonAnchor[];
   /**
    * The spawn point was chosen for this run (the editor's Play menu
    * "Start from"): characters enter there instead of where they were
@@ -834,10 +828,6 @@ const SLOW_LOW_BYTES = Number(process.env.MMO_SLOW_LOW_BYTES ?? 256 * 1024);
 const SLOW_HOLD_MS = Number(process.env.MMO_SLOW_HOLD_MS ?? 15_000);
 
 /** A discipline's `requires` map as the wire's list (M4). */
-function requirements(requires: Readonly<Record<string, number>>): { skill: string; level: number }[] {
-  return Object.entries(requires).map(([skill, level]) => ({ skill, level }));
-}
-
 function parseAdminList(raw: string | undefined): string[] {
   if (!raw) return [];
   const out: string[] = [];
@@ -958,7 +948,16 @@ export class Gateway {
   /** World seed for on-demand tile generation (0x22). */
   private readonly worldSeed: bigint | null;
   private readonly groundHeightAt: ((x: number, z: number) => number) | null;
-  private readonly mastery: MasterySystem | null;
+  /**
+   * What a character has got better at (`ES5q`), from whatever system offers
+   * the `mastery` port — a getter rather than a field because the ports open
+   * in the constructor and this is read on paths that may run before a
+   * module has been assembled in a test. Absent port: this run keeps no
+   * progress, which is a feature it lacks rather than an error.
+   */
+  private get mastery(): MasteryPort | null {
+    return this.ports.first("mastery") ?? null;
+  }
   private readonly body: BodyPort | null;
   private readonly magic: MagicPort | null;
   /** The body message last sent to each session, as its JSON (see sendBody). */
@@ -974,7 +973,7 @@ export class Gateway {
   readonly telemetry = new PlayTelemetry();
   private readonly creatures: GatewayOptions["creatures"] | null;
   private readonly spawnPoint: { x: number; z: number };
-  private readonly respawnAnchors: { name: string; x: number; z: number }[];
+  private readonly respawnAnchors: readonly DungeonAnchor[];
   private readonly spawnOverridden: boolean;
   private readonly worldInfo: WorldInfo | null;
   private readonly dayClock: DayClock | null;
@@ -1109,7 +1108,6 @@ export class Gateway {
     this.chunkSource = opts.chunkSource ?? null;
     this.worldSeed = opts.worldSeed ?? null;
     this.groundHeightAt = opts.groundHeightAt ?? null;
-    this.mastery = opts.mastery ?? null;
     this.body = opts.body ?? null;
     this.magic = opts.magic ?? null;
     this.creatures = opts.creatures ?? null;
@@ -1878,7 +1876,8 @@ export class Gateway {
     if (eid < 0 || !this.characterStore.saveState) return;
     const id = this.characterIdOf(eid);
     if (id === null) return;
-    if (this.mastery) this.characterStore.saveSkills?.(id, this.mastery.sheetOf(eid).save());
+    const mastery = this.mastery;
+    if (mastery) this.characterStore.saveSkills?.(id, mastery.save(eid));
     const T = C.Transform;
     this.characterStore.saveState(id, {
       x: T.px[eid],
@@ -1976,7 +1975,7 @@ export class Gateway {
       health: C.Health.current[eid],
       stamina: C.Stamina.current[eid],
       mana: hasComponent(this.world.ecs, Mana, eid) ? Mana.current[eid] : null,
-      skills: this.mastery ? this.mastery.sheetOf(eid).save() : null,
+      skills: this.mastery?.save(eid) ?? null,
       ticketHash: sha256Hex(ticket),
     };
   }
@@ -2082,7 +2081,7 @@ export class Gateway {
       this.magic.ensure(this.world, eid);
       Mana.current[eid] = Math.min(st.mana, Mana.max[eid]);
     }
-    if (st.skills && this.mastery) this.mastery.sheetOf(eid).load(st.skills);
+    if (st.skills) this.mastery?.load(eid, st.skills);
     this.sessions.set(s.clientId, s);
     this.tokenToClient.set(s.token, s.clientId);
     this.handoffArrivals.set(s.clientId, { migrationId, ticketHash: st.ticketHash });
@@ -2129,11 +2128,10 @@ export class Gateway {
    * a spawn point), only the vitals.
    */
   private restoreCharacterState(eid: number, characterId: number): void {
-    const saved = this.mastery && eid >= 0 ? this.characterStore.loadSkills?.(characterId) : null;
-    if (saved && this.mastery) {
-      const sheet = this.mastery.sheetOf(eid);
-      sheet.load(saved);
-      sheet.applyDecay(this.clock());
+    const mastery = this.mastery;
+    const saved = mastery && eid >= 0 ? this.characterStore.loadSkills?.(characterId) : null;
+    if (saved && mastery) {
+      mastery.recall(eid, saved, this.clock());
     }
     const st = eid >= 0 ? this.characterStore.loadState?.(characterId) : null;
     if (!st || !(st.health > 0)) return;
@@ -3184,23 +3182,14 @@ export class Gateway {
    * sends them regardless (on joining or re-attaching).
    */
   private sendSkills(s: ClientSession, tick: number, force = false): void {
-    if (!this.mastery || s.playerEntity === null) return;
+    const mastery = this.mastery;
+    if (!mastery || s.playerEntity === null) return;
     const eid = this.world.resolveWireId(s.playerEntity);
     if (eid < 0) return;
-    const sheet = this.mastery.sheetOf(eid);
-    const rules = this.mastery.index.rules;
-    const tenth = (v: number): number => Math.round(v * 10) / 10;
-    const msg: SkillsMessage = {
-      kind: "skills",
-      max: rules.max,
-      skills: rules.skills.map((k, i) => ({ id: k.id, name: k.name, value: tenth(sheet.value[i]), peak: tenth(sheet.peak[i]) })),
-      familiarity: sheet.families().map(([family, value]) => ({ family, value: Math.round(value * 1000) / 1000 })),
-      disciplines: this.mastery.disciplinesOf(eid).map((d) => {
-        const rule = this.mastery!.discipline(d.id);
-        return { id: d.id, name: d.name, active: d.active, unlocks: [...d.unlocks], ...(rule ? { requires: requirements(rule.requires) } : {}) };
-      }),
-      toward: this.mastery.goalsOf(eid).map((d) => ({ id: d.id, name: d.name, unlocks: [...d.unlocks], requires: requirements(d.requires) })),
-    };
+    // What a skill, a familiarity and a discipline look like to a player is
+    // the progression's own business (`ES5q`); this used to be built here
+    // out of the sheet's two arrays and the rules' skill list.
+    const msg: SkillsMessage = mastery.skillsMessage(eid);
     const json = JSON.stringify(msg);
     if (!force && this.skillsSent.get(s) === json) return;
     this.skillsSent.set(s, json);
@@ -3236,7 +3225,7 @@ export class Gateway {
       attributes: sheet.filter((l) => l.attribute).map(line),
       stats: sheet.filter((l) => !l.attribute).map(line),
       ...(needs ? { needs } : {}),
-      ...(skills && this.mastery ? { skills, skillMax: this.mastery.index.rules.max } : {}),
+      ...(skills && this.mastery ? { skills, skillMax: this.mastery.skillMax() } : {}),
     };
     this.deliver(s, encodeEnvelope(MessageType.Stats, encodeControl(msg)), tick);
   }
@@ -3255,16 +3244,8 @@ export class Gateway {
 
   /** Every skill to a tenth (U9), or undefined when this server runs no mastery. */
   private skillLines(eid: number): StatsMessage["skills"] {
-    if (!this.mastery) return undefined;
-    const sheet = this.mastery.sheetOf(eid);
-    const tenth = (v: number): number => Math.round(v * 10) / 10;
-    return this.mastery.index.rules.skills.map((k, i) => ({
-      id: k.id,
-      name: k.name,
-      family: k.family,
-      value: tenth(sheet.value[i]),
-      peak: tenth(sheet.peak[i]),
-    }));
+    const lines = this.mastery?.skillLines(eid);
+    return lines === undefined ? undefined : [...lines];
   }
 
   private bigTickNo = -1;
@@ -4154,14 +4135,13 @@ export class Gateway {
       const target = this.resolveTarget(s, parsed.data.entity);
       if ("error" in target) return { kind: "admin", command, ok: false, message: target.error };
       const eid = this.world.resolveWireId(target.wireId);
-      const i = this.mastery?.index.of(parsed.data.id) ?? -1;
-      if (!this.mastery || eid < 0) return { kind: "admin", command, ok: false, message: "no skills there" };
-      if (i < 0) return { kind: "admin", command, ok: false, message: `no skill "${parsed.data.id}" (skills: ${this.mastery.index.ids.join(", ")})` };
-      const sheet = this.mastery.sheetOf(eid);
-      const v = Math.min(this.mastery.index.rules.max, parsed.data.value);
-      sheet.value[i] = v;
-      sheet.peak[i] = Math.max(sheet.peak[i], v);
-      return { kind: "admin", command, ok: true, message: `${parsed.data.id} ${v}` };
+      const mastery = this.mastery;
+      if (!mastery || eid < 0) return { kind: "admin", command, ok: false, message: "no skills there" };
+      // The refusal is the port's: which skills there are, and what to say
+      // when the named one is not among them, is a game's answer.
+      const refused = mastery.set(eid, parsed.data.id, parsed.data.value);
+      if (refused !== null) return { kind: "admin", command, ok: false, message: refused };
+      return { kind: "admin", command, ok: true, message: `${parsed.data.id} ${Math.min(mastery.skillMax(), parsed.data.value)}` };
     }
     const parsed = FlyArgsSchema.safeParse(args ?? {});
     if (!parsed.success) {
@@ -4185,16 +4165,9 @@ export class Gateway {
     if (!r.ok) return { kind: "admin", command, ok: false, message: r.message };
     // Godhood peaks every skill (value and peak), like a lifetime of use
     // at once; switching it off keeps what was learned.
-    if (parsed.data.on && this.mastery) {
+    if (parsed.data.on) {
       const eid = this.world.resolveWireId(target.wireId);
-      if (eid >= 0) {
-        const sheet = this.mastery.sheetOf(eid);
-        const max = this.mastery.index.rules.max;
-        for (let i = 0; i < sheet.value.length; i++) {
-          sheet.value[i] = max;
-          sheet.peak[i] = max;
-        }
-      }
+      if (eid >= 0) this.mastery?.peakAll(eid);
     }
     return { kind: "admin", command, ok: true, message: r.message };
   }
@@ -4513,24 +4486,23 @@ export class Gateway {
   /** A master townsperson gives a lesson (RS5 learn): bonus points by an S curve of the pupil's level, for gold, once a day. */
   private teach(s: ClientSession, avatar: number, info: { npc: string; mastery?: string; grandMaster?: boolean }): void {
     const l = this.lessons;
-    if (!l || !info.mastery || !this.mastery) return;
+    const mastery = this.mastery;
+    if (!l || !info.mastery || !mastery) return;
     const skill = l.skillOf(info.mastery);
     if (skill === undefined) return;
-    const i = this.mastery.index.of(skill);
-    if (i < 0) return;
+    if (!mastery.skillIds().includes(skill)) return;
     const who = s.character?.id ?? -1;
     const day = this.gameDay ? this.gameDay(this.tick) : Math.floor(Date.now() / 86_400_000);
     const key = `${who}/${info.npc}`;
     if (this.lessonDay.get(key) === day) return this.sendSystem(s, "They have taught you what they can for today.");
-    const sheet = this.mastery.sheetOf(avatar);
-    const level = sheet.get(skill);
-    const max = this.mastery.index.rules.max;
+    const level = mastery.levelOf(avatar, skill);
+    const max = mastery.skillMax();
     const offer = l.offer(info.mastery, level, max, info.grandMaster === true);
     if (!offer) return this.sendSystem(s, `You have nothing left to learn about ${skill} from them.`);
     const { points, cost } = offer;
     const wallet = this.ports.first("wallet");
     if (cost > 0 && (!wallet || !wallet.spend(this.holderOf(s), cost, this.tick))) return this.sendSystem(s, `A lesson in ${skill} costs ${cost} gold.`);
-    sheet.grant(i, points, Date.now());
+    mastery.grant(avatar, skill, points, Date.now());
     this.lessonDay.set(key, day);
     this.sendSystem(s, `A lesson in ${skill} (${cost} gold): +${points.toFixed(1)}.`);
     if (wallet) this.sendEnvelope(s, MessageType.Trade, encodeControl({ kind: "wallet", tick: this.tick, balance: wallet.balanceOf(this.holderOf(s)) } satisfies WalletMessage));

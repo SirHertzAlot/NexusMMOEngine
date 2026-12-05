@@ -7,10 +7,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { addComponent } from "bitecs";
-import * as C from "../../src/components.js";
-import { SimWorld } from "../../src/world.js";
-import { readLayout, walkableAt } from "../../src/dungeons/pool.js";
-import { DungeonWallSystem, type WallOptions } from "../../src/dungeons/walls.js";
+import * as C from "@mmo-engine/engine-core";
+import { SimWorld } from "@mmo-engine/engine-core";
+import { readLayout, walkableAt } from "../src/pool.js";
+import { DungeonWallSystem, type WallOptions } from "../src/walls.js";
 
 /** A W x H layout from rows of "#" (wall) and "." (floor); cell (x, y) spans [2x, 2x+2) x [2y, 2y+2) metres. */
 function layoutOf(rows: string[], colliders: { x: number; y: number; r: number }[] = []) {

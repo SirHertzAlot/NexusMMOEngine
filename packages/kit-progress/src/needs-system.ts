@@ -18,10 +18,7 @@
 import { defineQuery, entityExists, hasComponent } from "bitecs";
 import { LocomotionMode } from "@mmo-engine/protocol";
 import type { NeedsRules } from "@mmo-engine/rules";
-import { God, Health, Locomotion, Needs, PlayerIntent, Transform } from "../components.js";
-import type { SimSystem } from "../systems.js";
-import type { SystemAccess } from "../system-access.js";
-import type { SimWorld } from "../world.js";
+import { God, Health, Locomotion, Needs, PlayerIntent, type SimSystem, type SimWorld, type SystemAccess, Transform } from "@mmo-engine/engine-core";
 
 export type NeedKind = "hunger" | "thirst";
 
