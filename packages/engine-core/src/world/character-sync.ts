@@ -66,7 +66,6 @@ import type {
   PutCharacterStateOutcome,
 } from "@mmo-engine/world-server";
 import type { CharacterState, CharacterStore } from "../characters/store.js";
-import type { SkillSave } from "../stats/mastery.js";
 import { WorldTransportError } from "./client.js";
 
 /** The slice of WorldClient character sync needs (tests substitute a fake). */
@@ -176,7 +175,13 @@ export interface CharacterExtrasView {
 /** The opaque world-tier payload: exactly what the local store keeps. */
 export interface WorldCharacterState {
   state: CharacterState | null;
-  skills: SkillSave | null;
+  /**
+   * A character's progress, as the game's progression wrote it (`ES5q`).
+   *
+   * Rows, not a shape this file knows: the host carries them between the
+   * region and the world server and the mastery port is what reads them.
+   */
+  skills: Record<string, unknown> | null;
   /** Slice A2: present when the world record carries economy fields. */
   gold?: number;
   inventory?: InventoryItem[];
@@ -220,16 +225,6 @@ function isCharacterState(v: unknown): v is CharacterState {
   );
 }
 
-function isSkillSave(v: unknown): v is SkillSave {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
-  return Object.values(v as Record<string, unknown>).every(
-    (row) =>
-      Array.isArray(row) &&
-      row.length === 3 &&
-      row.every((n) => typeof n === "number" && Number.isFinite(n)),
-  );
-}
-
 /**
  * Parse a world record's opaque state back into local-store shape.
  * Returns null when the payload is not one this build wrote — a
@@ -243,9 +238,15 @@ export function parseWorldCharacterState(
   const st = p["state"] ?? null;
   const sk = p["skills"] ?? null;
   if (st !== null && !isCharacterState(st)) return null;
-  if (sk !== null && !isSkillSave(sk)) return null;
+  // Rows, checked no further than "it is an object of them" (`ES5q`). This
+  // used to assert each row was three finite numbers, which is the shape
+  // *this* game's sheet saves — so a game that kept progress any other way
+  // had its every record rejected here. It also meant one bad row threw the
+  // whole record away, position, gold and all; the mastery port drops the
+  // rows it does not recognise and keeps the rest.
+  if (sk !== null && !isPlainObject(sk)) return null;
   if (st === null && sk === null) return null;
-  const out: WorldCharacterState = { state: st, skills: sk };
+  const out: WorldCharacterState = { state: st, skills: sk as Record<string, unknown> | null };
   // Slice A2 economy fields: carried only when present and well-formed;
   // a corrupt economy field makes the record unusable, like any other.
   if (p["gold"] !== undefined || p["inventory"] !== undefined) {
@@ -270,7 +271,7 @@ export function worldCharacterPayload(
 ): WorldCharacterState {
   const out: WorldCharacterState = {
     state: store.loadState?.(characterId) ?? null,
-    skills: store.loadSkills?.(characterId) ?? null,
+    skills: (store.loadSkills?.(characterId) ?? null) as Record<string, unknown> | null,
   };
   if (economy) {
     out.gold = economy.goldOf(characterId);

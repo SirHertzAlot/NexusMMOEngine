@@ -169,10 +169,10 @@ and reach again when a key press arrives. It asks for those by **port**, not
 by class.
 
 A port is a name plus the methods behind it. `packages/engine-core/src/net/ports.ts`
-declares the fourteen our gateway reads — `combat`, `life`, `abilities`,
+declares the fifteen our gateway reads — `combat`, `life`, `abilities`,
 `telegraphs`, `statuses`, `duels`, `trade`, `wallet`, `auction`, `vendors`,
-`gathering`, `chests`, `breaks`, `residents` — and a system offers one by
-naming it:
+`gathering`, `chests`, `breaks`, `residents`, `mastery` — and a system offers
+one by naming it:
 
 ```ts
 import { PORTS } from "@mmo-engine/sdk";
@@ -233,7 +233,20 @@ than the rules: a character's log rides their world record between regions, so
 validator for them, because the only thing that can say which rows are valid
 is whatever wrote them.
 
-The dungeon runs are the fourth. `@mmo-engine/kit-dungeons` holds the run
+The progression is the fourth. `@mmo-engine/kit-progress` holds what a
+character gets better at and what pushes them to act: `MasterySystem` for
+skills that grow by use and fade by neglect, `NeedsSystem` for hunger and
+thirst, and the sheet they are kept in. `modules/character/` and
+`modules/creatures/` build them from the package. This one is a port
+(`mastery`), and an unusually wide one — thirteen questions, two of which are
+the wire messages themselves, because the gateway used to build those out of
+the sheet's own arrays and a game whose skills are not two parallel arrays
+could not have been reached that way at all. What stayed with the engine is
+the part that is not a design: a `StatBook` is a field of `SimWorld`, and
+`StatsSystem` only copies what the engine already keeps into components, so a
+game that replaces this kit still has both.
+
+The dungeon runs are the fifth. `@mmo-engine/kit-dungeons` holds the run
 itself — the layout pool, the content schema, the instance, the manager that
 starts and ends them, the walls, the prop meshes, the chest and trap
 placement, and the result log — and `modules/dungeons/server.js` is the only

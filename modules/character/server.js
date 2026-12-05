@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CharacterSystem } from "../../packages/engine-core/dist/src/index.js";
 import { AnimationSystem } from "../../packages/engine-core/dist/src/animation.js";
-import { MasterySystem } from "../../packages/engine-core/dist/src/stats/mastery-system.js";
+import { MasterySystem } from "@mmo-engine/kit-progress";
 import { StatsSystem } from "../../packages/engine-core/dist/src/stats/stats-system.js";
 import { SqliteCharacterStore } from "../../packages/engine-core/dist/src/characters/index.js";
 
