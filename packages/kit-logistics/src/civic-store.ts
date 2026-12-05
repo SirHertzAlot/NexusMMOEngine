@@ -23,7 +23,8 @@ import type {
   CivicVeinView,
   ItemProvenanceView,
 } from "@mmo-engine/protocol";
-import type { CivicFoundryDef, CivicRules, CivicSiteDef, VeinTraitDef } from "@mmo-engine/rules";
+import type { VeinTraitDef } from "@mmo-engine/rules";
+import { baselineTraitIdOf, type CivicFoundryDef, type CivicRules, type CivicSiteDef } from "./civic-rules.js";
 
 export const CIVIC_SCHEMA_VERSION = 1;
 
@@ -101,7 +102,11 @@ CREATE TABLE IF NOT EXISTS civic_foundries (
   id TEXT PRIMARY KEY,
   ore_buffer TEXT NOT NULL DEFAULT '{}',
   active_vein_batch_id TEXT,
-  active_trait_id TEXT NOT NULL DEFAULT 'bog-standard',
+  -- ES6f: no DEFAULT. Every insert names this column (see seedDefaults), so
+  -- the default was dead, and what it defaulted to was one game's trait id
+  -- inside a CREATE TABLE. A database made before ES6f keeps its own DDL,
+  -- harmlessly, since nothing ever relied on the default.
+  active_trait_id TEXT NOT NULL,
   batches_remaining INTEGER NOT NULL DEFAULT 0,
   expires_at INTEGER,
   depleted_permille INTEGER NOT NULL DEFAULT 0,
@@ -338,10 +343,13 @@ export class SqliteCivicStore {
       const checkFoundry = this.db.prepare(`SELECT id FROM civic_foundries WHERE id = ?`);
       const insFoundry = this.db.prepare(
         `INSERT INTO civic_foundries (id, ore_buffer, active_vein_batch_id, active_trait_id, batches_remaining, expires_at, depleted_permille, updated_at)
-         VALUES (?, '{}', NULL, 'bog-standard', 0, NULL, 0, ?)`,
+         VALUES (?, '{}', NULL, ?, 0, NULL, 0, ?)`,
       );
+      // `ES6f`: a new foundry starts unspecialised, which is this game's
+      // baseline trait rather than an id this file knows.
+      const baselineTraitId = baselineTraitIdOf(rules);
       for (const f of rules.foundries) {
-        if (!checkFoundry.get(f.id)) insFoundry.run(f.id, nowMs);
+        if (!checkFoundry.get(f.id)) insFoundry.run(f.id, baselineTraitId, nowMs);
       }
     });
   }

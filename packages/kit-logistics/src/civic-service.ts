@@ -17,15 +17,16 @@
 import { hasComponent } from "bitecs";
 import { fnv1a32 } from "@mmo-engine/scatter";
 import { z } from "zod";
+import type { VeinTraitDef } from "@mmo-engine/rules";
 import {
+  baselineTraitIdOf,
   computeContractTotals,
   computeSurveyBearing,
   effectiveContributionWeight,
   type CivicFoundryDef,
   type CivicRules,
   type CivicSiteDef,
-  type VeinTraitDef,
-} from "@mmo-engine/rules";
+} from "./civic-rules.js";
 import type {
   CivicClientMessage,
   CivicContractView,
@@ -232,6 +233,8 @@ export class CivicService implements SimSystem, GatewayExtension {
   private needsVeinMaintenance = true;
   private veinBatchCounter = 0;
   private currentTick = 0;
+  /** The trait that means "nothing special" (`ES6f`), from the rules. */
+  private baselineTraitId = "";
   private lastSim: SimWorld | null = null;
 
   constructor(private readonly opts: CivicServiceOptions) {
@@ -259,7 +262,20 @@ export class CivicService implements SimSystem, GatewayExtension {
     this.ensureActiveVeins(t);
   }
 
+  /**
+   * The two trait roles this game declares (`ES6f`): what "nothing special"
+   * is, and what the tier above a specialty is, if there is one.
+   */
+  private traitRoles(): { baselineTraitId: string; masterworkTraitId: string | undefined } {
+    return { baselineTraitId: this.baselineTraitId, masterworkTraitId: this.rules.masterworkTraitId };
+  }
+
   private rebuildRuleIndexes(rules: CivicRules): void {
+    // `ES6f`: which trait means "nothing special" is the game's to declare.
+    // Ten places in this kit wrote `"bog-standard"`, so a game that renamed
+    // its neutral trait got a foundry stamping an id its own rules did not
+    // have. Rebuilt with the indexes, because `setRules` can change it.
+    this.baselineTraitId = baselineTraitIdOf(rules);
     this.sitesById.clear();
     for (const s of rules.sites) this.sitesById.set(s.id, s);
     this.foundriesById.clear();
@@ -307,7 +323,7 @@ export class CivicService implements SimSystem, GatewayExtension {
   }
 
   /**
-   * Bind a `SpawnPoolSoA` to `CivicService`, seeding any existing `RespawnKind.CivicVein`
+   * Bind a `SpawnPoolSoA` to `CivicService`, seeding any existing `RespawnKind.FiniteNode`
    * slots from the SAB into SQLite and mirroring all active/cooldown store veins into SAB.
    */
   seedVeinsFromPool(pool: SpawnPoolSoA): void {
@@ -324,7 +340,7 @@ export class CivicService implements SimSystem, GatewayExtension {
     this.store.runImmediate(() => {
       const hw = pool.highWater;
       for (let i = 0; i < hw; i++) {
-        if (pool.state[i] === SlotState.Free || pool.kind[i] !== RespawnKind.CivicVein) continue;
+        if (pool.state[i] === SlotState.Free || pool.kind[i] !== RespawnKind.FiniteNode) continue;
         const handle = pool.handleAtSlot(i);
         const key = pool.getKeyAtSlot(i);
         if (handle === INVALID_POOL_HANDLE || !key) continue;
@@ -345,7 +361,7 @@ export class CivicService implements SimSystem, GatewayExtension {
           const anchorLen = Math.max(1, tmpl.spawnAnchors.length);
           const anchorIdx = pool.anchorIndex[i]! % anchorLen;
           const traitLen = Math.max(1, tmpl.traitPool.length);
-          const traitId = tmpl.traitPool[anchorIdx % traitLen] ?? "bog-standard";
+          const traitId = tmpl.traitPool[anchorIdx % traitLen] ?? this.baselineTraitId;
           const stock = Math.max(0, pool.stock[i]!);
           const maxStock = Math.max(stock, pool.maxStock[i]! > 0 ? pool.maxStock[i]! : tmpl.stock);
           const st = pool.state[i]!;
@@ -454,7 +470,7 @@ export class CivicService implements SimSystem, GatewayExtension {
     try {
       handle = pool.allocateSlot({
         key: v.veinBatchId,
-        kind: RespawnKind.CivicVein,
+        kind: RespawnKind.FiniteNode,
         state,
         flags,
         archetypeId: v.templateId,
@@ -673,7 +689,7 @@ export class CivicService implements SimSystem, GatewayExtension {
         this.store.saveFoundry({
           ...foundry,
           activeVeinBatchId: null,
-          activeTraitId: "bog-standard",
+          activeTraitId: this.baselineTraitId,
           batchesRemaining: 0,
           expiresAt: null,
           updatedAt: nowMs,
@@ -732,7 +748,7 @@ export class CivicService implements SimSystem, GatewayExtension {
       poolReadyCount = this.respawnPool.pollReady(
         nowMs,
         this.veinReadyScratch,
-        RespawnKind.CivicVein,
+        RespawnKind.FiniteNode,
         false,
       );
       if (fromStep && poolReadyCount === 0 && !this.needsVeinMaintenance && !this.hasUnpooledVeins) {
@@ -842,7 +858,7 @@ export class CivicService implements SimSystem, GatewayExtension {
         id: def.id,
         oreBuffer: {},
         activeVeinBatchId: null,
-        activeTraitId: "bog-standard",
+        activeTraitId: this.baselineTraitId,
         batchesRemaining: 0,
         expiresAt: null,
         depletedPermille: 0,
@@ -1651,14 +1667,14 @@ export class CivicService implements SimSystem, GatewayExtension {
       const foundryDef = this.foundriesById.get(foundryId);
       const bridge = foundryDef?.requiresBridgeId ? this.store.getSite(foundryDef.requiresBridgeId) : this.store.listSites()[0];
       const hasSpecialty = f.batchesRemaining > 0 && (f.expiresAt === null || nowMs < f.expiresAt);
-      const usedTrait = hasSpecialty ? f.activeTraitId : "bog-standard";
+      const usedTrait = hasSpecialty ? f.activeTraitId : this.baselineTraitId;
       const usedVein = hasSpecialty ? (f.activeVeinBatchId ?? `${foundryId}-baseline`) : `${foundryId}-baseline`;
       if (hasSpecialty) {
         const nextBatches = f.batchesRemaining - 1;
         this.store.saveFoundry({
           ...f,
           batchesRemaining: nextBatches,
-          activeTraitId: nextBatches > 0 ? f.activeTraitId : "bog-standard",
+          activeTraitId: nextBatches > 0 ? f.activeTraitId : this.baselineTraitId,
           activeVeinBatchId: nextBatches > 0 ? f.activeVeinBatchId : null,
           expiresAt: nextBatches > 0 ? f.expiresAt : null,
           updatedAt: nowMs,
@@ -1735,7 +1751,7 @@ export class CivicService implements SimSystem, GatewayExtension {
       );
       return;
     }
-    const traitRes = resolveReforgeTargetTrait(existingProv.traitId, foundry.activeTraitId, this.rules.traits);
+    const traitRes = resolveReforgeTargetTrait(existingProv.traitId, foundry.activeTraitId, this.rules.traits, this.traitRoles());
     if (!traitRes.ok) {
       this.sendNotice(player, false, traitRes.code, traitRes.message, msg.opId);
       return;
@@ -1765,7 +1781,7 @@ export class CivicService implements SimSystem, GatewayExtension {
           failureNotice = { code: "not_specialized", message: `${foundryDef.name} specialization expired` };
           return;
         }
-        const txTrait = resolveReforgeTargetTrait(existingProv.traitId, f.activeTraitId, this.rules.traits);
+        const txTrait = resolveReforgeTargetTrait(existingProv.traitId, f.activeTraitId, this.rules.traits, this.traitRoles());
         if (!txTrait.ok) {
           failureNotice = { code: txTrait.code, message: txTrait.message };
           return;
@@ -1775,7 +1791,7 @@ export class CivicService implements SimSystem, GatewayExtension {
         const updatedFoundry: StoredFoundry = {
           ...f,
           batchesRemaining: nextBatches,
-          activeTraitId: nextBatches > 0 ? f.activeTraitId : "bog-standard",
+          activeTraitId: nextBatches > 0 ? f.activeTraitId : this.baselineTraitId,
           activeVeinBatchId: nextBatches > 0 ? f.activeVeinBatchId : null,
           expiresAt: nextBatches > 0 ? f.expiresAt : null,
           updatedAt: t,

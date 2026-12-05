@@ -1,6 +1,14 @@
 /**
- * Civic logistics rules & pure evaluator tests: schema strictness, cross-reference checks,
- * distance-bucketed survey bearings, anti-whale marginal weights, and safe-integer contract math.
+ * The civic rules: schema strictness, cross-reference checks, the loader,
+ * and the three pure evaluators (survey bearings, anti-whale contribution
+ * weight, safe escrow totals). Plus the gate that keeps the sample game's
+ * place names out of the shipped source.
+ *
+ * This was `packages/rules/test/civic.test.ts` until `ES6e`, when the schema
+ * followed its code out of the engine's rules package. What stayed behind
+ * there is `foreign-rules-files.test.ts`, which is about `loadRules` rather
+ * than about civic, and `traits.ts` — `VeinTraitDef` is item vocabulary and
+ * has an implementor on the engine's side of the line.
  */
 
 import { describe, it } from "node:test";
@@ -11,11 +19,11 @@ import { fileURLToPath } from "node:url";
 import { join, relative, sep } from "node:path";
 import {
   EMPTY_CIVIC_RULES,
+  baselineTraitIdOf,
   computeContractTotals,
   computeSurveyBearing,
   effectiveContributionWeight,
   loadCivicRules,
-  loadRules,
   parseCivicRules,
 } from "../src/index.js";
 
@@ -26,6 +34,9 @@ import {
  * survey or restore, so a test that wants a town reads the pack.
  */
 const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../", import.meta.url)), "content", "rules", "civic.json"));
+if (SAMPLE_CIVIC_RULES.sites.length === 0) {
+  throw new Error("civic fixture not found: expected content/rules/civic.json relative to this test");
+}
 
 describe("civic rules schema & cross-checks", () => {
   it("parses SAMPLE_CIVIC_RULES cleanly and rejects unknown keys or bad cross-references", () => {
@@ -79,9 +90,13 @@ describe("civic rules schema & cross-checks", () => {
     const loaded = loadCivicRules("/definitely/absent/civic.json");
     assert.deepEqual(loaded, EMPTY_CIVIC_RULES);
     assert.deepEqual([loaded.sites, loaded.veins, loaded.foundries], [[], [], []]);
-    // One trait, because the schema needs one, and it is the id the civic
-    // code already short-circuits on, with no bonus to anything.
-    assert.deepEqual(loaded.traits.map((tr) => tr.id), ["bog-standard"]);
+    // One trait, because the schema needs one, with no bonus to anything —
+    // and since `ES6f` its id is just an id. It had to be `"bog-standard"`
+    // before, because ten places treated that exact spelling as "no trait",
+    // two of them in the engine's own item maths. `"plain"` here is the
+    // evidence that they are gone.
+    assert.deepEqual(loaded.traits.map((tr) => tr.id), ["plain"]);
+    assert.equal(baselineTraitIdOf(loaded), "plain", "with no declaration, the first trait is the baseline");
     const [neutral] = loaded.traits;
     assert.deepEqual(
       [neutral!.powerBonusPct, neutral!.durabilityBonusPct, neutral!.staminaReductionPct, neutral!.armourPenetrationPct],
@@ -153,64 +168,13 @@ describe("safe escrow contract totals", () => {
  * names. It derives them from `content/rules/civic.json`, which means a fork
  * that replaces the pack gets the gate for its own names for free.
  *
- * The one allowed file is this package's `src/civic.ts`, whose doc comment
+ * The one allowed file is this package's `src/civic-rules.ts`, whose doc comment
  * says what `EMPTY_CIVIC_RULES` replaced and why; that history is the point
  * of the comment, so it is pinned here with its reason rather than removed.
  */
-/**
- * `civic.json` lives in the rules folder, and `loadRules` refuses to boot on
- * a file it does not know (`ES6b`).
- *
- * That guard is deliberate — `skils.json` should stop the server, not be
- * skipped — but it closed the folder to files other loaders own. The
- * `civicRulesFile` seam had pointed at `content/rules/civic.json` since the
- * slice was written, and nothing had ever put a file there, so nobody found
- * out that writing one would have refused the boot. These two cases pin
- * both halves: the civic file passes, a typo of it still does not.
- */
-describe("loadRules passes over the civic file but still catches a typo (ES6b)", () => {
-  const withRulesDir = (files: Record<string, string>, run: (dir: string) => void): void => {
-    const dir = mkdtempSync(join(tmpdir(), "rules-foreign-"));
-    try {
-      for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
-      run(dir);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  };
-
-  it("loads a folder holding civic.json, and the real content/rules folder", () => {
-    withRulesDir({ "civic.json": "{}" }, (dir) => {
-      const loaded = loadRules(dir);
-      // Everything else defaulted, and no complaint about the civic file.
-      assert.ok(loaded.skills.skills.length >= 0);
-    });
-
-    // The shipped folder, which now has one: this is what a real boot does.
-    const content = join(fileURLToPath(new URL("../../../../", import.meta.url)), "content", "rules");
-    assert.ok(loadRules(content));
-  });
-
-  it("still refuses a misspelt file, and names the civic file among the expected ones", () => {
-    withRulesDir({ "civc.json": "{}" }, (dir) => {
-      assert.throws(
-        () => loadRules(dir),
-        (e: Error) => e.message.includes("civc.json") && e.message.includes("not a rules file") && e.message.includes("civic.json"),
-      );
-    });
-  });
-
-  it("does not parse the civic file as rules: broken JSON in it is the civic loader's problem, not the boot's", () => {
-    withRulesDir({ "civic.json": "{ not json" }, (dir) => {
-      assert.ok(loadRules(dir), "loadRules never reads it");
-      assert.throws(() => loadCivicRules(join(dir, "civic.json")));
-    });
-  });
-});
-
 describe("the game pack's names are not in the engine (ES6b)", () => {
   const root = fileURLToPath(new URL("../../../../", import.meta.url));
-  const ALLOWED = new Map([["packages/rules/src/civic.ts", "the doc comment recording what EMPTY_CIVIC_RULES replaced"]]);
+  const ALLOWED = new Map([["packages/kit-logistics/src/civic-rules.ts", "the doc comment recording what EMPTY_CIVIC_RULES replaced"]]);
 
   const named = [...SAMPLE_CIVIC_RULES.sites, ...SAMPLE_CIVIC_RULES.foundries];
   /** Full names ("Redwater Gorge Bridge") plus the place word alone ("Redwater"). */

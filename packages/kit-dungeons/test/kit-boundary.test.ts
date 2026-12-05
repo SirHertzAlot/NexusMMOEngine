@@ -136,6 +136,7 @@ describe("kit boundary (ES5t)", () => {
         "TransportKind",
         "Weapon",
         "buildSpawn",
+        "gameContentPath",
         "hash",
         "mountPcgService",
         "spawnScatterEntity",

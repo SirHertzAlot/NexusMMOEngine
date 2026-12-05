@@ -9,10 +9,19 @@
  *   damaged civic infrastructure contributions (with strict overshoot clamping)
  */
 
-import type { CivicFoundryDef, VeinTraitDef } from "@mmo-engine/rules";
+import type { VeinTraitDef } from "@mmo-engine/rules";
+import type { CivicFoundryDef } from "./civic-rules.js";
 import type { StoredFoundry } from "./civic-store.js";
 
 export const REPAIR_KIT_MATERIAL_ID = "repair-kit";
+/**
+ * The id this kit used to invent a top tier under (`ES6f`).
+ *
+ * It is a fallback now, not a constant: `resolveReforgeTargetTrait` takes the
+ * ids from the rules, and a game that declares no `masterworkTraitId` and has
+ * no trait called `masterwork` simply has no tier above a foundry's own
+ * specialty. Kept exported because it is what the sample pack calls it.
+ */
 export const MASTERWORK_TRAIT_ID = "masterwork";
 export const REPAIR_KIT_EFFICIENCY_MULTIPLIER = 2;
 
@@ -28,32 +37,49 @@ export type ReforgeTraitResolution =
   | { ok: true; traitId: string; usedActiveSpecialty: boolean }
   | { ok: false; code: string; message: string };
 
+/** Which trait means "nothing special", and which is the top tier (`ES6f`). */
+export interface ReforgeTraitRoles {
+  /** The neutral trait, from `baselineTraitIdOf(rules)`. */
+  readonly baselineTraitId: string;
+  /** The tier above a foundry's own specialty, if this game has one. */
+  readonly masterworkTraitId?: string | undefined;
+}
+
 /**
  * Resolve the target trait when reforging an item at a mature, specialized foundry.
  * - Prefers the foundry's active non-baseline specialization if the item does not already carry it.
- * - Falls back to promoting to `"masterwork"` when the item already matches the active specialty
- *   (or when the foundry was activated on baseline ore), provided `"masterwork"` exists in rules.
+ * - Falls back to promoting to the game's masterwork trait when the item already matches the
+ *   active specialty (or when the foundry was activated on baseline ore), provided that trait is
+ *   declared and present in `traits`.
+ *
+ * `ES6f`: the two ids come from the rules, and `roles` is required rather
+ * than defaulted. This function read `"masterwork"` and `"bog-standard"` out
+ * of its own source before, which meant a game whose traits had neither got
+ * a tier invented for it and a baseline it had never named. A default here
+ * would put those two ids straight back, one indirection further away.
  */
 export function resolveReforgeTargetTrait(
   existingTraitId: string,
   activeTraitId: string,
   traits: readonly VeinTraitDef[],
+  roles: ReforgeTraitRoles,
 ): ReforgeTraitResolution {
-  if (existingTraitId === MASTERWORK_TRAIT_ID) {
+  const masterworkId = roles.masterworkTraitId;
+  if (masterworkId !== undefined && existingTraitId === masterworkId) {
     return {
       ok: false,
       code: "already_upgraded",
       message: "item already carries the highest available temper for this foundry",
     };
   }
-  const hasMasterwork = traits.some((t) => t.id === MASTERWORK_TRAIT_ID);
-  if (activeTraitId !== "bog-standard" && existingTraitId !== activeTraitId) {
+  const hasMasterwork = masterworkId !== undefined && traits.some((t) => t.id === masterworkId);
+  if (activeTraitId !== roles.baselineTraitId && existingTraitId !== activeTraitId) {
     if (traits.some((t) => t.id === activeTraitId)) {
       return { ok: true, traitId: activeTraitId, usedActiveSpecialty: true };
     }
   }
   if (hasMasterwork) {
-    return { ok: true, traitId: MASTERWORK_TRAIT_ID, usedActiveSpecialty: false };
+    return { ok: true, traitId: masterworkId, usedActiveSpecialty: false };
   }
   return {
     ok: false,

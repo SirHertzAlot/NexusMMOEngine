@@ -30,7 +30,8 @@ import {
   type InventoryMessage,
   type WalletMessage,
 } from "@mmo-engine/protocol";
-import { createHooks, engineDefaults, loadCivicRules } from "@mmo-engine/rules";
+import { createHooks, engineDefaults } from "@mmo-engine/rules";
+import { loadCivicRules } from "../src/index.js";
 import { MemoryCharacterStore } from "@mmo-engine/engine-core/dist/src/characters/index.js";
 import {
   CivicService,

@@ -13,12 +13,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { GUILD_MOTD_WIRE_MAX, GUILD_RANK_WIRE_MAX, GuildOpSchema } from "../src/guild.js";
 import { NO_GUILDS } from "../src/net/social.js";
+import { ENGINE_PACKAGE_ROOT } from "../src/content-root.js";
 
-/** This file runs compiled, from `dist/test/`, so the sources are two up. */
-const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
+/** `ES7a`'s answer, rather than counting `../` and being right only from `dist/`. */
+const SRC = join(ENGINE_PACKAGE_ROOT, "src") + "/";
 
 const parses = (rank: string): boolean =>
   GuildOpSchema.safeParse({ kind: "guild", op: "setRank", name: "Bob", rank }).success;

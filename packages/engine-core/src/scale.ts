@@ -7,14 +7,14 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { DEFAULT_SCALE, resolveScale, validateScale, type ScaleCategory, type ScaleDoc } from "@mmo-engine/scene";
+import { gameContentPath } from "./content-root.js";
 
 /** The factor for an object of `category`, optionally named `asset`. */
 export type ScaleResolver = (category: ScaleCategory, asset?: string) => number;
 
-/** The repo's content/scale.json (this file is dist/src/scale.js). */
-export const DEFAULT_SCALE_FILE = fileURLToPath(new URL("../../../../content/scale.json", import.meta.url));
+/** The game's content/scale.json. */
+export const DEFAULT_SCALE_FILE = gameContentPath("scale.json");
 
 export const scaleResolver = (doc: ScaleDoc): ScaleResolver => (category, asset) => resolveScale(doc, category, asset);
 

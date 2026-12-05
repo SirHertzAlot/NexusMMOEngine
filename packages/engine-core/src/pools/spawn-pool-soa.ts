@@ -28,10 +28,22 @@ export const DEFAULT_POOL_CAPACITY = 16_384;
 export const MAX_POOL_CAPACITY = 65_536;
 export const INVALID_POOL_HANDLE = 0;
 
+/**
+ * What a pool slot holds.
+ *
+ * These numbers are written into the `"MMOS"` v1 binary, one per slot, so a
+ * value is fixed once baked files exist: `3` stays `3`. The *name* was
+ * `CivicVein` until `ES6f` — one game's word for its ore seams, in the
+ * engine's pool, which is also what `ES6d` took out of the solver's input
+ * (`FiniteNodeInput`). A finite node is any node with a stock that runs out
+ * and comes back: a vein, a salvage wreck, a mana well. A second kit wanting
+ * one would have had to reuse a civic name or add a seventh kind.
+ */
 export const RespawnKind = {
   Creature: 1,
   ResourceNode: 2,
-  CivicVein: 3,
+  /** A finite, respawning node (`3`; named `CivicVein` before `ES6f`). */
+  FiniteNode: 3,
   Chest: 4,
   BreakableProp: 5,
   Resident: 6,
@@ -411,7 +423,7 @@ export interface PoolUtilizationStats {
   byKind: {
     creature: number;
     resourceNode: number;
-    civicVein: number;
+    finiteNode: number;
     chest: number;
     breakableProp: number;
     resident: number;
@@ -1316,7 +1328,7 @@ export class SpawnPoolSoA {
         case RespawnKind.ResourceNode:
           kResource++;
           break;
-        case RespawnKind.CivicVein:
+        case RespawnKind.FiniteNode:
           kVein++;
           break;
         case RespawnKind.Chest:
@@ -1353,7 +1365,7 @@ export class SpawnPoolSoA {
       byKind: {
         creature: kCreature,
         resourceNode: kResource,
-        civicVein: kVein,
+        finiteNode: kVein,
         chest: kChest,
         breakableProp: kBreakable,
         resident: kResident,

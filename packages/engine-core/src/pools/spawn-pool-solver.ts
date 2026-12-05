@@ -211,7 +211,7 @@ export interface ConstraintReport {
   byKind: {
     creature: number;
     resourceNode: number;
-    civicVein: number;
+    finiteNode: number;
     chest: number;
     breakableProp: number;
     resident: number;
@@ -538,8 +538,12 @@ function collectCandidates(input: CompileSpawnPoolInput, clearanceM: number): In
       for (let i = 0; i < vein.spawnAnchors.length; i++) {
         const anchor = vein.spawnAnchors[i]!;
         candidates.push({
-          key: `civic:${vein.id}:${i}`,
-          kind: RespawnKind.CivicVein,
+          // `ES6f`: `civic:` before this. The prefix keeps a node's key from
+          // colliding with a resource or a chest of the same id, which is
+          // all it is for; it is not a kit's namespace, and a finite node
+          // from any kit lands here.
+          key: `node:${vein.id}:${i}`,
+          kind: RespawnKind.FiniteNode,
           archetypeId: vein.id,
           modelId,
           x: anchor.x,
@@ -847,7 +851,7 @@ export function compileSpawnPool(input: CompileSpawnPoolInput): CompileSpawnPool
   const byKind = {
     creature: 0,
     resourceNode: 0,
-    civicVein: 0,
+    finiteNode: 0,
     chest: 0,
     breakableProp: 0,
     resident: 0,
@@ -969,8 +973,8 @@ export function compileSpawnPool(input: CompileSpawnPoolInput): CompileSpawnPool
       case RespawnKind.ResourceNode:
         byKind.resourceNode++;
         break;
-      case RespawnKind.CivicVein:
-        byKind.civicVein++;
+      case RespawnKind.FiniteNode:
+        byKind.finiteNode++;
         break;
       case RespawnKind.Chest:
         byKind.chest++;

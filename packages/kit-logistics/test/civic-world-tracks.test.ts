@@ -13,13 +13,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addComponent, hasComponent } from "bitecs";
 import { BROKEN_VARIANT } from "@mmo-engine/protocol";
-import { type CivicRules, loadCivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "../src/index.js";
 import {
   CaravanEscortCoordinator,
   CivicService,
   CivicWorldBridge,
   REPAIR_KIT_MATERIAL_ID,
   SqliteCivicStore,
+  baselineTraitIdOf,
   countNearbyEscorts,
   isFoundryMature,
   planRepairContributionWithKits,
@@ -380,17 +381,30 @@ describe("Track C6: Mature-town foundry pivot, masterwork reforge, and repair-ki
     assert.equal(isFoundryMature({ depletedPermille: 499 }, millDef), false);
     assert.equal(isFoundryMature({ depletedPermille: 500 }, millDef), true);
 
-    assert.deepEqual(resolveReforgeTargetTrait("bog-standard", "high-carbon", SAMPLE_CIVIC_RULES.traits), {
+    // `ES6f`: the two trait roles come from the rules, not from this
+    // function's own source. `roles` is required on purpose — a default
+    // would put one game's two ids straight back.
+    const roles = {
+      baselineTraitId: baselineTraitIdOf(SAMPLE_CIVIC_RULES),
+      masterworkTraitId: SAMPLE_CIVIC_RULES.masterworkTraitId,
+    };
+    assert.deepEqual(resolveReforgeTargetTrait("bog-standard", "high-carbon", SAMPLE_CIVIC_RULES.traits, roles), {
       ok: true,
       traitId: "high-carbon",
       usedActiveSpecialty: true,
     });
-    assert.deepEqual(resolveReforgeTargetTrait("high-carbon", "high-carbon", SAMPLE_CIVIC_RULES.traits), {
+    assert.deepEqual(resolveReforgeTargetTrait("high-carbon", "high-carbon", SAMPLE_CIVIC_RULES.traits, roles), {
       ok: true,
       traitId: "masterwork",
       usedActiveSpecialty: false,
     });
-    assert.equal(resolveReforgeTargetTrait("masterwork", "high-carbon", SAMPLE_CIVIC_RULES.traits).ok, false);
+    assert.equal(resolveReforgeTargetTrait("masterwork", "high-carbon", SAMPLE_CIVIC_RULES.traits, roles).ok, false);
+
+    // And a game that declares no masterwork trait gets no tier invented for
+    // it: the same reforge is refused rather than promoted.
+    const noTier = { baselineTraitId: roles.baselineTraitId, masterworkTraitId: undefined };
+    const refused = resolveReforgeTargetTrait("high-carbon", "high-carbon", SAMPLE_CIVIC_RULES.traits, noTier);
+    assert.equal(refused.ok, false);
 
     // 1 repair kit (cost iron:2, wood:2 -> 4*2=8 progress) clamps overshoot when offering 10 kits against 18 need
     const plan = planRepairContributionWithKits({ [REPAIR_KIT_MATERIAL_ID]: 10 }, { wood: 12, iron: 6 }, { iron: 2, wood: 2 });

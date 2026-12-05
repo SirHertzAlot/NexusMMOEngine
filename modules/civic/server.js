@@ -24,7 +24,6 @@
  */
 import fs from "node:fs";
 import { join } from "node:path";
-import { loadCivicRules } from "../../packages/rules/dist/src/index.js";
 import {
   CivicService,
   CivicTelemetryMetrics,
@@ -32,6 +31,7 @@ import {
   SqliteCivicStore,
   exportCivicSnapshot,
   importCivicSnapshot,
+  loadCivicRules,
 } from "@mmo-engine/kit-logistics";
 
 export function createSystems(ctx) {

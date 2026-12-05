@@ -22,7 +22,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { loadCivicRules } from "@mmo-engine/rules";
+import { loadCivicRules } from "../src/index.js";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import type {

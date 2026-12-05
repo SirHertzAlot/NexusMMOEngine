@@ -15,12 +15,12 @@
  */
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import type { CreaturesRules } from "@mmo-engine/rules";
 import { SPECIES_NATURAL_SCALE } from "../creatures.js";
 import type { WildlifeTable } from "./wildlife-table.js";
+import { engineContentPath } from "../content-root.js";
 
-export const DEFAULT_NATURAL_WEAPONS = fileURLToPath(new URL("../../../content/wildlife/natural.json", import.meta.url));
+export const DEFAULT_NATURAL_WEAPONS = engineContentPath("wildlife", "natural.json");
 
 export interface NaturalWeapons {
   byRole: Record<string, string>;
