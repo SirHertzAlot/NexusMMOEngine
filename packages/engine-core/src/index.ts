@@ -66,8 +66,10 @@ export { SimWorld, SimEventEmitter } from "./world.js";
 export type { QueuedIntent, SimEventName, SimEventPayload, SimEventHandler, SimWorldOptions } from "./world.js";
 export { StatBook, type ModifierSpec, type StatLine } from "./stats/stat-book.js";
 export { StatsSystem } from "./stats/stats-system.js";
-export { MasterySystem } from "./stats/mastery-system.js";
-export { SkillIndex, SkillSheet } from "./stats/mastery.js";
+// `ES5r`: what a skill is and how it grows is `@mmo-engine/kit-progress`'s,
+// reached through the `mastery` port rather than named here. `StatBook` and
+// `StatsSystem` stayed: a stat book is a field of `SimWorld`, and the stats
+// system only copies what the engine already keeps into components.
 
 export {
   NativeIntegrateSystem,
@@ -422,10 +424,56 @@ export type {
   ReadCharacterViewOptions,
   SavedStateView,
 } from "./characters/index.js";
-export { SqliteGuildStore } from "./guild-store.js";
-export { SqlitePartyStore } from "./party-store.js";
-export { memorySocialStore, SqliteSocialStore, type SocialStore } from "./social-store.js";
-export { SqliteFriendStore } from "./friend-store.js";
+
+/**
+ * The social vocabulary (`ES5v`). Guilds, parties and friends lists are
+ * `@mmo-engine/kit-social` now; what the engine keeps is the wire schema it
+ * parses a client's op with, the result it replies, the record its world
+ * store syncs between regions, and the storage interface a book writes
+ * through. The three book interfaces below are what the gateway calls, and
+ * the three absent forms are what it uses when no social module ran.
+ *
+ * `SocialStore` is the exception that stays implemented here: the chat
+ * rules' block lists are kept in the same file, and blocking is the
+ * gateway's own rather than a game's.
+ */
+export {
+  GUILD_MOTD_MAX,
+  GUILD_RANKS,
+  type GuildLogEntry,
+  type GuildMemberInfo,
+  GuildOpSchema,
+  type GuildRank,
+  type GuildRecord,
+  type GuildResult,
+  type GuildStore,
+} from "./guild.js";
+export {
+  type PartyMember,
+  PartyOpSchema,
+  type PartyRecord,
+  type PartyResult,
+  type PartyStore,
+} from "./party.js";
+export { type FriendResult, FriendSchema } from "./friends.js";
+export {
+  type FriendBookApi,
+  type GuildBookApi,
+  NO_FRIENDS,
+  NO_GUILDS,
+  NO_PARTIES,
+  type PartyBookApi,
+} from "./net/social.js";
+export { type BlockRow, type FriendRow, memorySocialStore, SqliteSocialStore, type SocialStore } from "./social-store.js";
+/** The gateway's reply when a named character is not online to be invited or befriended. */
+export { NOT_ONLINE } from "./chat.js";
+/**
+ * A region's guilds, parties and friends are a hot cache of the world
+ * server's copy, and this keeps them in step. The engine keeps it (it is
+ * infrastructure, not a game's rules) and `server.ts` builds it; it is public
+ * because a host written outside this repo builds its own boot sequence.
+ */
+export { SocialWorldSync, type SocialWorldClient, type SocialWorldSyncOptions } from "./world/social-sync.js";
 
 /**
  * The fighting is not here. `CombatSystem`, `DeathSystem`, `BodySystem`,
@@ -460,6 +508,7 @@ export type {
   GatheringPort,
   LifePort,
   MagicPort,
+  MasteryPort,
   ResidentPort,
   StatusPort,
   TelegraphPort,
@@ -477,7 +526,7 @@ export type {
  * the gateway asks of whatever registers under `"quest"`, declared here so
  * that a kit can satisfy it by name rather than by guessing (`ES5o`).
  */
-export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/extension.js";
+export type { AdminCommandContext, AdminCommandResult, AdminExtension, ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/extension.js";
 /**
  * The engine's deterministic integer mixer: the one every procgen layer
  * derives its seed from. A kit that generates anything — a quest for a day,
@@ -485,8 +534,24 @@ export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/ex
  * of the same world have to agree.
  */
 export { hash } from "./procgen/ecology.js";
+/**
+ * What it takes to be a host rather than a system (`ES5t`).
+ *
+ * A dungeon run is a server of its own: its own `SimWorld`, its own
+ * `Gateway` on its own port, its own tick order. So `@mmo-engine/kit-dungeons`
+ * needs four things a kit that only ticks never asks for — where a spawn
+ * goes (`buildSpawn`), which transport its gateway opens (`TransportKind`),
+ * and the asset library and RPC mount a client needs to draw a generated
+ * layout (`PcgAssetLibrary`, `mountPcgService`). Any kit that hosts a world
+ * of its own — a raid, an arena, a match — asks for the same four, which is
+ * why they are here rather than reachable only from inside the engine.
+ */
+export { buildSpawn } from "./admin/spawn.js";
+export { PcgAssetLibrary } from "./pcg/asset-library.js";
+export { mountPcgService } from "./pcg/boot.js";
+export type { TransportKind } from "./net/transport.js";
 export { openEngineServices, SERVICE_TABLE } from "./services.js";
-export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, QuestRecords, QuestService, TelegraphService } from "./services.js";
+export type { BreakService, ChestService, CivicBridge, CivicBridges, CivicRecords, CivicService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, MasteryService, QuestRecords, QuestService, TelegraphService } from "./services.js";
 export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";
 export type { GameRules, GameRulesSource } from "./rules/boot.js";
 export type {
@@ -502,8 +567,11 @@ export type {
   CombatSkills,
   DuelEndReason,
   DuelEvent,
+  DungeonAnchor,
   GatherResult,
   HitEvent,
+  InstanceOutcome,
+  InstanceResult,
   LifeEvent,
   LessonOffer,
   LessonTerms,
@@ -675,7 +743,6 @@ export {
   type LiveWriterRecord,
 } from "./admin/live-overlay.js";
 
-export * from "./civic/index.js";
 export * from "./pools/index.js";
 
 // What a kit needs of the engine beyond the components and the world

@@ -18,7 +18,6 @@ import { describe, it } from "node:test";
 import { DEFAULT_CRAFTING_FILE } from "@mmo-engine/crafting";
 import { ENGINE_ROOT, SEAMS, SEAM_KEYS, openGameProject, type GameProject, type SeamKey } from "@mmo-engine/sdk";
 import { DEFAULT_COMBAT_FILE } from "../src/combat-content.js";
-import { DEFAULT_DUNGEON_CONTENT } from "../src/dungeons/content.js";
 import { DEFAULT_PCG_ASSETS } from "../src/pcg/boot.js";
 import { DEFAULT_BIOME_REGISTRY } from "../src/procgen/biome-registry.js";
 import { DEFAULT_NATURAL_WEAPONS } from "../src/procgen/wildlife-creatures.js";
@@ -45,7 +44,6 @@ const CONSTANTS: Partial<Record<SeamKey, string>> = {
   serverSettingsDir: DEFAULT_SERVER_SETTINGS_DIR,
   combatFile: DEFAULT_COMBAT_FILE,
   craftingFile: DEFAULT_CRAFTING_FILE,
-  dungeonsDir: DEFAULT_DUNGEON_CONTENT,
   speciesFile: DEFAULT_SPECIES_FILE,
   scaleFile: DEFAULT_SCALE_FILE,
   pcgAssetsDir: DEFAULT_PCG_ASSETS,
@@ -79,7 +77,7 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
     // asserted: a pattern that finds nothing fails here.
     const files = [
       "packages/engine-core/src/combat-content.ts",
-      "packages/engine-core/src/dungeons/content.ts",
+      "packages/kit-dungeons/src/content.ts",
       "packages/engine-core/src/pcg/boot.ts",
       "packages/engine-core/src/procgen/biome-registry.ts",
       "packages/engine-core/src/procgen/wildlife-creatures.ts",
@@ -221,6 +219,22 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
     );
   });
 
+  it("agrees with the dungeons kit's own constant, which engine-core does not depend on", () => {
+    // `DEFAULT_DUNGEON_CONTENT` left with the dungeons (ES5t), so this is the
+    // same shape as the quests below: read the kit's text, assert both halves
+    // — the kit still resolves `content/dungeons`, and the seam the engine
+    // hands a module resolves to the same place. It cannot be in CONSTANTS
+    // any more, because that table is "the engine's own constant" and this
+    // one is a kit's.
+    const text = source("packages/kit-dungeons/src/content.ts");
+    assert.match(text, /export const DEFAULT_DUNGEON_CONTENT = resolveDungeonContent\(\);/);
+    for (const literal of ['"../../../../../content/dungeons"', '"../../../../content/dungeons"', 'resolve(process.cwd(), "content/dungeons")']) {
+      assert.ok(text.includes(literal), `${literal} is no longer in kit-dungeons/src/content.ts`);
+    }
+    assert.equal(project.paths.dungeonsDir, join(REPO_ROOT, "content", "dungeons"));
+    assert.equal(project.sources.dungeonsDir, "default");
+  });
+
   it("agrees with the quests kit's own constant, which engine-core does not depend on", () => {
     // `DEFAULT_QUEST_DIR` moved to `@mmo-engine/kit-quests` with the rest of
     // the quests (ES5p), and the engine may not import a kit — so this reads
@@ -255,6 +269,10 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
   it("leaves nothing in the table unchecked", () => {
     const checked = new Set<string>([
       ...Object.keys(CONSTANTS),
+      // Both of these are a kit's constant rather than the engine's, so they
+      // cannot be in CONSTANTS; each has a clause of its own above that reads
+      // the kit's text (ES5p for the quests, ES5t for the dungeons).
+      "dungeonsDir",
       "questsDir",
       "vendorsFile",
       "structuresFile",

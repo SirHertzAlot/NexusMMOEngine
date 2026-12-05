@@ -716,10 +716,21 @@ describe("domain stores move to modules (character/social/dungeons)", () => {
     const ctx = storeCtx({ social: { dataDir: tmpDataDir() } });
     const r = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["social"]), provided: { core: {} }, ctx });
     assert.deepEqual(r.systems, [], "a gateway-only module contributes no tick systems");
-    assert.deepEqual(
-      [storeName(ctx.stores!.guildStore), storeName(ctx.stores!.socialStore), storeName(ctx.stores!.partyStore)],
-      ["SqliteGuildStore", "SqliteSocialStore", "SqlitePartyStore"],
-    );
+    // `ES5v`: the guild and party stores are `@mmo-engine/kit-social`'s, so
+    // the engine's own test asks what they *do* rather than which class they
+    // are — pinning the class name here would have made this suite fail for
+    // a game that swapped the kit, which is the thing the kit exists to
+    // allow. The social store is still the engine's, and that one is named:
+    // the chat rules' block lists are kept in it.
+    assert.equal(storeName(ctx.stores!.socialStore), "SqliteSocialStore");
+    for (const [key, calls] of [
+      ["guildStore", ["loadAll", "saveGuild", "deleteGuild", "appendLog"]],
+      ["partyStore", ["loadAll", "saveParty", "deleteParty"]],
+    ] as const) {
+      const store = ctx.stores![key] as Record<string, unknown> | undefined;
+      assert.ok(store, `${key} must be published`);
+      for (const call of calls) assert.equal(typeof store[call], "function", `${key}.${call} must be callable`);
+    }
     await r.disposeModules();
     for (const key of ["guildStore", "socialStore", "partyStore"]) {
       assert.equal(ctx.stores![key], undefined, `dispose clears ${key}`);
@@ -736,7 +747,11 @@ describe("domain stores move to modules (character/social/dungeons)", () => {
     // dungeons entry builds the InstanceManager.
     assert.ok(r.modules.indexOf("character") < r.modules.indexOf("dungeons"));
     assert.ok(ctx.stores!.instanceResults, "instanceResults must be published");
-    assert.equal(storeName(ctx.stores!.instanceResults), "SqliteInstanceResultStore");
+    // ES5s: the row is the two-function `InstanceResults` facade, not the
+    // store. The host flushes and closes a run log whose class it cannot
+    // name, which is what let `server.ts` drop its cast into the engine's
+    // own dungeon folder.
+    assert.deepEqual(Object.keys(ctx.stores!.instanceResults as object).sort(), ["close", "flush"]);
     assert.ok(r.extensions["dungeons"], "the dungeons gateway extension still assembles");
     await r.disposeModules();
     assert.equal(ctx.stores!.instanceResults, undefined, "dispose clears instanceResults");

@@ -13,13 +13,11 @@ import {
   MessageType,
   type AdminResult,
   type ErrorMessage,
-  type SkillsMessage,
 } from "@mmo-engine/protocol";
 import { Gateway, type GatewayOptions } from "../../src/net/gateway.js";
+import type { AdminCommandContext, AdminExtension } from "../../src/net/extension.js";
 import { HeadlessClient, type HelloAuth } from "./headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
-import { MasterySystem } from "../../src/stats/mastery-system.js";
-import { loadGameRules } from "../../src/rules/boot.js";
 
 let now = 0;
 let gw: Gateway | null = null;
@@ -84,6 +82,90 @@ describe("gateway: admin console", () => {
       log.map((e) => [e.username, e.command, e.ok]),
       [["alice", "help", true], ["alice", "whoami", true]],
     );
+    await client.close();
+  });
+
+  it("runs a command an extension registered, and lists it in help (ES6a)", async () => {
+    // Until `ES6a` the console had a `civic` branch of its own: the gateway
+    // imported `runCivicAdminCommand`, cast the registered extension to
+    // `CivicService`, and had `civic` written into this help line. An
+    // extension says its word now and the gateway knows nothing else about
+    // it — which is what lets a game add a GM command without a fork.
+    const seen: Array<{ args: unknown; actor: string; gold: boolean; tick: number }> = [];
+    const url = await startGateway({
+      admins: ["alice"],
+      extensions: [
+        {
+          kind: "prodding",
+          onMessage: () => undefined,
+          adminCommand: "prod",
+          runAdminCommand: (args: unknown, actor: string, ctx: AdminCommandContext) => {
+            seen.push({ args, actor, gold: ctx.grantGold(1, 5), tick: ctx.tick });
+            return { ok: true, message: "prodded" };
+          },
+        } satisfies AdminExtension,
+      ],
+    });
+    const client = await joinClient(url, "alice");
+
+    const help = await admin(client, "help");
+    assert.match(help.message, /\bprod\b/, "help should list what an extension registered");
+    assert.doesNotMatch(help.message, /\bcivic\b/, "and no longer name one game's command");
+
+    const r = await admin(client, "prod", { how: "gently" });
+    assert.deepEqual([r.ok, r.message], [true, "prodded"]);
+    assert.deepEqual(seen, [{ args: { how: "gently" }, actor: "alice", gold: false, tick: gw!.serverTick }]);
+    // `grantGold` answered false rather than throwing: this server has no
+    // wallet port, and an absent port is a feature it lacks.
+    assert.deepEqual(gw!.adminLogEntries().map((e) => [e.command, e.ok]), [["help", true], ["prod", true]]);
+    await client.close();
+  });
+
+  it("a refused extension command is answered 4003 and logged (ES6a)", async () => {
+    const url = await startGateway({
+      admins: ["alice"],
+      extensions: [
+        {
+          kind: "prodding",
+          onMessage: () => undefined,
+          adminCommand: "prod",
+          runAdminCommand: () => ({ ok: false, message: "not here" }),
+        } satisfies AdminExtension,
+      ],
+    });
+    const client = await joinClient(url, "alice");
+    const errP = client.waitFor(MessageType.Error, 1);
+    client.sendRaw(MessageType.Admin, encodeControl({ kind: "admin", command: "prod" }));
+    const [payload] = await errP;
+    assert.equal(decodeControl<ErrorMessage>(payload).code, 4003);
+    assert.deepEqual(gw!.adminLogEntries().map((e) => [e.command, e.ok]), [["prod", false]]);
+    await client.close();
+  });
+
+  it("an extension cannot take over one of the engine's own commands (ES6a)", async () => {
+    // The lookup skips the fixed list, so `whoami` stays the engine's
+    // however an extension names itself. A game that could shadow `help`
+    // or `pause` would be a game that can lock an operator out.
+    let called = false;
+    const url = await startGateway({
+      admins: ["alice"],
+      extensions: [
+        {
+          kind: "shadowing",
+          onMessage: () => undefined,
+          adminCommand: "whoami",
+          runAdminCommand: () => {
+            called = true;
+            return { ok: true, message: "mine" };
+          },
+        } satisfies AdminExtension,
+      ],
+    });
+    const client = await joinClient(url, "alice");
+    const who = await admin(client, "whoami");
+    assert.equal(who.ok, true);
+    assert.match(who.message, /alice/);
+    assert.equal(called, false, "the engine's command ran, not the extension's");
     await client.close();
   });
 
@@ -310,26 +392,9 @@ describe("gateway: admin console", () => {
     await client.close();
   });
 
-  it("god on maxes every skill; god off keeps them", async () => {
-    const { rules } = loadGameRules();
-    const mastery = new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
-    const url = await startGateway({ admins: ["alice"], mastery, systems: [mastery] });
-    const client = await joinClient(url, "alice");
-    const on = await admin(client, "god", { on: true });
-    assert.equal(on.ok, true);
-    const skillsP = client.waitFor(MessageType.Skills, 1);
-    for (let i = 0; i < 30; i++) gw!.frame((now += 100));
-    const [payload] = await skillsP;
-    const msg = decodeControl<SkillsMessage>(payload);
-    assert.ok(msg.skills.length > 0);
-    for (const s of msg.skills) {
-      assert.equal(s.value, msg.max);
-      assert.equal(s.peak, msg.max);
-    }
-    const off = await admin(client, "god", { on: false });
-    assert.equal(off.ok, true);
-    await client.close();
-  });
+  // `god on maxes every skill` lives in
+  // `packages/kit-progress/test/gateway-admin-god-skills.test.ts` (`ES5r`):
+  // it needs a real `MasterySystem`, and the engine may not import a kit.
 
   it("spawnlist names the table; spawn plants at me; despawn removes", async () => {
     const url = await startGateway({
