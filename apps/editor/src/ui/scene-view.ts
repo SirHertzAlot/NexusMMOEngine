@@ -22,6 +22,8 @@ import { worldNodes, type LiveTransform, type SceneDoc, type Vec3 } from "@mmo-e
 import { buildChunkGeometry, writeChunkGeometry } from "../terrain/terrain-view.js";
 import { visualFor, type NodeVisual } from "../scene-visuals.js";
 import { NO_SELECTION, selectedSet, type SceneSelection } from "../scene-selection.js";
+import { marqueeHits, marqueeRect, type ScreenRect } from "../scene-marquee.js";
+import { pastDragThreshold } from "./drag-threshold.js";
 import { makeHeightSampler, markerFor, type HeightTile } from "../viewport-model.js";
 import { FLY_BOOST, FLY_KEYS, FLY_SPEED, flyAxes } from "./scene-camera.js";
 
@@ -34,6 +36,19 @@ export interface SceneViewHandlers {
    * cmd adds to the selection, shift extends it.
    */
   onSelect(id: string | null, mods: { additive: boolean; range: boolean }): void;
+  /**
+   * The box-select rectangle changed, in canvas pixels, or null when the
+   * drag ended or has not passed the threshold yet (EB2b). The panel draws
+   * it; the view does not, so the rectangle is a DOM element over the
+   * canvas and not a thing in the scene.
+   */
+  onMarquee?(rect: ScreenRect | null): void;
+  /**
+   * A box-select finished over these node ids, in document order. `mods`
+   * carries what the keys held at the start of the drag make of it: shift
+   * adds to the selection, ctrl or cmd takes away, neither replaces.
+   */
+  onMarqueeSelect?(ids: readonly string[], mods: { additive: boolean; subtractive: boolean }): void;
   /** A gizmo drag finished: the node's new scene-space transform. */
   onTransform(id: string, t: LiveTransform): void;
   /** A content-browser item was dropped on the ground at `position`. */
@@ -118,6 +133,8 @@ export class SceneView {
   private selection: SceneSelection = NO_SELECTION;
   private last: [SceneDoc, SceneSelection, ReadonlySet<string>] | null = null;
   private mode: GizmoMode = "translate";
+  /** Left-drag draws a selection rectangle instead of orbiting (EB2b). */
+  private boxSelect = false;
   /** Ground height under the dragged object at the last change (to keep its offset). */
   private lastGround = 0;
   private frameId = 0;
@@ -178,12 +195,63 @@ export class SceneView {
     });
 
     const down = { x: 0, y: 0, onGizmo: false };
+    /** The live box-select, from the press point (EB2b). */
+    let marquee: { x: number; y: number; mods: { additive: boolean; subtractive: boolean } } | null = null;
+    const local = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
+      const r = this.canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const endMarquee = (): void => {
+      if (marquee === null) return;
+      marquee = null;
+      this.orbit.enabled = !this.flying && !this.gizmo.dragging;
+      this.handlers.onMarquee?.(null);
+    };
+    // OrbitControls owns the left button, and it reads its own state as the
+    // button goes down — so the only place to hand a left-drag to the
+    // marquee instead is before it sees the event. This listener is on the
+    // window in the capture phase, which runs ahead of the canvas's own
+    // listeners whatever order they were added in. Alt is left alone, so
+    // alt-drag still orbits while the Select tool holds the left button.
+    const onDownCapture = (e: PointerEvent): void => {
+      if (e.target !== this.canvas) return;
+      const mine =
+        this.boxSelect && e.button === 0 && !e.altKey && !this.flying && this.gizmo.axis === null;
+      if (!mine) return;
+      const at = local(e);
+      marquee = { x: at.x, y: at.y, mods: { additive: e.shiftKey, subtractive: e.ctrlKey || e.metaKey } };
+      this.orbit.enabled = false;
+    };
     const onDown = (e: PointerEvent): void => {
       down.x = e.clientX;
       down.y = e.clientY;
       down.onGizmo = this.gizmo.axis !== null;
     };
+    const onMove = (e: PointerEvent): void => {
+      if (marquee === null) return;
+      const at = local(e);
+      // Nothing is drawn until the drag is a drag, so pointer jitter on a
+      // click never flashes a rectangle.
+      const live = pastDragThreshold(marquee.x, marquee.y, at.x, at.y);
+      this.handlers.onMarquee?.(live ? marqueeRect(marquee.x, marquee.y, at.x, at.y) : null);
+    };
     const onUp = (e: PointerEvent): void => {
+      const box = marquee;
+      if (box !== null) {
+        const at = local(e);
+        const dragged = pastDragThreshold(box.x, box.y, at.x, at.y);
+        endMarquee();
+        if (dragged) {
+          const rect = marqueeRect(box.x, box.y, at.x, at.y);
+          this.handlers.onMarqueeSelect?.(marqueeHits(rect, this.screenBoxes()), box.mods);
+          return;
+        }
+        // Under the threshold it was a click, so it falls through to the
+        // pick below and selects the one node under the pointer.
+      }
+      // Released over the toolbar, the palette or off the window: the
+      // camera is already back, and nothing was picked.
+      if (e.target !== this.canvas) return;
       if (e.button !== 0 || down.onGizmo || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
       // A click on the corner triad is a camera snap, not a pick.
       if (this.handleAxesClick(e)) return;
@@ -197,13 +265,21 @@ export class SceneView {
       const p = this.groundPoint(e);
       if (p) this.handlers.onPlace(id.slice("mmo-placeable:".length), [round(p.x), 0, round(p.z)]);
     };
+    window.addEventListener("pointerdown", onDownCapture, true);
     canvas.addEventListener("pointerdown", onDown);
-    canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("dragover", onDragOver);
     canvas.addEventListener("drop", onDrop);
+    // A drag that leaves the canvas, or one the browser cancels, must put
+    // the camera back: the marquee turned the orbit controls off.
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", endMarquee);
     this.cleanup.push(
+      () => window.removeEventListener("pointerdown", onDownCapture, true),
+      () => window.removeEventListener("pointermove", onMove),
+      () => window.removeEventListener("pointerup", onUp),
+      () => window.removeEventListener("pointercancel", endMarquee),
       () => canvas.removeEventListener("pointerdown", onDown),
-      () => canvas.removeEventListener("pointerup", onUp),
       () => canvas.removeEventListener("dragover", onDragOver),
       () => canvas.removeEventListener("drop", onDrop),
     );
@@ -335,6 +411,60 @@ export class SceneView {
   handleAxesClick(e: PointerEvent): boolean {
     if (!this.axesOn) return false;
     return this.axes.handleClick(e);
+  }
+
+  /**
+   * Whether a left-drag draws a selection rectangle (EB2b). The Scenes
+   * panel turns it on with the Select tool, where there is no gizmo to
+   * fight over the button; the move, rotate and scale tools keep the
+   * left-drag orbit the viewport has always had.
+   */
+  setBoxSelect(on: boolean): void {
+    this.boxSelect = on;
+  }
+
+  /**
+   * Every drawn node as the rectangle it covers on screen, in canvas
+   * pixels, in document order. Corners at or behind the eye are dropped
+   * rather than projected, because projecting those mirrors them to the
+   * far side of the screen; a node with no corner in front of the camera
+   * is not on screen at all and is left out.
+   */
+  private screenBoxes(): Array<{ id: string; box: ScreenRect }> {
+    const r = this.canvas.getBoundingClientRect();
+    const bounds = new THREE.Box3();
+    const corner = new THREE.Vector3();
+    const eye = new THREE.Vector3();
+    const out: Array<{ id: string; box: ScreenRect }> = [];
+    this.camera.updateMatrixWorld();
+    for (const [id, obj] of this.objects) {
+      if (!obj.visible) continue;
+      bounds.setFromObject(obj);
+      if (bounds.isEmpty()) continue;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        corner.set(
+          i & 1 ? bounds.max.x : bounds.min.x,
+          i & 2 ? bounds.max.y : bounds.min.y,
+          i & 4 ? bounds.max.z : bounds.min.z,
+        );
+        eye.copy(corner).applyMatrix4(this.camera.matrixWorldInverse);
+        if (eye.z > -1e-4) continue;
+        corner.project(this.camera);
+        const x = (corner.x * 0.5 + 0.5) * r.width;
+        const y = (-corner.y * 0.5 + 0.5) * r.height;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+      }
+      if (minX === Infinity) continue;
+      out.push({ id, box: { x: minX, y: minY, w: maxX - minX, h: maxY - minY } });
+    }
+    return out;
   }
 
   setGizmos(on: boolean): void {

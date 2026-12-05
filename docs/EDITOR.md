@@ -353,6 +353,34 @@ delta, and goes with Delete, each in one undo step. Align and distribute
 (`scene-align.ts`, controls in `ui/align-bar.tsx`) act on each node's own
 transform position, so what they do can be read off the inspector.
 
+**Box-select** (`scene-marquee.ts`, `ROADMAP EB2b`) is the one gesture that
+set had to wait for, because the left button was the camera's: dragging it
+orbits. It is the **Select** tool that frees it. With Select on there is no
+gizmo to fight over the button, so a left-drag draws a rectangle and takes
+everything it touches; alt-drag still orbits, and the right button still
+pans, so the camera is never more than a modifier away. The move, rotate
+and scale tools keep the left-drag orbit the viewport has always had.
+
+Three things about it are decisions rather than details:
+
+- **Touch, not enclose.** A node counts when the rectangle overlaps the box
+  it draws on screen, as in Unity and Blender. Demanding containment means
+  framing a whole tree to select its trunk.
+- **Shift adds, ctrl or cmd takes away**, and a plain drag replaces — so a
+  rectangle over empty ground clears the selection exactly as a click there
+  does. Alt is not a selection modifier because the camera has it.
+- **The rectangle is a DOM element over the canvas**, not an object in the
+  scene, so it is never picked, never lit and never in a screenshot of the
+  scene itself. `SceneView` reports it; the panel draws it.
+
+The input half is three lines of `scene-view.ts` worth knowing about:
+`OrbitControls` owns the left button and reads its own state as the button
+goes down, so the only place to hand a left-drag to the marquee instead is
+*before* it sees the event — a `pointerdown` listener on the window in the
+capture phase, which runs ahead of the canvas's own whatever order they
+were added in. The drag then finishes on a window `pointerup`, so releasing
+over the toolbar or off the window still puts the camera back.
+
 The forge theme reaches these controls through variables, not components.
 Every primitive in `ui/components.tsx` reads the legacy shadcn aliases
 (`--primary`, `--background`, `--input` and the rest), so `forge.css`

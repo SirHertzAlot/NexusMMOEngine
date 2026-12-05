@@ -46,6 +46,7 @@ import {
   selectionLabel,
   type SceneSelection,
 } from "../scene-selection.js";
+import { applyMarquee } from "../scene-marquee.js";
 import { alignPositions, distributePositions, isMove, offsetPositions, positionDelta, type Axis, type AlignMode } from "../scene-align.js";
 import { Button, Input, Label, NumberInput, SectionTitle, Select } from "./components.js";
 import { OutlinerBadges } from "./outliner-badges-view.js";
@@ -168,6 +169,16 @@ export function ScenesPanel(): React.JSX.Element {
     }
     selectSet(clickSelection(sel, rowOrder(), id, mods), source);
   };
+  /**
+   * A box-select in the viewport (EB2b). The rectangle's hits arrive in
+   * document order; shift adds them, ctrl or cmd takes them away, and a
+   * plain drag replaces the selection, so a rectangle over empty ground
+   * clears it like a click there does.
+   */
+  const marqueeNodes = (
+    ids: readonly string[],
+    mods: { additive: boolean; subtractive: boolean },
+  ): void => selectSet(applyMarquee(sel, ids, mods), "viewport");
   React.useEffect(() => {
     if (!shared) return;
     if (shared.kind === "scene-node") {
@@ -820,6 +831,7 @@ export function ScenesPanel(): React.JSX.Element {
             doc={doc}
             selection={sel}
             onSelect={(id, mods) => clickNode(id, mods, "viewport")}
+            onMarquee={marqueeNodes}
             onTransform={(id, t) => {
               // EB2: the gizmo drags the primary; everything else selected
               // moves by the same amount, in the same undo step.

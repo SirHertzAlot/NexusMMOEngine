@@ -9,6 +9,7 @@
 import * as React from "react";
 import type { LiveTransform, SceneDoc, Vec3 } from "@mmo-engine/scene";
 import type { SceneSelection } from "../scene-selection.js";
+import type { ScreenRect } from "../scene-marquee.js";
 import { usePlaceables } from "./placeables-store.js";
 import { fetchSceneVisuals } from "../scene-visuals-client.js";
 import { loadTerrain } from "../terrain/terrain-api.js";
@@ -25,6 +26,8 @@ export interface SceneViewportProps {
   /** Every selected node; the gizmo rides its primary (EB2). */
   selection: SceneSelection;
   onSelect(id: string | null, mods: { additive: boolean; range: boolean }): void;
+  /** A box-select finished over these nodes, in document order (EB2b). */
+  onMarquee(ids: readonly string[], mods: { additive: boolean; subtractive: boolean }): void;
   onTransform(id: string, t: LiveTransform): void;
   onPlace(prefab: string, position: Vec3): void;
   onDelete(id: string): void;
@@ -57,6 +60,8 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
   const [webgl, setWebgl] = React.useState(true);
   const [flying, setFlying] = React.useState(false);
   const [goTo, setGoTo] = React.useState("");
+  /** The live box-select rectangle, in canvas pixels (EB2b). */
+  const [marquee, setMarquee] = React.useState<ScreenRect | null>(null);
   const [goToError, setGoToError] = React.useState<string | null>(null);
   // One hook for the placeables, shared with the palette (EB4): the
   // viewport needs it only to know which ids are creatures.
@@ -71,6 +76,8 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
     try {
       view = new SceneView(canvas, {
         onSelect: (id, mods) => latest.current.onSelect(id, mods),
+        onMarquee: (rect) => setMarquee(rect),
+        onMarqueeSelect: (ids, mods) => latest.current.onMarquee(ids, mods),
         onTransform: (id, t) => latest.current.onTransform(id, t),
         onPlace: (prefab, position) => latest.current.onPlace(prefab, position),
         // Play menu "Start from camera position" reads this store.
@@ -131,12 +138,14 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
     viewRef.current?.setDoc(props.doc, props.selection, species);
   }, [props.doc, props.selection, species, content]);
   React.useEffect(() => viewRef.current?.setMode(mode), [mode]);
-  // With select, the gizmo goes away entirely: left-drag orbits, a click
-  // picks. That is what `select` already means in every other viewport.
+  // With select, the gizmo goes away entirely and the left button is free,
+  // so a drag draws a selection rectangle (EB2b) and alt-drag orbits. With
+  // a gizmo tool on, left-drag keeps the orbit it has always had.
   React.useEffect(
     () => viewRef.current?.setGizmos(flags.gizmos && gizmo !== null),
     [flags.gizmos, gizmo, webgl],
   );
+  React.useEffect(() => viewRef.current?.setBoxSelect(gizmo === null), [gizmo, webgl]);
   React.useEffect(() => viewRef.current?.setAxes(flags.axes), [flags.axes, webgl]);
   React.useEffect(() => viewRef.current?.setSnap({ terrain: snapTerrain, grid: snapGrid }), [snapTerrain, snapGrid]);
 
@@ -177,6 +186,22 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
       onKeyDown={onKey}
     >
       {webgl ? <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" /> : <p className="p-3 text-xs">WebGL is not available here.</p>}
+      {/* EB2b: the box-select rectangle is a DOM element over the canvas,
+          not a thing in the scene, so it never picks and never renders. */}
+      {marquee && (
+        <div
+          className="pointer-events-none absolute border"
+          data-testid="scene-marquee"
+          style={{
+            left: `${marquee.x}px`,
+            top: `${marquee.y}px`,
+            width: `${marquee.w}px`,
+            height: `${marquee.h}px`,
+            borderColor: "var(--m3-primary)",
+            background: "color-mix(in srgb, var(--m3-primary) 14%, transparent)",
+          }}
+        />
+      )}
       {/* EB4: the canvas is the workspace, so the controls sit on it rather
           than pushing it down the page. Only the controls take the pointer. */}
       <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1.5">
@@ -193,7 +218,7 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
             size="sm"
             variant={gizmo === null ? "default" : "outline"}
             aria-pressed={gizmo === null}
-            title="Select (V) — camera and pick, no gizmo"
+            title="Select (V) — click to pick, drag to box-select, shift adds, ctrl or cmd takes away, alt-drag orbits"
             onClick={() => setTool("select")}
           >
             Select
