@@ -168,13 +168,11 @@ import { Ability, timeOfDayAt, type DayClock } from "@mmo-engine/protocol";
 import { worldInfoFor } from "./terrain/world-info.js";
 import { startPcgService } from "./pcg/boot.js";
 import { ShardStateShipper, SNAPSHOT_UPLOAD_EVERY_TICKS } from "./world/state-shipper.js";
-import { exportCivicSnapshot, importCivicSnapshot } from "./world/civic-sync.js";
 import { WorldCharacterSync } from "./world/character-sync.js";
 import { SocialWorldSync } from "./world/social-sync.js";
 import { LocalEconomyView, WorldAtomicOps } from "./world/atomic-ops.js";
 import { recallShardState } from "./world/state-recall.js";
 import { makeHealthHttpHandler } from "./net/health.js";
-import { CivicWorldBridge, SqliteCivicStore } from "./civic/index.js";
 import { clampSpawn, parseSpawnOverride } from "./spawn-override.js";
 import { armourFactor, loadCivicRules, RulesError } from "@mmo-engine/rules";
 import { DEFAULT_LADDER } from "@mmo-engine/compose";
@@ -235,7 +233,7 @@ import { DEFAULT_WILDLIFE_TABLE, loadWildlifeTable, planWildlifeChunk } from "./
 import { loadNaturalWeapons, wildlifeCreatures, withWildlife } from "./procgen/wildlife-creatures.js";
 import { townSettlements } from "./procgen/wildlife-settlements.js";
 import type { RaidSettlement } from "./creatures.js";
-import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type InstanceResults, type MasteryService, type QuestRecords, type QuestService } from "./services.js";
+import { openEngineServices, type BreakService, type ChestService, type CivicBridge, type CivicBridges, type CivicRecords, type CivicService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type InstanceResults, type MasteryService, type QuestRecords, type QuestService, type SocialBooks } from "./services.js";
 
 /**
  * A numeric `MMO_*` variable, or `undefined` when it is unset or empty — so
@@ -254,7 +252,6 @@ import { CollapseSystem, loadStructureBreakables, loadVendors, placeRecordsOf, S
 import { SqliteSessionStore } from "./auth/index.js";
 import { coreChannelPort, startCoreChannel } from "./channel-server.js";
 import {
-  CivicTelemetryMetrics,
   LogProducer,
   LogProducerClient,
   LogRingBuffer,
@@ -466,6 +463,8 @@ async function main(): Promise<void> {
    * own, and is the only thing that knows which rows are valid.
    */
   let recalledNodes: unknown;
+  /** The civic tables as recall handed them over (`ES6a`): the module's codec reads them, not the host's. */
+  let recalledCivic: unknown;
   // Persistence P5: the boot mode is planned from the env alone.
   // Standalone (no WORLD_URL) constructs no client and makes no world
   // calls. Explicit (REGION_CHUNK_RANGE set) is the P3 path verbatim.
@@ -534,14 +533,12 @@ async function main(): Promise<void> {
           } finally {
             records.close();
           }
-          if (places["civic"] !== undefined) {
-            const civicRecallStore = new SqliteCivicStore(path.join(DATA_DIR, "civic.db"));
-            try {
-              importCivicSnapshot(civicRecallStore, places["civic"], { authoritative: true });
-            } finally {
-              civicRecallStore.close();
-            }
-          }
+          // `ES6a`: the host used to open an `SqliteCivicStore` of its own
+          // here, before any module had run, and import ten tables of a
+          // game's schema into it. It keeps the blob now, the way
+          // `resource_nodes` is kept, and the civic module seeds its own
+          // store from it.
+          recalledCivic = places["civic"];
         },
       });
     } else {
@@ -1399,9 +1396,8 @@ async function main(): Promise<void> {
   let dropperRef: LootDropper | null = null;
   // Slice 4: quests comes from the quests module; lazy ref for the death callback.
   let questsRef: QuestService | null = null;
-  let civicRef: import("./civic/index.js").CivicService | null = null;
-  let civicWorldBridgeRef: CivicWorldBridge | null = null;
-  const civicMetrics = new CivicTelemetryMetrics();
+  let civicRef: CivicService | null = null;
+  let civicWorldBridgeRef: CivicBridge | null = null;
   const civicConfig = {
     dataDir: DATA_DIR,
     rules: loadCivicRules(GAME.paths.civicRulesFile),
@@ -1426,7 +1422,7 @@ async function main(): Promise<void> {
       const kind = ["bandit", "raider", "goblin", "wolf"].find((k) => creaturesOf().has(k));
       if (kind) creaturesOf().spawnPack(sim, kind, x, z, [1, 2]);
     },
-    metrics: civicMetrics,
+    recalled: () => recalledCivic,
     respawnPool,
   };
   // The tick's systems (roadmap EA9): the core module's instances in the order
@@ -1555,13 +1551,17 @@ async function main(): Promise<void> {
     character: services.get("character"),
     mastery: services.get("mastery"),
   };
-  if (civic) {
-    civicWorldBridgeRef = new CivicWorldBridge({
+  // `ES6a`: the host used to build the bridge itself, which meant naming
+  // `CivicWorldBridge` and reaching through `civic.store` for the site list.
+  // The module publishes the factory; the host supplies the sim and the
+  // ground, which are the only parts it has.
+  const civicBridges = moduleCtx.stores!.civicBridges as CivicBridges | undefined;
+  if (civicBridges) {
+    civicWorldBridgeRef = civicBridges.open({
       sim,
-      rules: civicConfig.rules,
       groundHeightAt: (x, z) => characterOf().groundHeight(x, z),
     });
-    civicWorldBridgeRef.syncAll(civic.store.listSites());
+    civicWorldBridgeRef.syncAll();
   }
   // Domain stores, built by their modules during assembly and published on
   // moduleCtx.stores: the gateway consumes them below. Undefined when the
@@ -1573,9 +1573,15 @@ async function main(): Promise<void> {
   // store between the gateway and the sync (the gateway's own fallback
   // would be a second, divergent instance).
   const effectiveCharacterStore = characterStore ?? new MemoryCharacterStore();
-  const guildStore = moduleCtx.stores!.guildStore as import("./guild-store.js").SqliteGuildStore | undefined;
-  const socialStore = moduleCtx.stores!.socialStore as import("./index.js").SqliteSocialStore | undefined;
-  const partyStore = moduleCtx.stores!.partyStore as import("./index.js").SqlitePartyStore | undefined;
+  // `ES5v`: the interfaces, not the SQLite classes. Those are a kit's now,
+  // and the host has no business knowing which one a module published.
+  const guildStore = moduleCtx.stores!.guildStore as import("./guild.js").GuildStore | undefined;
+  const socialStore = moduleCtx.stores!.socialStore as import("./social-store.js").SocialStore | undefined;
+  const partyStore = moduleCtx.stores!.partyStore as import("./party.js").PartyStore | undefined;
+  /** What this game's civic tables have saved, for the shard snapshot (`ES6a`). */
+  const civicRecords = moduleCtx.stores!.civicRecords as CivicRecords | undefined;
+  /** How this game's guilds, parties and friend lists are built (`ES5u`). */
+  const books = moduleCtx.stores!.socialBooks as SocialBooks | undefined;
   /**
    * A finished run's rows, from whatever module offers them (`ES5s`). The
    * host carries them to the world server and reads nothing inside them.
@@ -1603,6 +1609,21 @@ async function main(): Promise<void> {
         })
       : null;
   await socialSync?.boot();
+  /**
+   * The guilds, parties and friend lists, opened over whichever stores this
+   * boot settled on (`ES5u`). No social module means no books: the gateway
+   * refuses each op with a reason rather than keeping a set in memory that
+   * looks like it works and persists nothing.
+   */
+  const socialBooks =
+    books && guildStore && partyStore && socialStore
+      ? books.open({
+          guilds: socialSync?.guildStore ?? guildStore,
+          parties: socialSync?.partyStore ?? partyStore,
+          social: socialSync?.socialStore ?? socialStore,
+          clock: () => Date.now(),
+        })
+      : {};
   spawnBootScene();
   if (respawnPool.activeCount > 0) {
     const poolCreatures = creaturesOf().instantiateFromPool(
@@ -1735,8 +1756,9 @@ async function main(): Promise<void> {
     lessons: lessonTermsOf(),
     // A pupil takes one lesson a game day (a real day with no calendar).
     gameDay: gameDayOf,
-    // GET /health and GET /metrics/civic (EA19, C7a); PCG's handler composes with it.
-    http: makeHealthHttpHandler({ renderCivicMetrics: () => civicMetrics.renderPrometheusMetrics() }),
+    // GET /health (EA19), plus a module's own gauges at the path it names
+    // (C7a, `ES6a`); PCG's handler composes with it.
+    http: makeHealthHttpHandler({ metrics: moduleCtx.stores!.gameMetrics as { path: string; render(): string } | undefined }),
     presence: {
       report: (names) => void worldClient?.reportPresence(names),
       query: (names) => {
@@ -1781,9 +1803,13 @@ async function main(): Promise<void> {
     worldInfo: worldInfoFor(store, tiles, CHUNK_SIZE) ?? undefined,
     credentialStore,
     characterStore: effectiveCharacterStore,
-    guildStore: socialSync?.guildStore ?? guildStore,
+    // `ES5u`: the gateway is handed the three books rather than three stores
+    // to build them from. Which store each is built over is the host's call
+    // and nobody else's — in fleet mode the world sync's tracked stores
+    // stand in front of the module's — so the module publishes the factory
+    // and this is where it is called.
+    ...socialBooks,
     socialStore: socialSync?.socialStore ?? socialStore,
-    partyStore: socialSync?.partyStore ?? partyStore,
     characterCatalog,
     playerAbilities,
     dayClock: dayClock ?? undefined,
@@ -1879,9 +1905,9 @@ async function main(): Promise<void> {
         places: () => ({
           resource_nodes: gatheringRecords()?.allNodes() ?? [],
           place_records: placesStore.all(),
-          ...(moduleCtx.stores?.civicStore
-            ? { civic: exportCivicSnapshot(moduleCtx.stores.civicStore as SqliteCivicStore) }
-            : {}),
+          // `ES6a`: ten tables of a game's own schema, exported by whatever
+          // wrote them. The host carries the blob and never reads inside.
+          ...(civicRecords ? { civic: civicRecords.export() } : {}),
         }),
       })
     : null;

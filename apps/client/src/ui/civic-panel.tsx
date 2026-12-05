@@ -1,5 +1,5 @@
 /**
- * CivicPanel — pure mirror view of Redwater Crossing infrastructure, mineral
+ * CivicPanel — pure mirror view of civic infrastructure, mineral
  * survey bearings, settlement foundries, immutable plaques, and escrow
  * work-order contracts (protocol 0x11 `kind: "civic"`). Zero client-side
  * simulation: every action sends an intent packet to CivicService and renders

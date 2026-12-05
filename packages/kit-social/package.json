@@ -1,0 +1,25 @@
+{
+  "description": "The guilds, parties and friends lists this engine ships: four ranks, six to a party, a hundred friends. Swap it or fork it.",
+  "main": "dist/src/index.js",
+  "name": "@mmo-engine/kit-social",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/dep-build.mjs @mmo-engine/engine-core && tsc -p tsconfig.json",
+    "test": "npm run build && node --expose-gc --test --test-force-exit \"dist/test/**/*.test.js\""
+  },
+  "types": "dist/src/index.d.ts",
+  "version": "0.1.0",
+  "dependencies": {
+    "@mmo-engine/engine-core": "0.1.0",
+    "better-sqlite3": "^13.0.3"
+  },
+  "devDependencies": {
+    "@mmo-engine/protocol": "^0.1.0",
+    "@mmo-engine/rules": "0.1.0",
+    "@mmo-engine/world-server": "0.1.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "argon2": "^0.45.1"
+  },
+  "sideEffects": false
+}

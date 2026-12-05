@@ -15,6 +15,7 @@
 
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +30,7 @@ import {
   type InventoryMessage,
   type WalletMessage,
 } from "@mmo-engine/protocol";
-import { DEFAULT_CIVIC_RULES, createHooks, engineDefaults } from "@mmo-engine/rules";
+import { createHooks, engineDefaults, loadCivicRules } from "@mmo-engine/rules";
 import { MemoryCharacterStore } from "@mmo-engine/engine-core/dist/src/characters/index.js";
 import {
   CivicService,
@@ -49,6 +50,14 @@ import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist
 import { createSystems as createCombatSystems } from "../../../../../modules/combat/server.js";
 // @ts-expect-error: plain JS module outside the TS project
 import { createSystems as createCivicSystems, dispose as disposeCivicModule } from "../../../../../modules/civic/server.js";
+
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
 
 const LOOK = '{"gender":"male","parts":{"head":"Chr_Head_Male_03"},"colours":{}}';
 
@@ -278,9 +287,9 @@ describe("Track C7b: End-to-End Civic & Provenance Live WebSocket Slice", () => 
     const bobRec = await characterStore.create("user-b", "Bob", LOOK, 8);
 
     // Clone civic rules and constrain east-gorge-vein to high-carbon so combat math stays deterministic
-    const civicRules = structuredClone(DEFAULT_CIVIC_RULES);
+    const civicRules = structuredClone(SAMPLE_CIVIC_RULES);
     const eastGorge = civicRules.veins.find((v) => v.id === "east-gorge-vein");
-    assert.ok(eastGorge, "DEFAULT_CIVIC_RULES must define east-gorge-vein");
+    assert.ok(eastGorge, "SAMPLE_CIVIC_RULES must define east-gorge-vein");
     eastGorge.isBaseline = false;
     eastGorge.traitPool = ["high-carbon"];
     civicRules.veins = [eastGorge];
@@ -380,7 +389,8 @@ describe("Track C7b: End-to-End Civic & Provenance Live WebSocket Slice", () => 
       characterStore,
       items,
       http: makeHealthHttpHandler({
-        renderCivicMetrics: () => metrics.renderPrometheusMetrics(),
+        // `ES6a`: the path comes from whoever publishes the gauges.
+        metrics: { path: "/metrics/civic", render: () => metrics.renderPrometheusMetrics() },
       }),
       systems: [
         items,

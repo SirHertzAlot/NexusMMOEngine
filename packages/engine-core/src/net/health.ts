@@ -6,13 +6,21 @@
 import type { HttpHandler, HttpRequest, HttpResponse } from "./transport.js";
 
 export interface HealthHttpOptions {
-  /** Optional Prometheus text exposition callback mounted at `GET /metrics/civic`. */
-  renderCivicMetrics?: () => string;
+  /**
+   * A module's own Prometheus exposition, mounted at the path it names
+   * (`ES6a`). This used to be `renderCivicMetrics`, mounted at a
+   * `/metrics/civic` the engine's net layer had written into it — one
+   * game's word in the engine's HTTP surface. The path comes from whoever
+   * publishes the gauges now, so `/metrics/civic` still answers for the
+   * server that asks for it.
+   */
+  metrics?: { readonly path: string; render(): string };
 }
 
 /**
- * Create an HTTP handler serving `GET /health` and (when configured) `GET /metrics/civic`.
- * Everything else returns `false` so it composes with WebRPC and other gateway HTTP handlers.
+ * Create an HTTP handler serving `GET /health` and, when a module published
+ * gauges, its metrics path. Everything else returns `false` so it composes
+ * with WebRPC and other gateway HTTP handlers.
  */
 export function makeHealthHttpHandler(opts?: HealthHttpOptions): HttpHandler {
   return (req: HttpRequest, res: HttpResponse): boolean => {
@@ -22,8 +30,8 @@ export function makeHealthHttpHandler(opts?: HealthHttpOptions): HttpHandler {
       res.send(200, { "content-type": "text/plain" }, "ok");
       return true;
     }
-    if (path === "/metrics/civic" && opts?.renderCivicMetrics) {
-      res.send(200, { "content-type": "text/plain; version=0.0.4" }, opts.renderCivicMetrics());
+    if (opts?.metrics && path === opts.metrics.path) {
+      res.send(200, { "content-type": "text/plain; version=0.0.4" }, opts.metrics.render());
       return true;
     }
     return false;

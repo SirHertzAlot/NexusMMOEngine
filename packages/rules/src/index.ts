@@ -46,7 +46,7 @@ export {
   CivicStageDefSchema,
   CivicSurveyingRulesSchema,
   CivicVeinTemplateSchema,
-  DEFAULT_CIVIC_RULES,
+  EMPTY_CIVIC_RULES,
   VeinTraitDefSchema,
   computeContractTotals,
   computeSurveyBearing,

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { addComponent } from "bitecs";
-import { DEFAULT_CIVIC_RULES, loadRules, type CivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules, loadRules } from "@mmo-engine/rules";
 import {
   CivicService,
   SqliteCivicStore,
@@ -28,8 +28,16 @@ import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
 
 const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
 
+/**
+ * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
+ * in `@mmo-engine/rules` until the Redwater Crossing slice moved to the
+ * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
+ * to survey or restore, so a test that wants a town reads the pack.
+ */
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(REPO, "content", "rules", "civic.json"));
+
 function makeRules(): CivicRules {
-  return structuredClone(DEFAULT_CIVIC_RULES);
+  return structuredClone(SAMPLE_CIVIC_RULES);
 }
 
 interface HarnessPlayer extends ExtensionPlayer {

@@ -34,6 +34,7 @@
 import { openServiceRegistry, type ServiceDecl, type ServiceRegistry } from "@mmo-engine/sdk";
 import type { BodyPort, MagicPort, ResidentPort, VendorPort, WalletPort } from "./net/ports.js";
 import type { Breakable } from "@mmo-engine/scatter";
+import type { ItemProvenanceView } from "@mmo-engine/protocol";
 import type { Discipline, GatheringRules, SkillsRules } from "@mmo-engine/rules";
 import type { ChestSpec, ResourceNodeSpec } from "./vocabulary.js";
 import type { SimWorld } from "./world.js";
@@ -46,9 +47,12 @@ import type { NavigationSystem } from "./navigation/system.js";
 import type { CharacterSystem } from "./index.js";
 import type { ItemService } from "./items/index.js";
 import type { LootDropper } from "./items/loot-dropper.js";
-import type { CivicService } from "./civic/index.js";
 import type { GatewayExtension } from "./net/extension.js";
 import type { DungeonAnchor, InstanceResult, LifeEvent } from "./vocabulary.js";
+import type { FriendBookApi, GuildBookApi, PartyBookApi } from "./net/social.js";
+import type { GuildStore } from "./guild.js";
+import type { PartyStore } from "./party.js";
+import type { SocialStore } from "./social-store.js";
 
 /**
  * What the host itself calls on a game's combat and telegraphs (`ES5f`).
@@ -191,6 +195,29 @@ export interface GatheringRecords {
 }
 
 /**
+ * The guilds, parties and friend lists, built by whoever owns them (`ES5u`).
+ *
+ * A factory rather than three objects, because only the host knows which
+ * store each book should be built over: in fleet mode `server.ts` wraps the
+ * module's SQLite stores in the world sync's own, and that choice is made
+ * after every module has run. So the module publishes the knowing-how and
+ * the host supplies the what — the same division `InstanceResults` makes.
+ *
+ * Absent module: the gateway has no guilds, no parties and no friend lists,
+ * and refuses each op with a reason (`NO_GUILDS` and the two beside it).
+ * Before `ES5u` the gateway built all three itself over in-memory stores
+ * when none were passed, so a server without the social module had guilds
+ * that worked and quietly did not persist.
+ */
+export interface SocialBooks {
+  open(stores: { guilds: GuildStore; parties: PartyStore; social: SocialStore; clock: () => number }): {
+    guilds: GuildBookApi;
+    parties: PartyBookApi;
+    friends: FriendBookApi;
+  };
+}
+
+/**
  * What the host itself calls on a game's dungeon runs (`ES5s`).
  *
  * Like the quests (`ES5o`), the instance service is a gateway extension
@@ -283,6 +310,77 @@ export interface QuestRecords {
   loadQuests(charId: number): readonly unknown[];
   /** Put a recalled log back, dropping whatever it does not recognise. */
   replaceQuests(charId: number, rows: unknown): void;
+}
+
+/**
+ * What the host asks of whatever offers the `civic` service (`ES6a`).
+ *
+ * Two questions, and both are about an item. `services.ts` used to import
+ * `CivicService` — the class, 1,900 lines of bridge wear, escrow contracts,
+ * vein rotation and foundry maturity — to type a field the host calls twice.
+ * Everything else the host did with it, it did by reaching: `civic.store`
+ * for the site list, `exportCivicSnapshot(civicStore)` for the snapshot,
+ * `new CivicWorldBridge(...)` to draw the sites. Those are `CivicRecords`
+ * and `CivicBridges` below, and this is what is left.
+ *
+ * Provenance is the pair because it is the one place a game's civic state
+ * reaches into the engine's items: a crafted item remembers who made it and
+ * where, and the item service asks for that by callback
+ * (`setProvenanceLookup`). `ItemProvenanceView` is the protocol's, so the
+ * two sides share the shape without sharing the code.
+ *
+ * Absent module: no item has provenance, which is what a server without it
+ * has always shown.
+ */
+export interface CivicService extends GatewayExtension {
+  /** What this item remembers of its making, if anything. */
+  provenanceOf(itemId: number): ItemProvenanceView | undefined;
+  /** This character just crafted this item here: remember it. */
+  bindCraftedItemProvenance(
+    charId: number,
+    charName: string,
+    itemId: number,
+    avatarEid: number,
+  ): ItemProvenanceView | null;
+}
+
+/**
+ * Where a game's civic state keeps what it has saved, for the shard
+ * snapshot (`ES6a`) — the same shape `QuestRecords` and `GatheringRecords`
+ * have, for the same reason.
+ *
+ * A region's civic tables ride its snapshot to the world server (PL3a) and
+ * come back on recall, and the host carries that blob without reading
+ * inside it: ten tables of a game's own schema, whose codec belongs to
+ * whatever wrote them. So `unknown`, both ways. `server.ts` used to call
+ * `exportCivicSnapshot` and build an `SqliteCivicStore` of its own to
+ * import into, before any module had run.
+ */
+export interface CivicRecords {
+  /** The civic tables as the snapshot carries them. */
+  export(): unknown;
+}
+
+/**
+ * How a game's civic sites are drawn in the world (`ES6a`).
+ *
+ * A factory, not a ready-made bridge, for the reason `SocialBooks` is one:
+ * only the host has the `SimWorld` and the ground height, and only the
+ * module has the rules and the site list. So the module publishes the
+ * knowing-how and the host supplies the what.
+ *
+ * Absent: nothing is drawn, and a site's stage change goes nowhere.
+ */
+export interface CivicBridges {
+  open(opts: { sim: SimWorld; groundHeightAt(x: number, z: number): number }): CivicBridge;
+}
+
+/** One game's civic sites, in the world. */
+export interface CivicBridge {
+  /** Draw every site this game has, at whatever stage it is at. */
+  syncAll(): void;
+  /** This site's stage or damage changed. */
+  syncSite(siteId: string, stage: number, damaged: boolean): void;
 }
 
 /** Every service the server reads, and what it is. */

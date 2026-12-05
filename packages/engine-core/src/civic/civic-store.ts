@@ -1,6 +1,6 @@
 /**
- * SqliteCivicStore — durable SQLite (WAL) persistence for the Redwater Crossing
- * Living Regional Provenance & Civic Logistics slice:
+ * SqliteCivicStore — durable SQLite (WAL) persistence for the civic
+ * logistics and item provenance slice:
  *
  * - Civic restoration sites (stage, partial materials & gold, traffic wear,
  *   damaged state, repair progress, anti-whale contributors, append-only plaques)

@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { GUILD_LOG_KEEP, GuildBook, type GuildRecord } from "../src/guild.js";
+import { GUILD_LOG_KEEP, GuildBook } from "../src/guild.js";
 import { SqliteGuildStore } from "../src/guild-store.js";
+import { type GuildRecord } from "@mmo-engine/engine-core";
 
 function tmpDb(): { file: string; done: () => void } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guilds-"));

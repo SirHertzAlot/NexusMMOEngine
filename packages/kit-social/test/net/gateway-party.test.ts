@@ -2,17 +2,24 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { decodeControl, encodeControl, MessageType, type ChatBroadcast, type PartyState } from "@mmo-engine/protocol";
-import { Gateway } from "../../src/net/gateway.js";
-import { NOT_ONLINE } from "../../src/chat.js";
-import { HeadlessClient } from "./headless-client.js";
-import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
+import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
+import { PartyBook } from "../../src/party.js";
+import { Gateway, NOT_ONLINE } from "@mmo-engine/engine-core";
 
 let now = 0;
 let gw: Gateway | null = null;
 
 async function start(): Promise<string> {
   now = 1_000_000;
-  gw = new Gateway({ clock: () => now, disconnectGraceMs: 1000, credentialStore: await makeCredentialStore() });
+  gw = new Gateway({
+    clock: () => now,
+    disconnectGraceMs: 1000,
+    credentialStore: await makeCredentialStore(),
+    // `ES5u`: a test that exercises parties passes a book, because the
+    // gateway no longer builds one.
+    parties: new PartyBook(() => now),
+  });
   const port = await gw.listen();
   gw.frame(now);
   return `ws://127.0.0.1:${port}`;

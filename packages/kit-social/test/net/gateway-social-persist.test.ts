@@ -10,11 +10,10 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { decodeControl, encodeControl, MessageType, type ChatBroadcast, type FriendsState } from "@mmo-engine/protocol";
-import { Gateway } from "../../src/net/gateway.js";
-import { NOT_ONLINE } from "../../src/chat.js";
-import { SqliteSocialStore } from "../../src/social-store.js";
-import { HeadlessClient } from "./headless-client.js";
-import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
+import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
+import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
+import { FriendBook } from "../../src/friends.js";
+import { Gateway, NOT_ONLINE, SqliteSocialStore } from "@mmo-engine/engine-core";
 
 let now = 0;
 let gw: Gateway | null = null;
@@ -27,6 +26,10 @@ async function start(store: SqliteSocialStore): Promise<string> {
     disconnectGraceMs: 1000,
     credentialStore: await makeCredentialStore(),
     socialStore: store,
+    // `ES5u`: the gateway reads friends through a book it is handed. The
+    // point of this suite is that the book's rows survive a restart, so both
+    // the book and the `BlockList` are built over the same store.
+    friends: new FriendBook(store),
   });
   const port = await gw.listen();
   gw.frame(now);
@@ -74,6 +77,7 @@ describe("gateway: cross-region friends presence", () => {
         report: (names) => void reported.push(names),
         query: async (names) => Object.fromEntries(names.map((n) => [n, n === "user-a" ? "r2" : null])),
       },
+      friends: new FriendBook(),
     });
     const port = await gw.listen();
     gw.frame(now);
