@@ -652,6 +652,50 @@ Four changes make that possible:
     step, that file stops compiling. Every kit from here should leave
     one of these behind.
 
+16. **And the host stops naming the civic slice.**
+    *Done (ES6a, 2026-12-04.)* The run-up before the last big move, and
+    the one that produced a catalogue rather than a lesson: four holds,
+    each a different *kind* of hold, which is the useful thing to carry
+    into `ES7`.
+
+    - **A console branch.** `net/gateway.ts` imported
+      `runCivicAdminCommand`, cast whatever had registered under
+      `"civic"` to `CivicService` so it could pass it, and had `civic`
+      written into its own `help` text. One game's recovery commands
+      were part of the engine's GM console. An extension declares its
+      own word now (`AdminExtension`), `help` is built from the engine's
+      list plus theirs, and the lookup skips the fixed list — a game
+      that could shadow `pause` or `help` is a game that can lock an
+      operator out.
+    - **A class used as a type.** `services.ts` imported `CivicService`
+      — 1,900 lines of bridge wear, escrow contracts and vein rotation —
+      to type a field the host calls twice. This is the cheapest hold to
+      miss, because nothing is constructed and nothing is read: the
+      import alone makes the engine unbuildable without the game.
+    - **A snapshot codec.** `server.ts` called `exportCivicSnapshot`,
+      and at recall opened an `SqliteCivicStore` of its own to import
+      ten tables of a game's schema into — *before any module had run*,
+      which is why it could not simply ask. It keeps the blob now, the
+      way `resource_nodes` is kept, and the module seeds itself. The
+      pre-assembly case is the one to look for in `ES7`: anything the
+      host must do before modules exist cannot be asked for, only
+      deferred.
+    - **A constructor.** `new CivicWorldBridge(...)`, with a reach
+      through `civic.store` for the site list. The `ES5u` answer: a
+      factory the module publishes, the host supplying only the
+      `SimWorld` and the ground height it actually has, so `syncAll()`
+      takes no argument at all.
+
+    A fifth was not in the host but in the net layer: `/metrics/civic`
+    was written into `net/health.ts`, so the engine's HTTP surface
+    carried one game's word. The path comes from whoever publishes the
+    gauges.
+
+    Left for `ES6b` on purpose: `logging/civic-metrics.ts`, the civic
+    schema in `@mmo-engine/rules`, and `world/civic-sync.ts`. The line
+    this step draws is the host's, not the package's, and saying which
+    is which keeps the gate honest.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to

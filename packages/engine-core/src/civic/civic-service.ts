@@ -35,6 +35,8 @@ import type {
   ItemProvenanceView,
 } from "@mmo-engine/protocol";
 import { Health, Transform } from "../components.js";
+import type { AdminCommandContext, AdminCommandResult } from "../net/extension.js";
+import { runCivicAdminCommand } from "./civic-admin.js";
 import {
   INVALID_POOL_HANDLE,
   PoolSlotFlags,
@@ -273,6 +275,20 @@ export class CivicService implements SimSystem, GatewayExtension {
 
   getRules(): CivicRules {
     return this.rules;
+  }
+
+  /**
+   * The GM console word this answers to (`ES6a`). The gateway used to have
+   * a `civic` branch of its own that imported `runCivicAdminCommand` and
+   * cast the registered extension to this class; it looks through the
+   * extensions for this field now and knows nothing about what the command
+   * does.
+   */
+  readonly adminCommand = "civic";
+
+  /** Run a `civic ...` console command. See `civic-admin.ts` for the subcommands. */
+  runAdminCommand(args: unknown, actor: string, ctx: AdminCommandContext): AdminCommandResult {
+    return runCivicAdminCommand(this, args, actor, ctx.grantGold, this.opts.onSiteStateChange);
   }
 
   setRules(next: CivicRules): void {

@@ -15,6 +15,7 @@ import {
   type ErrorMessage,
 } from "@mmo-engine/protocol";
 import { Gateway, type GatewayOptions } from "../../src/net/gateway.js";
+import type { AdminCommandContext, AdminExtension } from "../../src/net/extension.js";
 import { HeadlessClient, type HelloAuth } from "./headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
 
@@ -81,6 +82,90 @@ describe("gateway: admin console", () => {
       log.map((e) => [e.username, e.command, e.ok]),
       [["alice", "help", true], ["alice", "whoami", true]],
     );
+    await client.close();
+  });
+
+  it("runs a command an extension registered, and lists it in help (ES6a)", async () => {
+    // Until `ES6a` the console had a `civic` branch of its own: the gateway
+    // imported `runCivicAdminCommand`, cast the registered extension to
+    // `CivicService`, and had `civic` written into this help line. An
+    // extension says its word now and the gateway knows nothing else about
+    // it — which is what lets a game add a GM command without a fork.
+    const seen: Array<{ args: unknown; actor: string; gold: boolean; tick: number }> = [];
+    const url = await startGateway({
+      admins: ["alice"],
+      extensions: [
+        {
+          kind: "prodding",
+          onMessage: () => undefined,
+          adminCommand: "prod",
+          runAdminCommand: (args: unknown, actor: string, ctx: AdminCommandContext) => {
+            seen.push({ args, actor, gold: ctx.grantGold(1, 5), tick: ctx.tick });
+            return { ok: true, message: "prodded" };
+          },
+        } satisfies AdminExtension,
+      ],
+    });
+    const client = await joinClient(url, "alice");
+
+    const help = await admin(client, "help");
+    assert.match(help.message, /\bprod\b/, "help should list what an extension registered");
+    assert.doesNotMatch(help.message, /\bcivic\b/, "and no longer name one game's command");
+
+    const r = await admin(client, "prod", { how: "gently" });
+    assert.deepEqual([r.ok, r.message], [true, "prodded"]);
+    assert.deepEqual(seen, [{ args: { how: "gently" }, actor: "alice", gold: false, tick: gw!.serverTick }]);
+    // `grantGold` answered false rather than throwing: this server has no
+    // wallet port, and an absent port is a feature it lacks.
+    assert.deepEqual(gw!.adminLogEntries().map((e) => [e.command, e.ok]), [["help", true], ["prod", true]]);
+    await client.close();
+  });
+
+  it("a refused extension command is answered 4003 and logged (ES6a)", async () => {
+    const url = await startGateway({
+      admins: ["alice"],
+      extensions: [
+        {
+          kind: "prodding",
+          onMessage: () => undefined,
+          adminCommand: "prod",
+          runAdminCommand: () => ({ ok: false, message: "not here" }),
+        } satisfies AdminExtension,
+      ],
+    });
+    const client = await joinClient(url, "alice");
+    const errP = client.waitFor(MessageType.Error, 1);
+    client.sendRaw(MessageType.Admin, encodeControl({ kind: "admin", command: "prod" }));
+    const [payload] = await errP;
+    assert.equal(decodeControl<ErrorMessage>(payload).code, 4003);
+    assert.deepEqual(gw!.adminLogEntries().map((e) => [e.command, e.ok]), [["prod", false]]);
+    await client.close();
+  });
+
+  it("an extension cannot take over one of the engine's own commands (ES6a)", async () => {
+    // The lookup skips the fixed list, so `whoami` stays the engine's
+    // however an extension names itself. A game that could shadow `help`
+    // or `pause` would be a game that can lock an operator out.
+    let called = false;
+    const url = await startGateway({
+      admins: ["alice"],
+      extensions: [
+        {
+          kind: "shadowing",
+          onMessage: () => undefined,
+          adminCommand: "whoami",
+          runAdminCommand: () => {
+            called = true;
+            return { ok: true, message: "mine" };
+          },
+        } satisfies AdminExtension,
+      ],
+    });
+    const client = await joinClient(url, "alice");
+    const who = await admin(client, "whoami");
+    assert.equal(who.ok, true);
+    assert.match(who.message, /alice/);
+    assert.equal(called, false, "the engine's command ran, not the extension's");
     await client.close();
   });
 

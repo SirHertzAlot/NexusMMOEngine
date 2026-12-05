@@ -53,7 +53,7 @@
 
 import * as crypto from "node:crypto";
 import { z } from "zod";
-import type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./extension.js";
+import type { AdminExtension, ExtensionPlayer, GatewayExtension, QuestExtension } from "./extension.js";
 import { openPorts, type PortSet } from "@mmo-engine/sdk";
 import {
   type BodyPort,
@@ -198,7 +198,6 @@ import * as builtInChat from "../chat.js";
 import { CHARACTER_CAPSULE, IntentSystem, IntegrateSystem, type SimSystem } from "../systems.js";
 import { clearOfStatics } from "../prop-collision.js";
 import type { ScaleResolver } from "../scale.js";
-import { runCivicAdminCommand, type CivicService } from "../civic/index.js";
 import { StatsSystem } from "../stats/stats-system.js";
 import { SimWorld } from "../world.js";
 import { decodeIntentMessage, sanitizeIntent } from "./intent.js";
@@ -545,9 +544,11 @@ export interface GatewayOptions {
   /**
    * Features outside the gateway that own a 0x11 `kind` (quests: "quest").
    * Each gets that kind's messages from characters in the world, and hears
-   * when they enter and leave (see ./extension.ts).
+   * when they enter and leave (see ./extension.ts). One may also answer a
+   * GM console word (`AdminExtension`, `ES6a`), which is why the union is
+   * written out rather than left at the base interface.
    */
-  extensions?: GatewayExtension[];
+  extensions?: Array<GatewayExtension | AdminExtension>;
   /**
    * Per-tick deltas fan out via sector-topic publish (Phase 5, Part A):
    * one publish per occupied sector topic instead of one send per
@@ -850,6 +851,18 @@ function parseAdminList(raw: string | undefined): string[] {
   }
   return out;
 }
+
+/**
+ * The GM console's own commands (`ES6a`). A game's are not listed here: an
+ * extension registers its word and `help` appends it, which is why `civic`
+ * is gone from this line.
+ */
+const ADMIN_COMMANDS: readonly string[] = [
+  "help", "whoami", "stats", "interest", "inspect", "find", "set", "addcomponent", "removecomponent",
+  "appearance", "bots", "spawnlist", "spawn", "despawn", "teleport", "heal", "injure", "skill", "fly",
+  "god", "noclip", "loglevel", "items", "give", "drop", "loot", "gold", "vendor", "time", "weather",
+  "pause", "resume", "step",
+];
 
 export class Gateway {
   /**
@@ -3626,6 +3639,26 @@ export class Gateway {
     this.sendEnvelope(s, MessageType.Debug, encodeControl(res));
   }
 
+  /** The extension that answers this console word, if one registered it (`ES6a`). */
+  private adminExtension(command: string): AdminExtension | undefined {
+    if (ADMIN_COMMANDS.includes(command)) return undefined;
+    for (const ext of this.extensions.values()) {
+      const a = ext as AdminExtension;
+      if (a.adminCommand === command && typeof a.runAdminCommand === "function") return a;
+    }
+    return undefined;
+  }
+
+  /** Every console word an extension registered, for `help`. */
+  private adminCommands(): string[] {
+    const out: string[] = [];
+    for (const ext of this.extensions.values()) {
+      const a = ext as AdminExtension;
+      if (typeof a.adminCommand === "string" && typeof a.runAdminCommand === "function") out.push(a.adminCommand);
+    }
+    return out.sort();
+  }
+
   /**
    * Admin console (protocol 0x10, roadmap A1). Welcomed admins only:
    * anything earlier, any non-admin, and any malformed command is
@@ -3659,7 +3692,9 @@ export class Gateway {
         kind: "admin",
         command: cmd.command,
         ok: true,
-        message: "commands: help, whoami, stats, interest, inspect, find, set, addcomponent, removecomponent, appearance, bots, spawnlist, spawn, despawn, teleport, heal, injure, skill, fly, god, noclip, loglevel, items, give, drop, loot, gold, vendor, time, weather, pause, resume, step, civic",
+        // The engine's own commands, then whatever an extension registered
+        // (`ES6a`): `civic` used to be written into this line by hand.
+        message: `commands: ${[...ADMIN_COMMANDS, ...this.adminCommands()].join(", ")}`,
       };
     } else if (cmd.command === "stats") {
       const t = this.telemetry.snapshot();
@@ -3862,15 +3897,16 @@ export class Gateway {
           this.sendEnvelope(other, MessageType.Chat, encodeControl({ kind: "weather", weather: r.weather }));
         }
       }
-    } else if (cmd.command === "civic") {
-      const civicExt = this.extensions.get("civic") as CivicService | undefined;
+    } else if (this.adminExtension(cmd.command)) {
+      // A command an extension answers to (`ES6a`). The gateway knows the
+      // word and nothing about what it does; `grantGold` is the one engine
+      // thing it lends, because a kit cannot reach the wallet port itself.
+      const ext = this.adminExtension(cmd.command)!;
       const wallet = this.ports.first("wallet");
-      const r = runCivicAdminCommand(
-        civicExt,
-        cmd.args,
-        s.username,
-        (cid, amt) => wallet?.grant(cid, amt, this.tick) ?? false,
-      );
+      const r = ext.runAdminCommand!(cmd.args, s.username, {
+        grantGold: (cid, amt) => wallet?.grant(cid, amt, this.tick) ?? false,
+        tick: this.tick,
+      });
       res = { kind: "admin", command: cmd.command, ok: r.ok, message: r.message };
       if (!res.ok) {
         this.logAdmin(s.username, cmd.command, false);

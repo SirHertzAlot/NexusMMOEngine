@@ -380,7 +380,8 @@ describe("Track C7b: End-to-End Civic & Provenance Live WebSocket Slice", () => 
       characterStore,
       items,
       http: makeHealthHttpHandler({
-        renderCivicMetrics: () => metrics.renderPrometheusMetrics(),
+        // `ES6a`: the path comes from whoever publishes the gauges.
+        metrics: { path: "/metrics/civic", render: () => metrics.renderPrometheusMetrics() },
       }),
       systems: [
         items,
