@@ -10,9 +10,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCivicRules, type CivicRules } from "@mmo-engine/rules";
 import { expandPrefabs, worldNodes, type SceneDoc } from "@mmo-engine/scene";
 import { parseSpawnTableJSON, type SpawnTable } from "@mmo-engine/scatter";
+import { z } from "zod";
 import { DEFAULT_PREFABS_DIR, DEFAULT_SCENES_DIR, loadPrefabs, loadScenes } from "../scene-spawn.js";
 import { catalogBounds, type ModelBounds } from "../procgen/prop-shape.js";
 import { ART_CATALOG } from "../procgen/world-populator.js";
@@ -26,6 +26,7 @@ import {
   type ConstraintReport,
   type CreatureAnchorInput,
   type ExclusionZone,
+  type FiniteNodeInput,
   type ModelBoundDef,
   type ResourceCandidateInput,
   type StaticObstacle,
@@ -62,7 +63,7 @@ export interface BakePoolsConfigFile {
 export interface BakePoolsCliArgs {
   out: string;
   rulesDir?: string;
-  civicFile?: string;
+  nodesFile?: string;
   configFile?: string;
   sceneSpec?: string;
   scenesDir?: string;
@@ -105,7 +106,7 @@ function parseNumFlag(name: string, raw: string): number {
 export function parseBakePoolsArgs(argv: readonly string[]): BakePoolsCliArgs {
   let out = path.resolve(process.env.MMO_DATA_DIR ?? "./data");
   let rulesDir: string | undefined;
-  let civicFile: string | undefined;
+  let nodesFile: string | undefined;
   let configFile: string | undefined;
   let sceneSpec: string | undefined;
   let scenesDir: string | undefined;
@@ -139,9 +140,11 @@ export function parseBakePoolsArgs(argv: readonly string[]): BakePoolsCliArgs {
       const res = takeValue(i, "--rules", inline);
       rulesDir = res.value;
       i = res.nextIdx;
-    } else if (flag === "--civic") {
-      const res = takeValue(i, "--civic", inline);
-      civicFile = res.value;
+    } else if (flag === "--nodes" || flag === "--civic") {
+      // `--civic` is the old name (`ES6e`): the file used to be read as a
+      // game's civic rules, and is read as finite nodes now.
+      const res = takeValue(i, flag, inline);
+      nodesFile = res.value;
       i = res.nextIdx;
     } else if (flag === "--config") {
       const res = takeValue(i, "--config", inline);
@@ -183,7 +186,7 @@ export function parseBakePoolsArgs(argv: readonly string[]): BakePoolsCliArgs {
   return {
     out,
     rulesDir,
-    civicFile,
+    nodesFile,
     configFile,
     sceneSpec,
     scenesDir,
@@ -294,19 +297,71 @@ function extractSceneCandidates(scenes: readonly SceneDoc[], prefabsDir: string)
   return { resources, chests, breakables, creatureSpawns, modelBounds };
 }
 
+/**
+ * The shape of a finite-node file, as this CLI reads it (`ES6e`).
+ *
+ * `ES6d` gave the solver `FiniteNodeInput` — six fields — and this was the
+ * one place left in the engine that still named a game's civic rules: it
+ * called `loadCivicRules` and handed the whole parsed file over to read
+ * `.veins` out of it. So the engine's rules package held one game's civic
+ * schema in order that one build step could find an array in it.
+ *
+ * It reads the array now, and nothing else. `loose` rather than `strict`:
+ * these nodes come out of a file some module owns, whose other keys are
+ * none of the baker's business and whose owner validates them properly on
+ * boot. A game points `--nodes` at whatever file holds them; the sample
+ * game's are in its civic pack, which is why `content/rules/civic.json` is
+ * still the default path.
+ */
+const FiniteNodeFileSchema = z.looseObject({
+  veins: z
+    .array(
+      z.looseObject({
+        id: z.string().min(1),
+        material: z.string().min(1),
+        stock: z.number().int().positive(),
+        respawnDelayMs: z.number().int().min(0),
+        isBaseline: z.boolean().default(false),
+        spawnAnchors: z.array(z.looseObject({ x: z.number(), z: z.number() })).default([]),
+      }),
+    )
+    .default([]),
+});
+
+/** Read a file of finite nodes, or fail saying which file and why. */
+function readFiniteNodes(filePath: string): FiniteNodeInput[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown;
+  } catch (err) {
+    throw new Error(`[bake-pools] cannot read nodes file ${filePath}: ${(err as Error).message}`);
+  }
+  const parsed = FiniteNodeFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error(`[bake-pools] ${filePath} is not a nodes file: ${parsed.error.issues[0]?.message ?? "invalid"}`);
+  }
+  return parsed.data.veins.map((v) => ({
+    id: v.id,
+    material: v.material,
+    stock: v.stock,
+    respawnDelayMs: v.respawnDelayMs,
+    isBaseline: v.isBaseline,
+    spawnAnchors: v.spawnAnchors.map((a) => ({ x: a.x, z: a.z })),
+  }));
+}
+
 /** Compile default/configured rules & bounds and save atomically onto disk. */
 export function bakeWorldSpawnPool(opts: BakePoolsCliArgs): BakeWorldSpawnPoolResult {
   const rulesDir = opts.rulesDir ? path.resolve(opts.rulesDir) : DEFAULT_RULES_DIR;
   const game = loadGameRules(rulesDir);
 
-  const defaultCivicPath = path.join(rulesDir, "civic.json");
-  const civicPath = opts.civicFile
-    ? path.resolve(opts.civicFile)
-    : fs.existsSync(defaultCivicPath)
-      ? defaultCivicPath
+  const defaultNodesPath = path.join(rulesDir, "civic.json");
+  const nodesPath = opts.nodesFile
+    ? path.resolve(opts.nodesFile)
+    : fs.existsSync(defaultNodesPath)
+      ? defaultNodesPath
       : undefined;
-  const civicRules: CivicRules = loadCivicRules(civicPath);
-
+  const finiteNodes = nodesPath ? readFiniteNodes(nodesPath) : [];
   const config: BakePoolsConfigFile = opts.configFile
     ? (JSON.parse(fs.readFileSync(path.resolve(opts.configFile), "utf8")) as BakePoolsConfigFile)
     : {};
@@ -361,7 +416,7 @@ export function bakeWorldSpawnPool(opts: BakePoolsCliArgs): BakeWorldSpawnPoolRe
     spawnTable,
     creatures: game.rules.creatures.creatures,
     gatheringRules: game.rules.gathering,
-    civicRules,
+    finiteNodes,
     resources: [...(sceneData?.resources ?? []), ...(config.resources ?? [])],
     chests: [...(sceneData?.chests ?? []), ...(config.chests ?? [])],
     breakables: [...(sceneData?.breakables ?? []), ...(config.breakables ?? [])],
@@ -395,7 +450,7 @@ export function formatConstraintReport(res: BakeWorldSpawnPoolResult): string {
     `[bake-pools] sabBytes=${report.sabBytes} utilizationPct=${report.utilizationPct.toFixed(2)}%` +
       ` modelRadiiResolved=${report.modelRadiiResolved}` +
       ` kinds={creature=${report.byKind.creature}, resource=${report.byKind.resourceNode},` +
-      ` civicVein=${report.byKind.civicVein}, chest=${report.byKind.chest},` +
+      ` finiteNode=${report.byKind.finiteNode}, chest=${report.byKind.chest},` +
       ` breakable=${report.byKind.breakableProp}}`,
   ].join("\n") + "\n";
 }
