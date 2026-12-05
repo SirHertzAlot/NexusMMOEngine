@@ -313,7 +313,7 @@ describe("gateway: admin console", () => {
   it("god on maxes every skill; god off keeps them", async () => {
     const { rules } = loadGameRules();
     const mastery = new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
-    const url = await startGateway({ admins: ["alice"], mastery, systems: [mastery] });
+    const url = await startGateway({ admins: ["alice"], systems: [mastery] });
     const client = await joinClient(url, "alice");
     const on = await admin(client, "god", { on: true });
     assert.equal(on.ok, true);

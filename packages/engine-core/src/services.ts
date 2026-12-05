@@ -34,7 +34,7 @@
 import { openServiceRegistry, type ServiceDecl, type ServiceRegistry } from "@mmo-engine/sdk";
 import type { BodyPort, MagicPort, ResidentPort, VendorPort, WalletPort } from "./net/ports.js";
 import type { Breakable } from "@mmo-engine/scatter";
-import type { GatheringRules } from "@mmo-engine/rules";
+import type { Discipline, GatheringRules, SkillsRules } from "@mmo-engine/rules";
 import type { ChestSpec, ResourceNodeSpec } from "./vocabulary.js";
 import type { SimWorld } from "./world.js";
 import type { TelegraphSpec } from "./vocabulary.js";
@@ -44,7 +44,6 @@ import type { BotSystem } from "./bots.js";
 import type { CrowdSystem } from "./navigation/crowd-system.js";
 import type { NavigationSystem } from "./navigation/system.js";
 import type { CharacterSystem } from "./index.js";
-import type { MasterySystem } from "./stats/mastery-system.js";
 import type { ItemService } from "./items/index.js";
 import type { LootDropper } from "./items/loot-dropper.js";
 import type { InstanceManager } from "./dungeons/manager.js";
@@ -85,6 +84,46 @@ export interface TelegraphService {
  * registers a scene's nodes as it spawns them and re-reads the rules when
  * they reload.
  */
+/**
+ * What the host asks of a game's progression (`ES5q`).
+ *
+ * Not the gateway's `MasteryPort`, and the difference is the same one
+ * gathering drew at `ES5k`: that port is about a *player* — the skills
+ * message, a lesson, the admin console. This is what the entry point needs
+ * while it wires everything else up, which is three different things.
+ *
+ * Reading a level, for the crafting rules and a weapon's familiarity, and
+ * training from an act that is not a player's own request (a gather, a blow
+ * landed, a craft finished).
+ *
+ * Training a character who is *not here*: an offline gather credited to
+ * whoever owns the node. The host used to do that by building a scratch
+ * `SkillSheet` from the index, loading the saved rows into it, training and
+ * saving — four reaches into a game's progression for one act. `trainSaved`
+ * takes the rows and gives back the rows, and the host only persists them.
+ *
+ * And re-reading the rules after a hot reload, which is the one call that is
+ * about the game's whole table rather than one character.
+ */
+export interface MasteryService {
+  /** What one skill is at for an entity here (0 when there is no such skill). */
+  levelOf(eid: number, skill: string): number;
+  /** Training from one act, at a difficulty, against a target. */
+  train(eid: number, skill: string, difficulty: number, targetKey: number, nowMs: number): void;
+  /** The same for rows belonging to nobody present: new rows, or null if the skill is unknown. */
+  trainSaved(rows: unknown, skill: string, difficulty: number, targetKey: number, nowMs: number): unknown | null;
+  /** How used to an item family an entity is, 0..1. */
+  familiarity(eid: number, family: string): number;
+  /** Note one use of an item family, which is what moves familiarity. */
+  useFamily(eid: number, family: string, nowMs: number): void;
+  /** Whether an entity has earned a discipline that unlocks `technique`. */
+  knows(eid: number, technique: string): boolean;
+  /** Re-read the disciplines after a hot reload. */
+  setDisciplines(disciplines: readonly Discipline[]): void;
+  /** Re-read what one use of effort is worth after a hot reload. */
+  setPacing(pacing: Readonly<SkillsRules["pacing"]>): void;
+}
+
 export interface GatheringService {
   /** How much of `material` `holder` is carrying. */
   countOf(holder: number, material: string): number;
@@ -212,7 +251,7 @@ export interface EngineServices {
   physics: PhysicsSystem;
   navigation: NavigationSystem;
   character: CharacterSystem;
-  mastery: MasterySystem;
+  mastery: MasteryService;
   residents: ResidentPort;
   gathering: GatheringService;
   chests: ChestService;

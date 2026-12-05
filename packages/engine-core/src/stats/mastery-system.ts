@@ -15,13 +15,14 @@
  */
 
 import { defineQuery, hasComponent } from "bitecs";
-import { LocomotionMode } from "@mmo-engine/protocol";
+import { PORTS } from "@mmo-engine/sdk";
+import { LocomotionMode, type SkillLineMessage, type SkillsMessage } from "@mmo-engine/protocol";
 import type { Discipline, SkillsRules } from "@mmo-engine/rules";
 import { Health, Locomotion, PlayerIntent } from "../components.js";
 import type { SimSystem } from "../systems.js";
 import type { SystemAccess } from "../system-access.js";
 import type { SimWorld } from "../world.js";
-import { SkillIndex, SkillSheet } from "./mastery.js";
+import { SkillIndex, SkillSheet, skillRowsOf } from "./mastery.js";
 
 /** Seconds of effort that make one training use, and how hard each counts: the engine defaults (skills.json `pacing`). */
 export const USE_EVERY_SECONDS = 5;
@@ -42,6 +43,8 @@ export interface DisciplineView {
 
 export class MasterySystem implements SimSystem {
   readonly name = "mastery";
+  /** The gateway's `mastery` port (`ES5q`): it asks, rather than holding this. */
+  readonly [PORTS] = ["mastery"];
   readonly access: SystemAccess = {
     system: "mastery",
     reads: [
@@ -127,6 +130,162 @@ export class MasterySystem implements SimSystem {
   knows(eid: number, technique: string): boolean {
     if (!this.sheets.has(eid)) return false;
     return this.disciplinesOf(eid).some((v) => v.active && v.unlocks.includes(technique));
+  }
+
+  // ---------------------------------------------------------------------
+  // The gateway's `mastery` port and the host's `MasteryService` (`ES5q`).
+  //
+  // Everything below answers a question the host used to answer itself by
+  // reaching for `sheetOf(eid)` and reading or writing its arrays. The
+  // sheet is this system's own now; a game that keeps skills some other way
+  // answers the same questions however it likes.
+  // ---------------------------------------------------------------------
+
+  /** Value and peak to a tenth, which is the precision the client shows. */
+  private static tenth(v: number): number {
+    return Math.round(v * 10) / 10;
+  }
+
+  /** The player's own skills, familiarity and disciplines (0x1b). */
+  skillsMessage(eid: number): SkillsMessage {
+    const sheet = this.sheetOf(eid);
+    const rules = this.index.rules;
+    const requires = (r: Readonly<Record<string, number>>): { skill: string; level: number }[] =>
+      Object.entries(r).map(([skill, level]) => ({ skill, level }));
+    return {
+      kind: "skills",
+      max: rules.max,
+      skills: rules.skills.map((k, i) => ({
+        id: k.id,
+        name: k.name,
+        value: MasterySystem.tenth(sheet.value[i] as number),
+        peak: MasterySystem.tenth(sheet.peak[i] as number),
+      })),
+      familiarity: sheet.families().map(([family, value]) => ({ family, value: Math.round(value * 1000) / 1000 })),
+      disciplines: this.disciplinesOf(eid).map((d) => {
+        const rule = this.discipline(d.id);
+        return {
+          id: d.id,
+          name: d.name,
+          active: d.active,
+          unlocks: [...d.unlocks],
+          ...(rule ? { requires: requires(rule.requires) } : {}),
+        };
+      }),
+      toward: this.goalsOf(eid).map((d) => ({
+        id: d.id,
+        name: d.name,
+        unlocks: [...d.unlocks],
+        requires: requires(d.requires),
+      })),
+    };
+  }
+
+  /** The skill lines for the stats message (0x0f), in rules order. */
+  skillLines(eid: number): readonly SkillLineMessage[] {
+    const sheet = this.sheetOf(eid);
+    return this.index.rules.skills.map((k, i) => ({
+      id: k.id,
+      name: k.name,
+      family: k.family,
+      value: MasterySystem.tenth(sheet.value[i] as number),
+      peak: MasterySystem.tenth(sheet.peak[i] as number),
+    }));
+  }
+
+  /** The ceiling a skill may reach. */
+  skillMax(): number {
+    return this.index.rules.max;
+  }
+
+  /** Every skill this game has, in rules order. */
+  skillIds(): readonly string[] {
+    return this.index.ids;
+  }
+
+  /** What one skill is at now; 0 when there is no such skill. */
+  levelOf(eid: number, skill: string): number {
+    return this.sheetOf(eid).get(skill);
+  }
+
+  /** Use: training from one act, at a difficulty, against a target. */
+  train(eid: number, skill: string, difficulty: number, targetKey: number, nowMs: number): void {
+    const i = this.index.of(skill);
+    if (i < 0) return;
+    this.sheetOf(eid).train(i, difficulty, targetKey, nowMs);
+  }
+
+  /**
+   * The same act for rows belonging to nobody present: an offline gather
+   * credited to whoever owns the node. New rows back, or null when the game
+   * has no such skill — the host persists what it is given and reads none of
+   * it.
+   */
+  trainSaved(rows: unknown, skill: string, difficulty: number, targetKey: number, nowMs: number): unknown | null {
+    const i = this.index.of(skill);
+    if (i < 0) return null;
+    const sheet = new SkillSheet(this.index);
+    sheet.load(skillRowsOf(rows));
+    sheet.train(i, difficulty, targetKey, nowMs);
+    return sheet.save();
+  }
+
+  /** A lesson's bonus points, which are outside the use curve (`RS5`). */
+  grant(eid: number, skill: string, points: number, nowMs: number): void {
+    const i = this.index.of(skill);
+    if (i < 0) return;
+    this.sheetOf(eid).grant(i, points, nowMs);
+  }
+
+  /** Set one skill outright (the `skill` admin command): a refusal, or null. */
+  set(eid: number, skill: string, value: number): string | null {
+    const i = this.index.of(skill);
+    if (i < 0) return `no skill "${skill}" (skills: ${this.index.ids.join(", ")})`;
+    const sheet = this.sheetOf(eid);
+    const v = Math.min(this.index.rules.max, value);
+    sheet.value[i] = v;
+    sheet.peak[i] = Math.max(sheet.peak[i] as number, v);
+    return null;
+  }
+
+  /** Peak every skill, as god mode does: a lifetime of use at once. */
+  peakAll(eid: number): void {
+    const sheet = this.sheetOf(eid);
+    const max = this.index.rules.max;
+    for (let i = 0; i < sheet.value.length; i++) {
+      sheet.value[i] = max;
+      sheet.peak[i] = max;
+    }
+  }
+
+  /** How used to an item family an entity is, 0..1. */
+  familiarity(eid: number, family: string): number {
+    return this.sheetOf(eid).familiarity(family);
+  }
+
+  /** Note one use of an item family, which is what moves familiarity. */
+  useFamily(eid: number, family: string, nowMs: number): void {
+    this.sheetOf(eid).useFamily(family, nowMs);
+  }
+
+  /** What persists, as rows the host moves and does not read. */
+  save(eid: number): unknown {
+    return this.sheetOf(eid).save();
+  }
+
+  /** Rows back from the world record, which are as fresh as the run. */
+  load(eid: number, rows: unknown): void {
+    this.sheetOf(eid).load(skillRowsOf(rows));
+  }
+
+  /**
+   * Rows back from the character store, after however long away: what went
+   * unused fades, which is the one difference from `load`.
+   */
+  recall(eid: number, rows: unknown, nowMs: number): void {
+    const sheet = this.sheetOf(eid);
+    sheet.load(skillRowsOf(rows));
+    sheet.applyDecay(nowMs);
   }
 
   forget(eid: number): void {
