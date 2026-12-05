@@ -20,15 +20,9 @@ import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
 import { Gateway } from "@mmo-engine/engine-core/dist/src/net/gateway.js";
 import { MemoryCharacterStore } from "@mmo-engine/engine-core/dist/src/index.js";
 import { loadGameRules } from "@mmo-engine/engine-core/dist/src/rules/boot.js";
-import { DEFAULT_DUNGEON_CONTENT, loadDungeonContent, parseDungeonContent, type DungeonContent } from "@mmo-engine/engine-core/dist/src/dungeons/content.js";
-import { DungeonPool, readLayout, walkableAt, CELL_M } from "@mmo-engine/engine-core/dist/src/dungeons/pool.js";
-import { DungeonWallSystem } from "@mmo-engine/engine-core/dist/src/dungeons/walls.js";
-import { PROP_SLOTS } from "@mmo-engine/engine-core/dist/src/dungeons/prop-mesh.js";
-import { DungeonInstance, type InstanceResult } from "@mmo-engine/engine-core/dist/src/dungeons/instance.js";
+import { CELL_M, DEFAULT_DUNGEON_CONTENT, type DungeonContent, DungeonInstance, DungeonPool, DungeonWallSystem, InstanceManager, type InstanceResult, loadDungeonContent, MemoryInstanceResultStore, parseDungeonContent, PROP_SLOTS, readLayout, SqliteInstanceResultStore, walkableAt } from "@mmo-engine/kit-dungeons";
 import { defaultDungeonWorld } from "../../src/dungeons/default-world.js";
 import type { Weapon } from "@mmo-engine/engine-core/dist/src/vocabulary.js";
-import { InstanceManager } from "@mmo-engine/engine-core/dist/src/dungeons/manager.js";
-import { MemoryInstanceResultStore, SqliteInstanceResultStore } from "@mmo-engine/engine-core/dist/src/dungeons/results.js";
 import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 

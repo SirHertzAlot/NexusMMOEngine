@@ -488,6 +488,22 @@ export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/ex
  * of the same world have to agree.
  */
 export { hash } from "./procgen/ecology.js";
+/**
+ * What it takes to be a host rather than a system (`ES5t`).
+ *
+ * A dungeon run is a server of its own: its own `SimWorld`, its own
+ * `Gateway` on its own port, its own tick order. So `@mmo-engine/kit-dungeons`
+ * needs four things a kit that only ticks never asks for — where a spawn
+ * goes (`buildSpawn`), which transport its gateway opens (`TransportKind`),
+ * and the asset library and RPC mount a client needs to draw a generated
+ * layout (`PcgAssetLibrary`, `mountPcgService`). Any kit that hosts a world
+ * of its own — a raid, an arena, a match — asks for the same four, which is
+ * why they are here rather than reachable only from inside the engine.
+ */
+export { buildSpawn } from "./admin/spawn.js";
+export { PcgAssetLibrary } from "./pcg/asset-library.js";
+export { mountPcgService } from "./pcg/boot.js";
+export type { TransportKind } from "./net/transport.js";
 export { openEngineServices, SERVICE_TABLE } from "./services.js";
 export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, MasteryService, QuestRecords, QuestService, TelegraphService } from "./services.js";
 export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";

@@ -87,6 +87,7 @@
     "packages/kit-economy",
     "packages/kit-quests",
     "packages/kit-progress",
+    "packages/kit-dungeons",
     "packages/bench",
     "packages/addons/template",
     "packages/addons/integrate",

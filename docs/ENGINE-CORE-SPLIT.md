@@ -540,6 +540,34 @@ Four changes make that possible:
     client and the gateway only forward, now vocabulary. Each one is a
     coupling the first three kits also had, in a different costume.
 
+15. **And a kit can be a host.**
+    *Done (ES5t, 2026-12-03.)* The nine dungeon files are
+    `@mmo-engine/kit-dungeons`, and this is the first kit whose subject is
+    not a system. A run is a server: its own `SimWorld`, its own `Gateway`
+    on its own port, its own tick order, the layout's walls as its
+    collider. So it needs four things from the engine that a ticking kit
+    never asks for — `buildSpawn` to put a spawn down, `TransportKind` to
+    choose what its gateway opens, and `PcgAssetLibrary` with
+    `mountPcgService` so a client can draw a generated layout. Those are
+    on the public entry now, and the next kit that hosts a world of its
+    own — a raid, an arena, a match — needs the same four rather than its
+    own copy.
+
+    Two files stayed, and `engine-core/src/dungeons/` survives holding
+    only them. `combat-slot.ts` and `world-slot.ts` are what a run fills
+    from its game; `kit-combat` and `kit-economy` are what implement them;
+    no kit may import another. So the declaration belongs to the one
+    package all three depend on, and that is pinned from both sides —
+    the engine asserts the directory holds exactly those two files, the
+    kit asserts it declares neither — so a tidy-up that "finishes the
+    move" fails with the reason instead of quietly coupling two kits.
+
+    One more trap of the kind `ES5p` paid for: the editor loaded the
+    dungeon schemas from `engine-core/dist/src/dungeons/content.js` by
+    **string**, which tsc cannot see. Found by grep rather than by a red
+    build, repointed at the kit, and given a named helper so the next one
+    is a parameter rather than a path.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to

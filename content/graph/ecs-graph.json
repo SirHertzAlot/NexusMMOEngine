@@ -4573,55 +4573,6 @@
     },
     {
       "confidence": "extracted",
-      "from": "system:infra-dungeons-walls",
-      "kind": "reads",
-      "source": "packages/engine-core/src/dungeons/walls.ts:70",
-      "to": "component:Noclip"
-    },
-    {
-      "confidence": "inferred",
-      "from": "system:infra-dungeons-walls",
-      "kind": "reads",
-      "source": "packages/engine-core/src/dungeons/walls.ts:45",
-      "to": "component:Velocity"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-dungeons-walls",
-      "kind": "reads",
-      "source": "packages/engine-core/src/dungeons/walls.ts:67",
-      "to": "field:BodyConfig.motionType"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-dungeons-walls",
-      "kind": "reads",
-      "source": "packages/engine-core/src/dungeons/walls.ts:75",
-      "to": "field:Transform.px"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-dungeons-walls",
-      "kind": "reads",
-      "source": "packages/engine-core/src/dungeons/walls.ts:76",
-      "to": "field:Transform.pz"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-dungeons-walls",
-      "kind": "writes",
-      "source": "packages/engine-core/src/dungeons/walls.ts:104",
-      "to": "field:Transform.px"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-dungeons-walls",
-      "kind": "writes",
-      "source": "packages/engine-core/src/dungeons/walls.ts:105",
-      "to": "field:Transform.pz"
-    },
-    {
-      "confidence": "extracted",
       "from": "system:infra-net-debug-source",
       "kind": "reads",
       "source": "packages/engine-core/src/net/debug-source.ts:107",
@@ -5136,6 +5087,55 @@
       "from": "system:infra-net-interest",
       "kind": "reads",
       "source": "packages/engine-core/src/net/interest.ts:117",
+      "to": "field:Transform.pz"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "reads",
+      "source": "packages/kit-dungeons/src/walls.ts:69",
+      "to": "component:Noclip"
+    },
+    {
+      "confidence": "inferred",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "reads",
+      "source": "packages/kit-dungeons/src/walls.ts:44",
+      "to": "component:Velocity"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "reads",
+      "source": "packages/kit-dungeons/src/walls.ts:66",
+      "to": "field:BodyConfig.motionType"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "reads",
+      "source": "packages/kit-dungeons/src/walls.ts:74",
+      "to": "field:Transform.px"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "reads",
+      "source": "packages/kit-dungeons/src/walls.ts:75",
+      "to": "field:Transform.pz"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "writes",
+      "source": "packages/kit-dungeons/src/walls.ts:103",
+      "to": "field:Transform.px"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-packages-kit-dungeons-src-walls",
+      "kind": "writes",
+      "source": "packages/kit-dungeons/src/walls.ts:104",
       "to": "field:Transform.pz"
     },
     {
@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "22200fcfbce4948f9e384ec3b1fd627d9fa49e58",
+    "builtFromCommit": "38b9f29f576c53bcc06dc614b123f781f5defb0e",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7636,7 +7636,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "47ed347824eec44567f48fa0b5459be40aaeb4e295a871b57b34586e815d72f3",
+    "graphHash": "b3712b9c3bef91f818466198db0fbabf5e4ab236ab95e7b56ae0db919a5e722e",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7670,7 +7670,7 @@
       "modules/database/module.json": "8e42b9b27f3fda10cd25f27464200d533a57c66a3afdf878385fdbbbe0bf4ba2",
       "modules/debug/module.json": "9b08a4c265ffdae0d26f858d1082df1cf54757d940dcefcfeed6870be8f8a919",
       "modules/dungeons/module.json": "275fc8c42758e2062978d1145a804dc99da4bd7890f7bf64d5e64f8d2564fd08",
-      "modules/dungeons/server.js": "8dd340787f739dde0a57d746827d1f62da781594fc52d4da82a090828f4d2006",
+      "modules/dungeons/server.js": "f59d4c9d1c397ee3ad7b5293c38c6945386dd4f5f59c00c9448e5ceea786bf81",
       "modules/economy/module.json": "11f94ae013aa613bc7268318f4c6c0cf88ecdbf27345e6a98ede2d455f3c4d04",
       "modules/economy/server.js": "e391cc64ea2b61c3e83530b7118c8eff526834de450a8cd0ec31a64a60860fbc",
       "modules/ecs/module.json": "727e0ee9b9658d07a12d24a801c076b50c816a56fa54896c9b004cbaa3aa17f0",
@@ -7747,15 +7747,6 @@
       "packages/engine-core/src/data-plane-server.ts": "c1d3739698e4964dd762082aee5663eccde27ef6985b5b38d8e22f8ef1f18521",
       "packages/engine-core/src/delta-apply.ts": "3969aa091e471c3fe1afe8fb788978a37b3a4625e977e70f56d0de0ac54041c1",
       "packages/engine-core/src/dungeons/combat-slot.ts": "beefd106879c91ab6c2e06e4873f0fd411e7ad2ad934dd052c90340f0e29b9c9",
-      "packages/engine-core/src/dungeons/content.ts": "de4bdbb90e358d8c64c5f77c0a99385694d91f254456230e4b28a9ad0e87be57",
-      "packages/engine-core/src/dungeons/instance.ts": "3dcd21e06121369a305501398e40baf2b651bcdb230f32c0f422e87c213c2b5f",
-      "packages/engine-core/src/dungeons/interiors.ts": "ecae2fa0935019c1a7dabb3b1f0299dd30ddafc3470331f223ab0f7ac7288185",
-      "packages/engine-core/src/dungeons/manager.ts": "735dab8f2a8e9bac6416e446197a86681ddaeba20cddfc7adf4c1bc8a623619a",
-      "packages/engine-core/src/dungeons/placement.ts": "932b79d2e9c81b7f7114adb6aa04583664a8e7012c0a38bbadf8f2683cddcf00",
-      "packages/engine-core/src/dungeons/pool.ts": "e8e8be70b584cd216d107a760f4c85074ab38720fe7c11d0e83f902402190980",
-      "packages/engine-core/src/dungeons/prop-mesh.ts": "7d5f4e8bc3a70b2f83b85f8d73b42d0b45178024524dc21abe701b75e89da278",
-      "packages/engine-core/src/dungeons/results.ts": "57f111ccd6a4c7a588f1229de19167f3e9a4304e534d344339c75b18e7278453",
-      "packages/engine-core/src/dungeons/walls.ts": "0b491a4298bcb6d1eaa2568402cf42f751b7594d7777d04abe27f6c008150f61",
       "packages/engine-core/src/dungeons/world-slot.ts": "ade938a8d7d1a7fa36cb6f9fd79efeb55f2fb39ad9ba50ce8409e03260756368",
       "packages/engine-core/src/enemy-models.ts": "02bcdcd8f9e204fb91446a61bb1802829c37bd066df8e992fa8a5323fe05cfac",
       "packages/engine-core/src/entity-id.ts": "10c9f7f3f23b96d7159763e4cbd5ac5def7625f39a1dccdac0b8074d03dbdae6",
@@ -7764,7 +7755,7 @@
       "packages/engine-core/src/guild-store.ts": "a3c5bda991c8ff110560c7433fcd536c77974c9b142a8f2115ea5947f3713629",
       "packages/engine-core/src/guild.ts": "ff22e7f2032025ffa3702310c86c637a54ef60c897ecd91b0dca139ebcb4236e",
       "packages/engine-core/src/hybrid-data-plane-bench.ts": "211c45e1750a4643ee00ea2c07a9b84996a5790a0cebba1a46cf576409a8bfa4",
-      "packages/engine-core/src/index.ts": "365493d047339081306e5f34e891ecf9191c299794e385d23604eb0e24a63f33",
+      "packages/engine-core/src/index.ts": "947c7a5cc391dc9bb8f95e123f040c48ccde73f6ad4db90d91cf5a6c2f9e58ba",
       "packages/engine-core/src/interact/collapse.ts": "5dc9de04fdf7f2630d122b2a1bf602c0fa39f4306ad365e14804a12c657bcd36",
       "packages/engine-core/src/interact/index.ts": "d8b5b613ee7ed0e936170488f3329260f274ac9c792bc117dddaa447a83ecc95",
       "packages/engine-core/src/interact/places-store.ts": "821758c3491eac0aa6046d2cde2b9e7461bec469b70a8e4db868a93730524640",
@@ -7944,6 +7935,16 @@
       "packages/kit-combat/src/stats/stamina-system.ts": "ec42d951ba54f78dd1f0158bf137a2a8d0b28de7a8ad033714a0fffaef46d65c",
       "packages/kit-combat/src/status.ts": "eaa6b26858fb8c9c9ddd530a8e692fa8225c4dfd90cfd9e8ef38e7163054be90",
       "packages/kit-combat/src/telegraph.ts": "ffdb0d5d76cdc111da1499c8bf41882befbfd13ea466d490fa8c495ce6729ff8",
+      "packages/kit-dungeons/src/content.ts": "de4bdbb90e358d8c64c5f77c0a99385694d91f254456230e4b28a9ad0e87be57",
+      "packages/kit-dungeons/src/index.ts": "484c739e0efee798b7a9e6f9289d4fb156ffa5a8de96dad5b8f998dd808019f9",
+      "packages/kit-dungeons/src/instance.ts": "d62d7855a2d840b32efae23e83d105615af57ad0a2a23a88a5c668208b27905a",
+      "packages/kit-dungeons/src/interiors.ts": "ecae2fa0935019c1a7dabb3b1f0299dd30ddafc3470331f223ab0f7ac7288185",
+      "packages/kit-dungeons/src/manager.ts": "92229bbbbdde43b318e73abf40ea16f075780a6d95d4ec40f9da0859d2fa59de",
+      "packages/kit-dungeons/src/placement.ts": "189a1a34685386cd55c51bcacb776e9e612332956539c33348cd7519dfdb7294",
+      "packages/kit-dungeons/src/pool.ts": "e8e8be70b584cd216d107a760f4c85074ab38720fe7c11d0e83f902402190980",
+      "packages/kit-dungeons/src/prop-mesh.ts": "7d5f4e8bc3a70b2f83b85f8d73b42d0b45178024524dc21abe701b75e89da278",
+      "packages/kit-dungeons/src/results.ts": "57f111ccd6a4c7a588f1229de19167f3e9a4304e534d344339c75b18e7278453",
+      "packages/kit-dungeons/src/walls.ts": "959b2faadc8dd844ba37a8b42fadffb0c1a06f8774e18a41bc35f00da6063b9e",
       "packages/kit-economy/src/auction.ts": "85c8b5162cff5677fc79ef87ad1a740e692afd9a50250b9972674a91996a09ba",
       "packages/kit-economy/src/breaks.ts": "f917168948af66c1b9e44a39395af915baf7ab8ef1737eb45797a27c18b2e45e",
       "packages/kit-economy/src/chests.ts": "a272ca2754a6d3146a2058b5054dd15c5d6f1cc20b44a3069494ca4b9c02c86f",
@@ -12151,15 +12152,6 @@
     },
     {
       "declared": false,
-      "id": "system:infra-dungeons-walls",
-      "inRoster": false,
-      "kind": "system",
-      "name": "infra-dungeons-walls",
-      "role": "infrastructure",
-      "source": "packages/engine-core/src/dungeons/walls.ts:45"
-    },
-    {
-      "declared": false,
       "id": "system:infra-net-debug-source",
       "inRoster": false,
       "kind": "system",
@@ -12184,6 +12176,15 @@
       "name": "infra-net-interest",
       "role": "infrastructure",
       "source": "packages/engine-core/src/net/interest.ts:38"
+    },
+    {
+      "declared": false,
+      "id": "system:infra-packages-kit-dungeons-src-walls",
+      "inRoster": false,
+      "kind": "system",
+      "name": "infra-packages-kit-dungeons-src-walls",
+      "role": "infrastructure",
+      "source": "packages/kit-dungeons/src/walls.ts:44"
     },
     {
       "declared": false,
