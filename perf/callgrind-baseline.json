@@ -8,6 +8,11 @@
       "unit": "tick",
       "n": 60
     },
+    "tick-timings-38": {
+      "irPerOp": 9806,
+      "unit": "tick",
+      "n": 400
+    },
     "physics-step-200": {
       "irPerOp": 2412746,
       "unit": "step",
