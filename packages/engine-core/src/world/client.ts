@@ -31,7 +31,7 @@ import {
   type TradeCommitInput,
   type VendorTransactInput,
 } from "@mmo-engine/world-server";
-import type { InstanceResult } from "../dungeons/instance.js";
+import type { InstanceResult } from "../vocabulary.js";
 
 export interface WorldTransport {
   /**

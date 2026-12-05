@@ -9,8 +9,8 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MemoryInstanceResultStore, flushInstanceResults } from "../../src/dungeons/results.js";
-import type { InstanceResult } from "../../src/dungeons/instance.js";
+import { MemoryInstanceResultStore, flushInstanceResults } from "../src/results.js";
+import type { InstanceResult } from "../src/instance.js";
 
 function run(instance: string): InstanceResult {
   return {

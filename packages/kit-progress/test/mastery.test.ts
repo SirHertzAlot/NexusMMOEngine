@@ -3,7 +3,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { parseRules } from "@mmo-engine/rules";
-import { SkillIndex, SkillSheet } from "../src/stats/mastery.js";
+import { SkillIndex, SkillSheet } from "../src/mastery.js";
 
 const rules = parseRules({
   skills: {

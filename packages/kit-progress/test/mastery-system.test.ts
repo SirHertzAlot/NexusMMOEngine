@@ -6,9 +6,9 @@ import { addComponent } from "bitecs";
 import { LocomotionMode } from "@mmo-engine/protocol";
 import { fileURLToPath } from "node:url";
 import { loadRules } from "@mmo-engine/rules";
-import { SimWorld } from "../src/world.js";
-import * as C from "../src/components.js";
-import { MasterySystem } from "../src/stats/mastery-system.js";
+import { SimWorld } from "@mmo-engine/engine-core";
+import * as C from "@mmo-engine/engine-core";
+import { MasterySystem } from "../src/mastery-system.js";
 
 const DT = 1 / 30;
 const skills = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url))).skills;
