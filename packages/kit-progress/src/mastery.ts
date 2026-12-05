@@ -66,6 +66,28 @@ export interface SkillSave {
   [id: string]: [number, number, number];
 }
 
+/**
+ * Which of `v`'s rows are a sheet's (`ES5q`).
+ *
+ * A character's progress rides their world record and their row in the
+ * character store, and the host moves it between the two without reading
+ * inside it — so the only thing that can say which rows are valid is
+ * whatever wrote them, which is this file. Anything unrecognised is dropped
+ * rather than thrown over: a recalled record with one bad row is still that
+ * character's record, and refusing the whole of it would lose the rows that
+ * were fine along with their gold and their position.
+ */
+export function skillRowsOf(v: unknown): SkillSave {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return {};
+  const out: SkillSave = {};
+  for (const [id, row] of Object.entries(v as Record<string, unknown>)) {
+    if (!Array.isArray(row) || row.length !== 3) continue;
+    if (!row.every((n) => typeof n === "number" && Number.isFinite(n))) continue;
+    out[id] = [row[0] as number, row[1] as number, row[2] as number];
+  }
+  return out;
+}
+
 export class SkillSheet {
   /** Current value, 0..max. */
   readonly value: Float32Array;

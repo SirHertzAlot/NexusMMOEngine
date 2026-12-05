@@ -1,0 +1,26 @@
+{
+  "description": "The dungeon runs this engine ships: a prebaked layout becomes its own small server, with its own world, gateway, walls, props and result log. Swap it or fork it.",
+  "main": "dist/src/index.js",
+  "name": "@mmo-engine/kit-dungeons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/dep-build.mjs @mmo-engine/engine-core && node ../../scripts/dep-build.mjs @mmo-engine/dungeon && tsc -p tsconfig.json",
+    "test": "npm run build && node --expose-gc --test --test-force-exit \"dist/test/**/*.test.js\""
+  },
+  "types": "dist/src/index.d.ts",
+  "version": "0.1.0",
+  "dependencies": {
+    "@mmo-engine/engine-core": "0.1.0",
+    "@mmo-engine/picg": "0.1.0",
+    "@mmo-engine/scatter": "0.1.0",
+    "better-sqlite3": "^13.0.3",
+    "bitecs": "0.3.40",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@mmo-engine/dungeon": "0.1.0",
+    "@types/better-sqlite3": "^9.6.0"
+  },
+  "sideEffects": false
+}
