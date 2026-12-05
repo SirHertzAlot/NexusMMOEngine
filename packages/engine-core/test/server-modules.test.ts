@@ -747,7 +747,11 @@ describe("domain stores move to modules (character/social/dungeons)", () => {
     // dungeons entry builds the InstanceManager.
     assert.ok(r.modules.indexOf("character") < r.modules.indexOf("dungeons"));
     assert.ok(ctx.stores!.instanceResults, "instanceResults must be published");
-    assert.equal(storeName(ctx.stores!.instanceResults), "SqliteInstanceResultStore");
+    // ES5s: the row is the two-function `InstanceResults` facade, not the
+    // store. The host flushes and closes a run log whose class it cannot
+    // name, which is what let `server.ts` drop its cast into the engine's
+    // own dungeon folder.
+    assert.deepEqual(Object.keys(ctx.stores!.instanceResults as object).sort(), ["close", "flush"]);
     assert.ok(r.extensions["dungeons"], "the dungeons gateway extension still assembles");
     await r.disposeModules();
     assert.equal(ctx.stores!.instanceResults, undefined, "dispose clears instanceResults");

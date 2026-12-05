@@ -5,9 +5,11 @@ import assert from "node:assert/strict";
 import { addComponent } from "bitecs";
 import { createHooks, parseRules } from "@mmo-engine/rules";
 import { SimWorld } from "@mmo-engine/engine-core";
-import { NeedsSystem } from "@mmo-engine/engine-core/dist/src/stats/needs-system.js";
 import * as C from "@mmo-engine/engine-core";
-import { DeathSystem } from "../src/death.js";
+// Starvation kills, and what a death *is* belongs to the fighting kit. This
+// is a test, so the cross-kit rule (which is about `src`) still holds.
+import { DeathSystem } from "@mmo-engine/kit-combat";
+import { NeedsSystem } from "../src/needs-system.js";
 
 const DT = 1 / 30;
 const rules = parseRules({}).needs;
