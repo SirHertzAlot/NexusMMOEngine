@@ -630,6 +630,49 @@ a button that says "found a server" must not also log you into it. The
 editor marks the one it started itself, which is the only one it knows
 for certain; everything else is identified from its answer.
 
+## 2n. The profiler's one window (ROADMAP EU7, PERF-TT1)
+
+The profiler asks the running play server for `query: "timings"` and
+draws every system as a share of the 33.33 ms tick. Everything it shows
+is measured over **one** window, the last 1,000 ticks, and the panel
+states which window that is.
+
+It was not always so, and the reason is worth keeping. `TickTimings`
+wrote tick durations into a 1,000-tick ring, so `p50` and `p99` were a
+window, but each system kept a running `sum`/`max` from the moment the
+process started. One early spike therefore sat in a system's `max`
+forever, and a regression that began a minute ago was divided by every
+tick before it. The panel could only label which number came from which
+window; the fix was in the tick path, so it waited for its own PR
+(`PERF-TT1`).
+
+Now each system has a ring of the same 1,000 slots, written in step with
+the tick's own: `recordSystem` writes this tick's slot, and `endTick`
+zeroes the slot of any system that did not run, so a cost ages out
+exactly as a tick duration does. Three things follow, all of them
+visible in the panel:
+
+- A system's **mean is per tick of the window**, counting the ticks it
+  skipped as nothing. The systems therefore add up to the tick, which is
+  what makes the list a breakdown. A system that runs every tenth tick
+  reads as a tenth of what it costs when it runs, and its row says how
+  many of the window's ticks it ran in.
+- A **peak decays**. If a system is listed at 18 ms, it cost that within
+  the last 1,000 ticks.
+- The snapshot carries `recent`, the last 120 tick durations, so the
+  panel can draw the tick itself. The sparkline scales to the budget or
+  the worst tick in view, whichever is higher, so the dashed budget line
+  is always on the picture and a tick that blows it leaves the band.
+
+Recording still allocates nothing per tick. A system's ring is allocated
+the first time that system reports and never again; per tick the work is
+one write and one compare per system, and the scan that turns the rings
+into means and peaks happens when a snapshot is asked for, not while the
+tick is running.
+
+While the history is filling, the panel says "last 140 ticks, filling to
+1,000" rather than implying a window it does not have yet.
+
 ## 3. Art Asset Pipeline
 
 Folder convention (repo root):
