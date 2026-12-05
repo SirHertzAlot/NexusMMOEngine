@@ -13,7 +13,7 @@
 import { CreatureSystem } from "../../packages/engine-core/dist/src/creatures.js";
 import { BotSystem } from "../../packages/engine-core/dist/src/bots.js";
 import { CrowdSystem } from "../../packages/engine-core/dist/src/navigation/crowd-system.js";
-import { NeedsSystem } from "../../packages/engine-core/dist/src/stats/needs-system.js";
+import { NeedsSystem } from "@mmo-engine/kit-progress";
 
 export function createSystems(ctx) {
   const config = ctx.config?.creatures ?? {};

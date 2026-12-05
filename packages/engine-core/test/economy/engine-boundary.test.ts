@@ -151,7 +151,20 @@ test("the vocabulary carries what both sides need instead", () => {
     assert.match(code("services.ts"), new RegExp(svc), `the registry should still carry "${svc}"`);
   }
   assert.match(code("dungeons/world-slot.ts"), /export type DungeonWorldFactory/, "the run should still have a world slot");
-  assert.match(code("dungeons/instance.ts"), /from "\.\/world-slot\.js"/, "a run should reach its props through the slot");
+  // `ES5t` moved the run itself into `@mmo-engine/kit-dungeons`, so the other
+  // half of that clause — that a run reaches its props through the slot and
+  // not past it — is read from the kit now. The slot stayed behind because
+  // kit-combat and kit-economy both implement one and no kit may import
+  // another.
+  const run = readFileSync(join(SRC, "..", "..", "kit-dungeons", "src", "instance.ts"), "utf8");
+  assert.match(run, /DungeonWorldFactory/, "a run should reach its props through the slot");
+  // Specifiers, not prose: the run's doc block names `defaultDungeonWorld in
+  // @mmo-engine/kit-economy` to say where the engine's own filling of the
+  // slot lives, and a comment that explains the seam is not a coupling. What
+  // would be one is an import, and there is none.
+  for (const m of run.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
+    assert.doesNotMatch(m[1] as string, /^@mmo-engine\/kit-/, "a run should not import the kit that fills its world slot");
+  }
 
   // The interact barrel is what is left of that directory, and what is left
   // is the host's own: the places store, two content loaders, and collapse.

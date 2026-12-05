@@ -210,9 +210,6 @@ import type { Weapon, CombatSkills, LessonTerms } from "./vocabulary.js";
 import type { BodyPort, MagicPort, WalletPort } from "./net/ports.js";
 import { hasComponent } from "bitecs";
 import { CharacterRef, God, Health, Transform } from "./components.js";
-import { SkillSheet } from "./stats/mastery.js";
-import { loadDungeonContent } from "./dungeons/content.js";
-import { flushInstanceResults } from "./dungeons/results.js";
 import { expandPrefabs, worldNodes } from "@mmo-engine/scene";
 import { loadPrefabs, loadScenes, spawnSceneOnBoot } from "./scene-spawn.js";
 import type { SceneDoc } from "@mmo-engine/scene";
@@ -238,7 +235,7 @@ import { DEFAULT_WILDLIFE_TABLE, loadWildlifeTable, planWildlifeChunk } from "./
 import { loadNaturalWeapons, wildlifeCreatures, withWildlife } from "./procgen/wildlife-creatures.js";
 import { townSettlements } from "./procgen/wildlife-settlements.js";
 import type { RaidSettlement } from "./creatures.js";
-import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type QuestRecords, type QuestService, type SocialBooks } from "./services.js";
+import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type InstanceResults, type MasteryService, type QuestRecords, type QuestService, type SocialBooks } from "./services.js";
 
 /**
  * A numeric `MMO_*` variable, or `undefined` when it is unset or empty — so
@@ -812,9 +809,11 @@ async function main(): Promise<void> {
     return creaturesRef.creatures;
   };
   // Slice 7: character domain comes from the character module.
+  // `ES5q`: the progression is a `MasteryService` here, not the class — what
+  // this file calls on it is eight things, declared in services.ts.
   let characterRef: {
     character: import("./index.js").CharacterSystem;
-    mastery: import("./stats/mastery-system.js").MasterySystem;
+    mastery: MasteryService;
   } | null = null;
   const characterOf = () => {
     if (!characterRef) throw new Error("character: this path needs the character module, which is not enabled");
@@ -1035,8 +1034,7 @@ async function main(): Promise<void> {
     pool: respawnPool,
     recalledNodes: () => recalledNodes,
     train: (avatar: number, skill: string, difficulty: number, key: number) => {
-      const i = masteryOf().index.of(skill);
-      if (i >= 0) masteryOf().sheetOf(avatar).train(i, difficulty, key, Date.now());
+      masteryOf().train(avatar, skill, difficulty, key, Date.now());
     },
   };
   // Items (roadmap M3a, slice 2): the items module builds the service from
@@ -1075,13 +1073,13 @@ async function main(): Promise<void> {
   // incoming craft/recipe messages with Zod at the boundary and executes
   // through the @mmo-engine/crafting rules — recipe derivation, mastery
   // check, material consumption, item grant. The service owns no storage:
-  // mastery reads the MasterySystem's sheets, the crafted item resolves to
-  // a loot-pool def by (base, rank), and raw materials come from the
+  // a skill's level is one question to the mastery service, the crafted
+  // item resolves to a loot-pool def by (base, rank), and raw materials come from the
   // gathering pouch — the one pouch gathering fills, persisted in
   // gathering.db and shipped to the world record by PL3b.
   const craftingService = new CraftingService({
     rules: crafting ?? EMPTY_CRAFTING_RULES,
-    masteryOf: (entity, skill) => masteryOf().sheetOf(entity).get(skill),
+    masteryOf: (entity, skill) => masteryOf().levelOf(entity, skill),
     countMaterial: (character, material) => pouch.countOf(character, material),
     takeMaterial: (character, material, qty) => pouch.take(character, material, qty),
     hasBagRoom: (character) => itemsOf().store.hasRoom(character),
@@ -1351,24 +1349,20 @@ async function main(): Promise<void> {
     getChestPool: () => itemsOf().defs.ofSource("chest"),
     grantItem: (character: number, def: number) => itemsOf().grantItem(character, def),
     train: (character: number, skill: string, difficulty: number, key: number) => {
-      const i = masteryOf().index.of(skill);
-      if (i < 0) return;
-      const sheet = new SkillSheet(masteryOf().index);
-      const saved = characterStore?.loadSkills?.(character);
-      if (saved) sheet.load(saved);
-      sheet.train(i, difficulty, key, Date.now());
-      characterStore?.saveSkills?.(character, sheet.save());
+      // Nobody is here to train: an offline gather credited to whoever owns
+      // the node. The host used to build a scratch sheet from the index,
+      // load the saved rows into it, train and save — four reaches into a
+      // game's progression for one act (`ES5q`). Rows in, rows out now.
+      const rows = masteryOf().trainSaved(characterStore?.loadSkills?.(character), skill, difficulty, key, Date.now());
+      if (rows !== null) characterStore?.saveSkills?.(character, rows);
     },
   };
   const combatSkills: CombatSkills = {
-    get: (e, id) => masteryOf().sheetOf(e).get(id),
-    train: (e, id, difficulty, key) => {
-      const i = masteryOf().index.of(id);
-      if (i >= 0) masteryOf().sheetOf(e).train(i, difficulty, key, Date.now());
-    },
+    get: (e, id) => masteryOf().levelOf(e, id),
+    train: (e, id, difficulty, key) => masteryOf().train(e, id, difficulty, key, Date.now()),
     techniqueSkill: (t) => game.rules.combat.techniques[t]?.skill,
-    familiarity: (e, family) => masteryOf().sheetOf(e).familiarity(family),
-    useFamily: (e, family) => void masteryOf().sheetOf(e).useFamily(family, Date.now()),
+    familiarity: (e, family) => masteryOf().familiarity(e, family),
+    useFamily: (e, family) => masteryOf().useFamily(e, family, Date.now()),
     knows: (e, technique) => masteryOf().knows(e, technique),
   };
   // Combat domain (M2/M5, slice 5): the combat module builds the full cluster
@@ -1584,7 +1578,12 @@ async function main(): Promise<void> {
   const partyStore = moduleCtx.stores!.partyStore as import("./index.js").SqlitePartyStore | undefined;
   /** How this game's guilds, parties and friend lists are built (`ES5u`). */
   const books = moduleCtx.stores!.socialBooks as SocialBooks | undefined;
-  const instanceResults = moduleCtx.stores!.instanceResults as import("./dungeons/results.js").SqliteInstanceResultStore | undefined;
+  /**
+   * A finished run's rows, from whatever module offers them (`ES5s`). The
+   * host carries them to the world server and reads nothing inside them.
+   * Absent module: no run happens, so there is nothing to carry.
+   */
+  const instanceResults = moduleCtx.stores!.instanceResults as InstanceResults | undefined;
   /**
    * What this game's quests have saved, as the world record needs it
    * (`ES5o`), from whatever module offers it. Absent module: no log rides a
@@ -1762,8 +1761,6 @@ async function main(): Promise<void> {
         return worldClient.queryPresence(names);
       },
     },
-    // The same instance as in the systems list below: its sheets are what get saved.
-    mastery: masteryOf(),
     ...(bodyRef ? { body: bodyRef } : {}),
     ...(magicRef ? { magic: magicRef } : {}),
     // Per-session intent/pickup budgets and the frame cap (roadmap T1).
@@ -1792,7 +1789,9 @@ async function main(): Promise<void> {
       entities: () => creaturesRef?.creatures.entities() ?? [],
     },
     spawnPoint: spawn,
-    respawnAnchors: Object.values(loadDungeonContent(GAME.paths.dungeonsDir).entrances).map((e: any) => ({ name: e.name, x: e.x, z: e.z })),
+    // Where a character who logged out inside a run comes back (`ES5s`):
+    // the service answers, because which doors exist is a game's content.
+    respawnAnchors: dungeons?.respawnAnchors() ?? [],
     // "Start from": characters enter at the chosen point, not where they were saved.
     spawnOverridden: spawnOverride !== null,
     // Baked worlds: extent + coarse map for the client's far horizon.
@@ -1950,7 +1949,7 @@ async function main(): Promise<void> {
         // instanceResults is absent when the dungeons module is disabled.
         if (!dungeonFlushInFlight && instanceResults) {
           dungeonFlushInFlight = true;
-          void flushInstanceResults(instanceResults, (results) => worldClient.reportDungeonResults(results)).then(
+          void instanceResults.flush((results) => worldClient.reportDungeonResults(results)).then(
             ({ reported }) => {
               dungeonFlushInFlight = false;
               if (reported > 0) logWorldDungeonReported(worldLog, reported);
