@@ -216,7 +216,7 @@ describe("Track P3: Engine Respawn Systems on Shared SpawnPoolSoA", () => {
     });
     const veinHandle = pool.allocateSlot({
       key: "redwater-iron-1",
-      kind: RespawnKind.CivicVein,
+      kind: RespawnKind.FiniteNode,
       state: SlotState.Active,
       flags: PoolSlotFlags.Baseline | PoolSlotFlags.Persistent,
       archetypeId: "redwater-iron",
@@ -525,7 +525,7 @@ describe("Track P3: Engine Respawn Systems on Shared SpawnPoolSoA", () => {
     });
     pool1.allocateSlot({
       key: "redwater-iron-1",
-      kind: RespawnKind.CivicVein,
+      kind: RespawnKind.FiniteNode,
       flags: PoolSlotFlags.Baseline | PoolSlotFlags.Persistent,
       archetypeId: "redwater-iron",
       modelId: "iron",
@@ -1074,13 +1074,13 @@ describe("Track P3: Engine Respawn Systems on Shared SpawnPoolSoA", () => {
     const crate = spawnWorldCrate(sim, 20, -20);
     breaks.register(sim, crate, "compiled/crate-0", PROP_TABLE.archetypes["world:crate"]!.breakable!);
 
-    assert.ok(civicStore.getVein("civic:redwater-iron:0"), "civic vein seeded from compiled pool");
+    assert.ok(civicStore.getVein("node:redwater-iron:0"), "civic vein seeded from compiled pool");
 
     // Trigger depletion/death across all 5 and advance past all timers
     const avatar = makeAvatar(sim, 60, 0);
     const player = makeCivicPlayer(5, "Surveyor", avatar);
     civic.onEnter(player);
-    civic.onMessage(player, { kind: "civic", op: "extract", veinBatchId: "civic:redwater-iron:0", qty: 2 });
+    civic.onMessage(player, { kind: "civic", op: "extract", veinBatchId: "node:redwater-iron:0", qty: 2 });
 
     Health.current[goblin] = 0;
     sim.beginTick(1);

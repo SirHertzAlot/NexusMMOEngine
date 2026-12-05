@@ -4,7 +4,7 @@
   "platform": "linux-x64",
   "workloads": {
     "sim-tick-1000": {
-      "irPerOp": 14311824,
+      "irPerOp": 13829526,
       "unit": "tick",
       "n": 60
     },
@@ -14,62 +14,67 @@
       "n": 400
     },
     "physics-step-200": {
-      "irPerOp": 2412826,
+      "irPerOp": 2412746,
       "unit": "step",
       "n": 60
     },
     "crowd-tick-100": {
-      "irPerOp": 6039163,
+      "irPerOp": 5975253,
       "unit": "tick",
       "n": 60
     },
     "paths-batch-100": {
-      "irPerOp": 5524281,
+      "irPerOp": 5523679,
       "unit": "batch",
       "n": 20
     },
     "procgen-chunk": {
-      "irPerOp": 67658,
+      "irPerOp": 67657,
       "unit": "chunk",
       "n": 200
     },
     "picg-cook-staircase": {
-      "irPerOp": 211374,
+      "irPerOp": 206289,
       "unit": "cook",
       "n": 5
     },
     "meshopt-staircase": {
-      "irPerOp": 19774585,
+      "irPerOp": 19772754,
       "unit": "mesh",
       "n": 10
     },
     "dungeon-shell-30": {
-      "irPerOp": 523200092,
+      "irPerOp": 582813403,
       "unit": "shell",
       "n": 3
     },
     "prop-collision-tick": {
-      "irPerOp": 17638146,
+      "irPerOp": 3846984,
       "unit": "tick",
       "n": 60
     },
     "residents-tick": {
-      "irPerOp": 5018665,
+      "irPerOp": 3989418,
       "unit": "second",
       "n": 40
     },
     "channel-sectors-push": {
-      "irPerOp": 6697511,
+      "irPerOp": 6699178,
       "unit": "push",
       "n": 200
     },
     "channel-sectors-push-base64": {
-      "irPerOp": 12130617,
+      "irPerOp": 12472719,
       "unit": "push",
       "n": 200
     },
     "prop-bridge-tick": {
-      "irPerOp": 3794328,
+      "irPerOp": 2539792,
+      "unit": "tick",
+      "n": 60
+    },
+    "prop-collision-wide": {
+      "irPerOp": 8528997,
       "unit": "tick",
       "n": 60
     }

@@ -219,6 +219,33 @@ describe("Track A1 pure vein-trait modifiers", () => {
     assert.equal(resolveTraitById(byId, "deep-vein")?.craftTag, "Deep-Forged");
   });
 
+  it("a trait of four zeroes is an exact no-op, whatever it is called (ES6f)", () => {
+    // The engine used to short-circuit on `trait.id === "bog-standard"` —
+    // one game's trait id, written into `items/trait-modifiers.ts` as a
+    // string literal, which is why no boundary gate saw it. `ES6f` deleted
+    // both checks on the grounds that they were redundant, and this is that
+    // claim as a test rather than an assertion in a comment.
+    const baseStats = { power: 100, armour: 20 };
+    const zeroed: VeinTraitDef = {
+      id: "anything-at-all",
+      name: "Anything",
+      craftTag: "any",
+      powerBonusPct: 0,
+      durabilityBonusPct: 0,
+      staminaReductionPct: 0,
+      armourPenetrationPct: 0,
+    };
+    assert.deepEqual(applyTraitToItemViewStats(baseStats, 100, zeroed), applyTraitToItemViewStats(baseStats, 100, null));
+    assert.deepEqual(applyTraitToWeapon(BASE_WEAPON, zeroed), applyTraitToWeapon(BASE_WEAPON, null));
+
+    // And the other half of why the check was wrong: a trait that *is*
+    // called `bog-standard` and does something now does it, where the engine
+    // used to silently ignore it.
+    const named: VeinTraitDef = { ...zeroed, id: "bog-standard", powerBonusPct: 50 };
+    const stats = applyTraitToItemViewStats(baseStats, 100, named).stats;
+    assert.equal(stats.power, 150, "a trait with a bonus applies, whatever its id");
+  });
+
   it("applyTraitToItemViewStats handles all default traits, unknown/bog-standard no-ops, and edge bounds", () => {
     const baseStats = { power: 10, crit: 2 };
 

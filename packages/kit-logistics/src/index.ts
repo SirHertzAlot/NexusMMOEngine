@@ -12,6 +12,7 @@ export {
   CivicSurveyingRulesSchema,
   CivicVeinTemplateSchema,
   EMPTY_CIVIC_RULES,
+  baselineTraitIdOf,
   computeContractTotals,
   computeSurveyBearing,
   effectiveContributionWeight,
