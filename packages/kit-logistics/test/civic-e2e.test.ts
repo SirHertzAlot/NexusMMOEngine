@@ -36,20 +36,20 @@ import {
   CivicService,
   CivicWorldBridge,
   SqliteCivicStore,
-} from "@mmo-engine/engine-core/dist/src/civic/index.js";
+} from "../src/index.js";
 import * as C from "@mmo-engine/engine-core/dist/src/components.js";
-import { WalletSystem } from "../../src/wallet.js";
-import { GatheringSystem } from "../../src/index.js";
+import { WalletSystem } from "@mmo-engine/kit-economy/dist/src/wallet.js";
+import { GatheringSystem } from "@mmo-engine/kit-economy";
 import { ItemDefs, ItemService, type PoolItemLike } from "@mmo-engine/engine-core/dist/src/items/index.js";
-import { CivicTelemetryMetrics } from "@mmo-engine/engine-core/dist/src/logging/index.js";
+import { CivicTelemetryMetrics } from "../src/civic-metrics.js";
 import { Gateway } from "@mmo-engine/engine-core/dist/src/net/gateway.js";
 import { makeHealthHttpHandler } from "@mmo-engine/engine-core/dist/src/net/health.js";
 import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
 import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 // @ts-expect-error: plain JS module outside the TS project
-import { createSystems as createCombatSystems } from "../../../../../modules/combat/server.js";
+import { createSystems as createCombatSystems } from "../../../../modules/combat/server.js";
 // @ts-expect-error: plain JS module outside the TS project
-import { createSystems as createCivicSystems, dispose as disposeCivicModule } from "../../../../../modules/civic/server.js";
+import { createSystems as createCivicSystems, dispose as disposeCivicModule } from "../../../../modules/civic/server.js";
 
 /**
  * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
@@ -57,7 +57,14 @@ import { createSystems as createCivicSystems, dispose as disposeCivicModule } fr
  * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
  * to survey or restore, so a test that wants a town reads the pack.
  */
-const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../", import.meta.url)), "content", "rules", "civic.json"));
+
+// Loaded by *path*, which tsc never checks: a wrong relative depth yields
+// `EMPTY_CIVIC_RULES` rather than an error, and the first failure is then a
+// `TypeError` deep in a case. This is `ES6c` paying for that once.
+if (SAMPLE_CIVIC_RULES.sites.length === 0) {
+  throw new Error("civic fixture not found: expected content/rules/civic.json relative to this test");
+}
 
 const LOOK = '{"gender":"male","parts":{"head":"Chr_Head_Male_03"},"colours":{}}';
 

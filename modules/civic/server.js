@@ -23,14 +23,12 @@ import { join } from "node:path";
 import { loadCivicRules } from "../../packages/rules/dist/src/index.js";
 import {
   CivicService,
+  CivicTelemetryMetrics,
   CivicWorldBridge,
   SqliteCivicStore,
-} from "../../packages/engine-core/dist/src/civic/index.js";
-import { CivicTelemetryMetrics } from "../../packages/engine-core/dist/src/logging/civic-metrics.js";
-import {
   exportCivicSnapshot,
   importCivicSnapshot,
-} from "../../packages/engine-core/dist/src/world/civic-sync.js";
+} from "@mmo-engine/kit-logistics";
 
 export function createSystems(ctx) {
   const config = ctx.config?.civic ?? {};

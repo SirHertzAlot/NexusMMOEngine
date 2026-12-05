@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "@mmo-engine/engine-core": "0.1.0",
+    "@mmo-engine/protocol": "^0.1.0",
+    "@mmo-engine/rules": "0.1.0",
+    "@mmo-engine/scatter": "0.1.0",
+    "better-sqlite3": "^13.0.3",
+    "bitecs": "0.3.40",
+    "zod": "^4.6.5"
+  },
+  "description": "The civic logistics this engine ships: restoration sites that wear with traffic, finite ore veins you have to survey for, settlement foundries that specialise, escrow contracts, and a provenance trail on every crafted item. Swap it or fork it.",
+  "devDependencies": {
+    "@mmo-engine/kit-economy": "0.1.0",
+    "@mmo-engine/world-server": "0.1.0",
+    "@types/better-sqlite3": "^9.6.0"
+  },
+  "main": "dist/src/index.js",
+  "name": "@mmo-engine/kit-logistics",
+  "private": true,
+  "scripts": {
+    "build": "node ../../scripts/dep-build.mjs @mmo-engine/engine-core && tsc -p tsconfig.json",
+    "test": "npm run build && node --expose-gc --test --test-force-exit \"dist/test/**/*.test.js\""
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "dist/src/index.d.ts",
+  "version": "0.1.0"
+}

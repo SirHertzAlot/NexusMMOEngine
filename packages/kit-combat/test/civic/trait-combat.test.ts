@@ -12,7 +12,7 @@ import { addComponent } from "bitecs";
 import { combatMove, IntentButton, Move, type ItemProvenanceView } from "@mmo-engine/protocol";
 import { engineDefaults, loadCivicRules, type LootRules, type VeinTraitDef } from "@mmo-engine/rules";
 import { CombatSystem } from "../../src/combat.js";
-import { applyTraitToItemViewStats, applyTraitToWeapon, IntegrateSystem, IntentSystem, ItemDefs, ItemService, loadGameRules, type PoolItemLike, resolveTraitById, SimWorld, SqliteCivicStore, type Weapon } from "@mmo-engine/engine-core";
+import { applyTraitToItemViewStats, applyTraitToWeapon, IntegrateSystem, IntentSystem, ItemDefs, ItemService, loadGameRules, type PoolItemLike, resolveTraitById, SimWorld, type Weapon } from "@mmo-engine/engine-core";
 import * as C from "@mmo-engine/engine-core";
 import { ATTACK_COST, DODGE_COST, StaminaSystem } from "../../src/stats/stamina-system.js";
 
@@ -422,26 +422,23 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
   });
 
   it("persists provenance and live trait modifiers across moveItem and equip", () => {
-    const store = new SqliteCivicStore(":memory:");
+    // The provenance comes from a map rather than `SqliteCivicStore` (`ES6c`):
+    // the store is `@mmo-engine/kit-logistics`'s, and what this case is about
+    // is `ItemService` keeping a trait across a move and an equip, not SQLite
+    // keeping a row. `setProvenanceLookup` takes a function, so a game with no
+    // civic module at all looks exactly like this. The round-trip through the
+    // real store is `kit-logistics/test/civic.test.ts`'s.
+    const provenance = new Map<number, ItemProvenanceView>();
     const items = new ItemService({ defs, loot: LOOT, tickHz: 30 });
     items.setTraitDefs(SAMPLE_CIVIC_RULES.traits);
-    items.setProvenanceLookup((id) => store.getProvenanceByItemId(id));
+    items.setProvenanceLookup((id) => provenance.get(id));
 
     const swordDef = defs.indexOf("iron-sword-1");
     const given = items.give(1, swordDef);
     assert.equal(given.ok, true);
     const itemId = given.itemId!;
 
-    const minted = store.mintProvenance({
-      veinBatchId: "highland-ridge-vein-1",
-      traitId: "deep-vein",
-      townId: "millhaven",
-      crafterId: 1,
-      crafterName: "Forgeon",
-      eraTag: "Restored Cart Span",
-      craftedAt: 1_700_000_000_000,
-    });
-    store.bindItemProvenance(itemId, minted.provenanceId);
+    provenance.set(itemId, makeProvenance(itemId, "deep-vein"));
 
     // Move item from character 1 to character 2 and equip on character 2
     assert.equal(items.moveItem(itemId, 1, 2), true);
@@ -455,7 +452,6 @@ describe("Track A1 ItemService view, weaponForCharacter & moveItem provenance pe
     const w2 = items.weaponForCharacter(2)!;
     assert.equal(w2.armourPenetrationPct, 12);
     assert.ok(w2.item.mass > defs.mass[swordDef]!);
-    store.close();
   });
 });
 

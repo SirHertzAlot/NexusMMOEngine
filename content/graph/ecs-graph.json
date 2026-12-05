@@ -3329,21 +3329,21 @@
       "confidence": "declared",
       "from": "system:civic",
       "kind": "reads",
-      "source": "packages/engine-core/src/civic/civic-service.ts:199",
+      "source": "packages/kit-logistics/src/civic-service.ts:199",
       "to": "field:Health.current"
     },
     {
       "confidence": "declared",
       "from": "system:civic",
       "kind": "reads",
-      "source": "packages/engine-core/src/civic/civic-service.ts:199",
+      "source": "packages/kit-logistics/src/civic-service.ts:199",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:civic",
       "kind": "reads",
-      "source": "packages/engine-core/src/civic/civic-service.ts:199",
+      "source": "packages/kit-logistics/src/civic-service.ts:199",
       "to": "field:Transform.pz"
     },
     {
@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "b9a1fa8ac589faf7543e787aa06d213e65b88441",
+    "builtFromCommit": "cd0adf2e57f651aaad0ebae48f43ed0b9a2d2630",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7636,7 +7636,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "ede56ddc5b69274a5a40e2d798adb571e3765bfc1f5b7bd055d78f41d573b06e",
+    "graphHash": "28dc4380bd4b77698cd75243bc16eeb572556b81df88162d33f4cbce9db63452",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7661,7 +7661,7 @@
       "modules/characters/module.json": "64066d43ae85a5dfa6616d9da2c21591e7f3b839ed9069ac72f9b268434fe253",
       "modules/chat/module.json": "3c9272de7ccc037eb80ef1a1b4d66a6e29479d4bfef09b91a12f1483982e45d2",
       "modules/civic/module.json": "bd4a9d935337b533267d4e8a5d18417a02579283a627fc2463c5e36b194ca6d2",
-      "modules/civic/server.js": "0bf51432e097f231ad29182db7e6feba37eb5a1948428ae6feb5b9901cec7ae1",
+      "modules/civic/server.js": "33c5a817ba86c954f76bc30c3f6f3ced12a4bd8583166f1e62b8d671895bf056",
       "modules/combat/module.json": "ae615ac7acfb0654d76414937106eedce1fd3070729d1abf8983d81c95c65684",
       "modules/combat/server.js": "eb374d765adcec397899119f88bb11806ef9499c2b4c0c99a3c7815c5cf413e0",
       "modules/core/module.json": "e4056a2b3f9dbde62122530b9b6d5ee5dc0d070decf30e662d9e7a820979f381",
@@ -7733,13 +7733,6 @@
       "packages/engine-core/src/characters/rules.ts": "631f194b633f2fc38afb8f9147e4b4270f14b2e5ad0f87d01b900165beccee53",
       "packages/engine-core/src/characters/store.ts": "a87d18f37dc4cbe5b1a31b4314c31c0b099bbf0372e5ec5becba5244fd4f4ea2",
       "packages/engine-core/src/chat.ts": "3293ee5e5e07ba56615ce17ba0c8cd825331c71ad8f7b2c1cb7b3aa823af53f4",
-      "packages/engine-core/src/civic/caravan-escort.ts": "66055405a4747aec98c4394bcb464455954c7ac182350d2ff2890e107e7becce",
-      "packages/engine-core/src/civic/civic-admin.ts": "15c7665bf8ff442765dfe8eed1a4e5be54a416a106e9fbc47b255bcfff9088a6",
-      "packages/engine-core/src/civic/civic-service.ts": "d166ab44f909b94081859f65f368a72b83f41f509014cbd9cc3f280644cbfff4",
-      "packages/engine-core/src/civic/civic-store.ts": "d073ca1edb4adb69287ac412a724ec778de2eb114ad4af86cf9a32560c98dcbd",
-      "packages/engine-core/src/civic/civic-world-bridge.ts": "7db1551f99ae77fa25e732b0fa9e4c606ecff872eb47cb8d4b39e1dcd38deb9b",
-      "packages/engine-core/src/civic/foundry-pivot.ts": "1be0b7b0fd92b3d9c3454bf34c0b9db5d9f369d1a3375a43dca4074f8bdbe2a2",
-      "packages/engine-core/src/civic/index.ts": "0fe309dca3325f06947ffdb83a2be07b716b54f1ecacb45a9de19d3a617a6e27",
       "packages/engine-core/src/combat-content.ts": "9565958f3a28834cb01124fa134818b418184f8a055a507b16deb0bd025f6ae0",
       "packages/engine-core/src/components.ts": "92515e1ce29b4d992c7dec7d44cc4498fdb9ba48f1ab7578ce1a348163865e53",
       "packages/engine-core/src/crafting/crafting-service.ts": "06d4b5abaf0e208f8a7c885224d3b2e74651b9d9f8066cde5fcf85aef2ecc7c6",
@@ -7753,7 +7746,7 @@
       "packages/engine-core/src/friends.ts": "1f77d58320f8bb7c6065a60cd9f414f26f7bb57b14c8307301f544185c9569cf",
       "packages/engine-core/src/guild.ts": "28f3c7face468677d27aebff1cca09cd291f58f485d0c4a1441098252989aba7",
       "packages/engine-core/src/hybrid-data-plane-bench.ts": "211c45e1750a4643ee00ea2c07a9b84996a5790a0cebba1a46cf576409a8bfa4",
-      "packages/engine-core/src/index.ts": "6904fe99a6021a5e56db265a034a2883c1b54e828d8d7f2bd9017afbfbd294cd",
+      "packages/engine-core/src/index.ts": "3d06e032c3779ad029aac9e39785442cb124a7ab457e22e9d47b9a75bd9a542f",
       "packages/engine-core/src/interact/collapse.ts": "5dc9de04fdf7f2630d122b2a1bf602c0fa39f4306ad365e14804a12c657bcd36",
       "packages/engine-core/src/interact/index.ts": "d8b5b613ee7ed0e936170488f3329260f274ac9c792bc117dddaa447a83ecc95",
       "packages/engine-core/src/interact/places-store.ts": "821758c3491eac0aa6046d2cde2b9e7461bec469b70a8e4db868a93730524640",
@@ -7769,8 +7762,7 @@
       "packages/engine-core/src/items/rebake.ts": "a9faf621efa22886c4b199a04ca1a48795c95f3ed4e8dd1bdde0701a0da0ab45",
       "packages/engine-core/src/items/trait-modifiers.ts": "d3e2d88de54d19d8b228f1311d4448cf1ff84f4562ee5515228c8fa0dd4f1998",
       "packages/engine-core/src/lockless-ring.ts": "f1253bb281cf249423e994656d54889e74eb7e72b9aa3cb13e5f0a3b006ed6f4",
-      "packages/engine-core/src/logging/civic-metrics.ts": "063e532040fe0e474f77ae52b5f51ffa0c48f06ddf970ca429a8ea2efed3c134",
-      "packages/engine-core/src/logging/index.ts": "8f779c11f4087bd2f9090fb0c5d57db07c2b3da04d85653390120a3bb0d8618a",
+      "packages/engine-core/src/logging/index.ts": "c4b14ab7516d760f06f24b9a0885ce3394d861fb6b594ab5ab3681624bd43f30",
       "packages/engine-core/src/modules.ts": "f7fe08deb3614291a5ebfda500f6778d2254e3efb05c5a621e7443b0dfd2073f",
       "packages/engine-core/src/movement.ts": "d98de3101f890473b1ec19e177f56ba127debd37004449e45cdf985072aa5a80",
       "packages/engine-core/src/native-systems.ts": "9f4167145b1bf2e1477215a8c3f62fdb745afbfab6b74456a50722e15d36a5a0",
@@ -7912,7 +7904,6 @@
       "packages/engine-core/src/world.ts": "cef8742e397da21cb04c67f142325a2a27b96a722afab38263c8ba3e6db46484",
       "packages/engine-core/src/world/atomic-ops.ts": "4712121c446e54b1af8a260e4a54e846b9d736a0a114f238340b55347aaa6b47",
       "packages/engine-core/src/world/character-sync.ts": "ddbe1fbcec9ede4cbad56cf9e982ccf96908a1b625f1ccc8450fdc385aa79d7a",
-      "packages/engine-core/src/world/civic-sync.ts": "884ea60ec53b58a8128f23d8f8f591a20332710b95165ece43e31cb92f798e64",
       "packages/engine-core/src/world/client.ts": "e5bcf05b46ac3d5260b82d214b5346f3387ff2463b49d7556564469a3102fc17",
       "packages/engine-core/src/world/fleet-boot.ts": "fbb450987d4bd7a6d5ff55a0c8fecbdd1cd44452b6bc4b8d74c4dd1b709a33de",
       "packages/engine-core/src/world/migration.ts": "b0c05725feaa749faf9e8724fe04c30663363cf9370d8f8f9486258f376a3922",
@@ -7956,6 +7947,15 @@
       "packages/kit-economy/src/vendor.ts": "41e518e89d17cd0776b849d75bf0dbf912385aa60ff76bf9303612f2f0a578cd",
       "packages/kit-economy/src/wallet-store.ts": "a8ef85c5dbe516922e1ddff8fabd66cfefb55c2a62d9e049123b3f020d1dbd81",
       "packages/kit-economy/src/wallet.ts": "e0841edcbb1cfbf822e67eb2fb48395e4765c656c690dcf70d5e33f73d3e8afa",
+      "packages/kit-logistics/src/caravan-escort.ts": "66055405a4747aec98c4394bcb464455954c7ac182350d2ff2890e107e7becce",
+      "packages/kit-logistics/src/civic-admin.ts": "15c7665bf8ff442765dfe8eed1a4e5be54a416a106e9fbc47b255bcfff9088a6",
+      "packages/kit-logistics/src/civic-metrics.ts": "063e532040fe0e474f77ae52b5f51ffa0c48f06ddf970ca429a8ea2efed3c134",
+      "packages/kit-logistics/src/civic-service.ts": "29f4086f9c5eba2e4da887cebde1d23bfcc835837bb17d33530d7b52b93a4d09",
+      "packages/kit-logistics/src/civic-store.ts": "d073ca1edb4adb69287ac412a724ec778de2eb114ad4af86cf9a32560c98dcbd",
+      "packages/kit-logistics/src/civic-sync.ts": "353a5059a0be6f902d7c2641c18a0033f2d3c42545224f1934eb095ecf6d8c57",
+      "packages/kit-logistics/src/civic-world-bridge.ts": "3e4967ebe1881810501dff168dc9d5e5b10728dde5a20e807695bb909fe90d6b",
+      "packages/kit-logistics/src/foundry-pivot.ts": "1be0b7b0fd92b3d9c3454bf34c0b9db5d9f369d1a3375a43dca4074f8bdbe2a2",
+      "packages/kit-logistics/src/index.ts": "df4905803e3741915f199c978ffbc848dfed70f69c16a817b0a37951febbcf44",
       "packages/kit-progress/src/index.ts": "b9e251deea63fd4e4ec13ce49b9591a46174155e69c105ca2563920fa720f29a",
       "packages/kit-progress/src/mastery-system.ts": "bd623e43bcc1fcc0d1c820a03f6cf9a20f31aee24a82738fabc3f9d2df7d9f26",
       "packages/kit-progress/src/mastery.ts": "7a01b37f70c07da9bb70d9f3b0a68745eab241c066ea937d089d46ee97e478ed",
@@ -12039,7 +12039,7 @@
       "name": "civic",
       "role": "simulation",
       "simName": "civic",
-      "source": "packages/engine-core/src/civic/civic-service.ts:196",
+      "source": "packages/kit-logistics/src/civic-service.ts:196",
       "tickIndex": 37
     },
     {

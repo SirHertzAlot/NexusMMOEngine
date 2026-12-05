@@ -59,3 +59,19 @@ export {
   type EscortEvaluationResult,
   type EscortParticipant,
 } from "./caravan-escort.js";
+export {
+  CIVIC_SNAPSHOT_VERSION,
+  CivicWorldSnapshotSchema,
+  MAX_CIVIC_SNAPSHOT_BYTES,
+  exportCivicSnapshot,
+  importCivicSnapshot,
+  type CivicSnapshotImportResult,
+  type CivicWorldSnapshot,
+  type ImportCivicSnapshotOptions,
+} from "./civic-sync.js";
+export {
+  CIVIC_METRICS_BYTES,
+  CIVIC_METRICS_MAGIC,
+  CivicTelemetryMetrics,
+  type CivicTelemetrySnapshot,
+} from "./civic-metrics.js";

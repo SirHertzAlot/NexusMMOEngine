@@ -23,24 +23,20 @@ import {
   createWebrpcRouter,
   type InventoryItem,
 } from "@mmo-engine/world-server";
-import { SqliteCivicStore } from "../../src/civic/civic-store.js";
-import { ItemService, loadItemDefs } from "../../src/items/index.js";
-import { LedgerKind } from "../../src/persist/item-ledger.js";
-import {
-  CIVIC_METRICS_BYTES,
-  CivicTelemetryMetrics,
-  LogMetricsPage,
-  type CivicTelemetrySnapshot,
-} from "../../src/logging/index.js";
+import { SqliteCivicStore } from "../src/civic-store.js";
+import { ItemService, loadItemDefs } from "@mmo-engine/engine-core/dist/src/items/index.js";
+import { LedgerKind } from "@mmo-engine/engine-core/dist/src/persist/item-ledger.js";
+import { CIVIC_METRICS_BYTES, CivicTelemetryMetrics, type CivicTelemetrySnapshot } from "../src/civic-metrics.js";
+import { LogMetricsPage } from "@mmo-engine/engine-core/dist/src/logging/index.js";
 import {
   CIVIC_SNAPSHOT_VERSION,
   CivicWorldSnapshotSchema,
   MAX_CIVIC_SNAPSHOT_BYTES,
   exportCivicSnapshot,
   importCivicSnapshot,
-} from "../../src/world/civic-sync.js";
+} from "../src/civic-sync.js";
 
-const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
+const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 const TEST_NOW = 1_700_000_000_000;
 
 function tableCount(store: SqliteCivicStore, table: string): number {
@@ -878,7 +874,7 @@ describe("Track C7a: Zero-Alloc CivicTelemetryMetrics SAB Gauges", () => {
   });
 
   it("executes 100k recordSweep calls within tight latency/allocation bounds and AGENTS.md §6 invariants", () => {
-    const srcPath = join(REPO, "packages", "engine-core", "src", "logging", "civic-metrics.ts");
+    const srcPath = join(REPO, "packages", "kit-logistics", "src", "civic-metrics.ts");
     const src = readFileSync(srcPath, "utf8");
     const recordStart = src.indexOf("public recordSweep(");
     const recordEnd = src.indexOf("public get activeVeins", recordStart);

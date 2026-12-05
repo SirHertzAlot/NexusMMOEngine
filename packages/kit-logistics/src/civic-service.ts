@@ -35,8 +35,8 @@ import type {
   CivicVeinView,
   ItemProvenanceView,
 } from "@mmo-engine/protocol";
-import { Health, Transform } from "../components.js";
-import type { AdminCommandContext, AdminCommandResult } from "../net/extension.js";
+import { Health, Transform } from "@mmo-engine/engine-core";
+import type { AdminCommandContext, AdminCommandResult } from "@mmo-engine/engine-core";
 import { runCivicAdminCommand } from "./civic-admin.js";
 import {
   INVALID_POOL_HANDLE,
@@ -44,12 +44,12 @@ import {
   RespawnKind,
   SlotState,
   type SpawnPoolSoA,
-} from "../pools/spawn-pool-soa.js";
-import type { GatewayExtension, ExtensionPlayer } from "../net/extension.js";
-import type { CivicTelemetryMetrics } from "../logging/civic-metrics.js";
-import type { SystemAccess } from "../system-access.js";
-import type { SimSystem } from "../systems.js";
-import type { SimWorld } from "../world.js";
+} from "@mmo-engine/engine-core";
+import type { GatewayExtension, ExtensionPlayer } from "@mmo-engine/engine-core";
+import type { CivicTelemetryMetrics } from "./civic-metrics.js";
+import type { SystemAccess } from "@mmo-engine/engine-core";
+import type { SimSystem } from "@mmo-engine/engine-core";
+import type { SimWorld } from "@mmo-engine/engine-core";
 import {
   computeRepairCost,
   SqliteCivicStore,

@@ -13,7 +13,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHooks, loadCivicRules, loadRules } from "@mmo-engine/rules";
 import { fnv1a32 } from "@mmo-engine/scatter";
-import { type CivicService, type CreatureSystem, DEFAULT_L2_CACHE_BYTES, DEFAULT_POOL_CAPACITY, Health, INVALID_POOL_HANDLE, type ItemService, RespawnKind, SimWorld, SlotState, SpawnPoolSoA, TILE_CACHE_SETTINGS, Transform } from "@mmo-engine/engine-core";
+import { type CreatureSystem, DEFAULT_L2_CACHE_BYTES, DEFAULT_POOL_CAPACITY, Health, INVALID_POOL_HANDLE, type ItemService, RespawnKind, SimWorld, SlotState, SpawnPoolSoA, TILE_CACHE_SETTINGS, Transform } from "@mmo-engine/engine-core";
 import { assembleServerSystems, type ServerModuleContext } from "@mmo-engine/engine-core/dist/src/modules.js";
 import { loadSpawnPoolFromDisk, saveSpawnPoolToDisk } from "@mmo-engine/engine-core/dist/src/pools/spawn-pool-io.js";
 import { compileSpawnPool } from "@mmo-engine/engine-core/dist/src/pools/spawn-pool-solver.js";
@@ -152,7 +152,12 @@ describe("Wave 2: pool-runtime-wiring across modules/* and server.ts", () => {
         creaturesRef = assembled.byName["creatures"] as CreatureSystem;
         itemsRef = assembled.byName["items"] as ItemService;
         const death = assembled.byName["death"] as DeathSystem;
-        const civic = assembled.extensions["civic"] as CivicService;
+        // One call, declared here rather than imported (`ES6c`): the class is
+        // `@mmo-engine/kit-logistics`'s now, and a combat kit's test should not
+        // import another kit to read a gateway extension. The *module* set this
+        // case boots does include civic, which is what makes the assertion
+        // below an integration check rather than a unit one.
+        const civic = assembled.extensions["civic"] as { poolSlotOf(key: string): number };
 
         assert.ok(creaturesRef, "creatures system assembled");
         assert.ok(death, "death system assembled");
