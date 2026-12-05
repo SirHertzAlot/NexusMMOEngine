@@ -30,6 +30,7 @@ import type { ExtensionPlayer, GatewayExtension } from "../net/extension.js";
 import type { TransportKind } from "../net/transport.js";
 import * as C from "../components.js";
 import type { DungeonContent } from "./content.js";
+import type { DungeonAnchor } from "../vocabulary.js";
 import { DungeonInstance, type InstanceMember, type InstanceResult } from "./instance.js";
 import type { ArmourKind, DungeonCombatFactory } from "./combat-slot.js";
 import type { DungeonWorldFactory } from "./world-slot.js";
@@ -189,6 +190,20 @@ export class InstanceManager implements GatewayExtension {
     } finally {
       for (const o of party) this.starting.delete(o.characterId!);
     }
+  }
+
+  /**
+   * Every door into a run, for the host placing a character who logged out
+   * inside one (`ES5s`).
+   *
+   * The host used to read `content/dungeons/entrances.json` itself through
+   * the content loader and cast each entry to `any`. This answers from the
+   * content this manager was opened with, so a game that keeps its doors
+   * some other way answers the same question its own way — and one with no
+   * doors answers with none, which is already how a run cannot be entered.
+   */
+  respawnAnchors(): readonly DungeonAnchor[] {
+    return Object.values(this.opts.content.entrances).map((e) => ({ name: e.name, x: e.x, z: e.z }));
   }
 
   /**

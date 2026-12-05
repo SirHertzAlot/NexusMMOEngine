@@ -210,8 +210,6 @@ import type { Weapon, CombatSkills, LessonTerms } from "./vocabulary.js";
 import type { BodyPort, MagicPort, WalletPort } from "./net/ports.js";
 import { hasComponent } from "bitecs";
 import { CharacterRef, God, Health, Transform } from "./components.js";
-import { loadDungeonContent } from "./dungeons/content.js";
-import { flushInstanceResults } from "./dungeons/results.js";
 import { expandPrefabs, worldNodes } from "@mmo-engine/scene";
 import { loadPrefabs, loadScenes, spawnSceneOnBoot } from "./scene-spawn.js";
 import type { SceneDoc } from "@mmo-engine/scene";
@@ -237,7 +235,7 @@ import { DEFAULT_WILDLIFE_TABLE, loadWildlifeTable, planWildlifeChunk } from "./
 import { loadNaturalWeapons, wildlifeCreatures, withWildlife } from "./procgen/wildlife-creatures.js";
 import { townSettlements } from "./procgen/wildlife-settlements.js";
 import type { RaidSettlement } from "./creatures.js";
-import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type MasteryService, type QuestRecords, type QuestService } from "./services.js";
+import { openEngineServices, type BreakService, type ChestService, type EngineServiceRegistry, type GatheringRecords, type GatheringService, type InstanceResults, type MasteryService, type QuestRecords, type QuestService } from "./services.js";
 
 /**
  * A numeric `MMO_*` variable, or `undefined` when it is unset or empty — so
@@ -1578,7 +1576,12 @@ async function main(): Promise<void> {
   const guildStore = moduleCtx.stores!.guildStore as import("./guild-store.js").SqliteGuildStore | undefined;
   const socialStore = moduleCtx.stores!.socialStore as import("./index.js").SqliteSocialStore | undefined;
   const partyStore = moduleCtx.stores!.partyStore as import("./index.js").SqlitePartyStore | undefined;
-  const instanceResults = moduleCtx.stores!.instanceResults as import("./dungeons/results.js").SqliteInstanceResultStore | undefined;
+  /**
+   * A finished run's rows, from whatever module offers them (`ES5s`). The
+   * host carries them to the world server and reads nothing inside them.
+   * Absent module: no run happens, so there is nothing to carry.
+   */
+  const instanceResults = moduleCtx.stores!.instanceResults as InstanceResults | undefined;
   /**
    * What this game's quests have saved, as the world record needs it
    * (`ES5o`), from whatever module offers it. Absent module: no log rides a
@@ -1769,7 +1772,9 @@ async function main(): Promise<void> {
       entities: () => creaturesRef?.creatures.entities() ?? [],
     },
     spawnPoint: spawn,
-    respawnAnchors: Object.values(loadDungeonContent(GAME.paths.dungeonsDir).entrances).map((e: any) => ({ name: e.name, x: e.x, z: e.z })),
+    // Where a character who logged out inside a run comes back (`ES5s`):
+    // the service answers, because which doors exist is a game's content.
+    respawnAnchors: dungeons?.respawnAnchors() ?? [],
     // "Start from": characters enter at the chosen point, not where they were saved.
     spawnOverridden: spawnOverride !== null,
     // Baked worlds: extent + coarse map for the client's far horizon.
@@ -1923,7 +1928,7 @@ async function main(): Promise<void> {
         // instanceResults is absent when the dungeons module is disabled.
         if (!dungeonFlushInFlight && instanceResults) {
           dungeonFlushInFlight = true;
-          void flushInstanceResults(instanceResults, (results) => worldClient.reportDungeonResults(results)).then(
+          void instanceResults.flush((results) => worldClient.reportDungeonResults(results)).then(
             ({ reported }) => {
               dungeonFlushInFlight = false;
               if (reported > 0) logWorldDungeonReported(worldLog, reported);

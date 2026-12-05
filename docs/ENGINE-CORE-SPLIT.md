@@ -518,6 +518,28 @@ Four changes make that possible:
    is no longer a list of files, because the list is empty; it holds the
    line itself, and `ES5o` onward can reuse it as it stands.
 
+14. **And the run-up gets shorter each time.**
+    *Done (ES5s, 2026-12-03.)* The dungeons, fourth time through the
+    same recipe, and by now it is a recipe: the host stops naming the
+    thing, and only then do the files move. Four holds came off and one
+    of them is the kind this stage exists to find. `server.ts` imported
+    the dungeon content loader and read a game's `entrances.json`
+    through an `(e: any)` to put a character who logged out underground
+    back at a door — so a game whose doors are not that file in that
+    shape could not place anybody, and the engine's entry point was
+    parsing game content to find out where to stand them. The manager
+    answers `respawnAnchors()` now, and answers with less than the file
+    holds: a name and two coordinates, not the radius, the rank or the
+    themes, because standing a character at a door has no business
+    knowing which layouts that door draws from. The other three were
+    the familiar kinds — a service row typed by importing a class
+    (`InstanceManager`), a store reached by its class to be drained
+    (`flushInstanceResults` called from the entry point on a cast
+    `ctx.stores` row, so reporting a dungeon imported a dungeon), and
+    two row types declared inside the dungeon code that the world
+    client and the gateway only forward, now vocabulary. Each one is a
+    coupling the first three kits also had, in a different costume.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to
