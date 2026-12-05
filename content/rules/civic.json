@@ -62,6 +62,8 @@
       "armourPenetrationPct": 15
     }
   ],
+  "baselineTraitId": "bog-standard",
+  "masterworkTraitId": "masterwork",
   "sites": [
     {
       "id": "redwater-bridge",

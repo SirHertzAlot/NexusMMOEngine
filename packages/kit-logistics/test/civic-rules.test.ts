@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { join, relative, sep } from "node:path";
 import {
   EMPTY_CIVIC_RULES,
+  baselineTraitIdOf,
   computeContractTotals,
   computeSurveyBearing,
   effectiveContributionWeight,
@@ -89,9 +90,13 @@ describe("civic rules schema & cross-checks", () => {
     const loaded = loadCivicRules("/definitely/absent/civic.json");
     assert.deepEqual(loaded, EMPTY_CIVIC_RULES);
     assert.deepEqual([loaded.sites, loaded.veins, loaded.foundries], [[], [], []]);
-    // One trait, because the schema needs one, and it is the id the civic
-    // code already short-circuits on, with no bonus to anything.
-    assert.deepEqual(loaded.traits.map((tr) => tr.id), ["bog-standard"]);
+    // One trait, because the schema needs one, with no bonus to anything —
+    // and since `ES6f` its id is just an id. It had to be `"bog-standard"`
+    // before, because ten places treated that exact spelling as "no trait",
+    // two of them in the engine's own item maths. `"plain"` here is the
+    // evidence that they are gone.
+    assert.deepEqual(loaded.traits.map((tr) => tr.id), ["plain"]);
+    assert.equal(baselineTraitIdOf(loaded), "plain", "with no declaration, the first trait is the baseline");
     const [neutral] = loaded.traits;
     assert.deepEqual(
       [neutral!.powerBonusPct, neutral!.durabilityBonusPct, neutral!.staminaReductionPct, neutral!.armourPenetrationPct],

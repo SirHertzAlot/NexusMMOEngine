@@ -292,6 +292,34 @@ describe("ES6d: the engine's run time does not read a game's civic rules", () =>
     assert.match(solver, /finiteNodes\?: readonly FiniteNodeInput\[\]/);
   });
 
+  it("names none of the game's trait ids, and no civic word in the pool (ES6f)", () => {
+    // Two things `ES6d`'s own gate could not see, because neither is a name
+    // it was looking for.
+    //
+    // `items/trait-modifiers.ts` had `trait.id === "bog-standard"` in it
+    // twice: a game's trait id, as a string literal, in the engine's item
+    // maths. It was also redundant — four zero percentages already do
+    // nothing — so it is gone, and `kit-combat`'s `trait-combat.test.ts`
+    // holds that claim as a test. The id is a declaration in the rules now
+    // (`baselineTraitId`).
+    //
+    // And the pool's third `RespawnKind` was `CivicVein`: one game's word
+    // for its ore seams, in the engine's binary format, where `ES6d` had
+    // already made the *input* generic. It is `FiniteNode` — the number
+    // stays `3`, because that is written into baked files.
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      const rel = file.slice(SRC.length + 1);
+      for (const literal of [/"bog-standard"/, /'bog-standard'/, /"masterwork"/]) {
+        assert.doesNotMatch(code(text), literal, `src/${rel} names a game's trait id`);
+      }
+      assert.doesNotMatch(code(text), /CivicVein\b/, `src/${rel} names a civic pool kind`);
+    }
+    const soa = code(read("pools/spawn-pool-soa.ts"));
+    assert.match(soa, /FiniteNode: 3,/, "the value is in the MMOS binary and must not move");
+    assert.doesNotMatch(code(read("pools/spawn-pool-solver.ts")), /civic:/, "the pool key prefix is not a kit's namespace");
+  });
+
   it("the one thing the host still needs from a game has something publishing it", () => {
     // What a trait *does* to an item stays in the engine: `VeinTraitDef` and
     // `items/trait-modifiers.ts` are item vocabulary, because "made of that

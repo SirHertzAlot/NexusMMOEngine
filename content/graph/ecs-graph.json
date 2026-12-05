@@ -3329,21 +3329,21 @@
       "confidence": "declared",
       "from": "system:civic",
       "kind": "reads",
-      "source": "packages/kit-logistics/src/civic-service.ts:199",
+      "source": "packages/kit-logistics/src/civic-service.ts:200",
       "to": "field:Health.current"
     },
     {
       "confidence": "declared",
       "from": "system:civic",
       "kind": "reads",
-      "source": "packages/kit-logistics/src/civic-service.ts:199",
+      "source": "packages/kit-logistics/src/civic-service.ts:200",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:civic",
       "kind": "reads",
-      "source": "packages/kit-logistics/src/civic-service.ts:199",
+      "source": "packages/kit-logistics/src/civic-service.ts:200",
       "to": "field:Transform.pz"
     },
     {
@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "c7e504eec159222b343e5e6981bc465e53c58e7c",
+    "builtFromCommit": "11d84befcefde8f6a3be1f8e7b0a72990c72b7c3",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7636,7 +7636,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "28dc4380bd4b77698cd75243bc16eeb572556b81df88162d33f4cbce9db63452",
+    "graphHash": "0f315084a9a27f5fd2755e06611af6f7d67c416f9d10ad0ce187cb034ff45214",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7760,7 +7760,7 @@
       "packages/engine-core/src/items/loot-dropper.ts": "d7620ee2f2139e3faf2a842e5e135d38942c7854d66ecdbc58a9c2004bd5322d",
       "packages/engine-core/src/items/loot-tables.ts": "e310fb9fcb328fdb396890eaf123e67b5f766705be50e111fafb5941bd6c0e92",
       "packages/engine-core/src/items/rebake.ts": "a9faf621efa22886c4b199a04ca1a48795c95f3ed4e8dd1bdde0701a0da0ab45",
-      "packages/engine-core/src/items/trait-modifiers.ts": "d3e2d88de54d19d8b228f1311d4448cf1ff84f4562ee5515228c8fa0dd4f1998",
+      "packages/engine-core/src/items/trait-modifiers.ts": "b60a89ba0e726db665acf25f78e11b154ffff06fb925774d85a898e09f55f5ee",
       "packages/engine-core/src/lockless-ring.ts": "f1253bb281cf249423e994656d54889e74eb7e72b9aa3cb13e5f0a3b006ed6f4",
       "packages/engine-core/src/logging/index.ts": "c4b14ab7516d760f06f24b9a0885ce3394d861fb6b594ab5ab3681624bd43f30",
       "packages/engine-core/src/modules.ts": "f7fe08deb3614291a5ebfda500f6778d2254e3efb05c5a621e7443b0dfd2073f",
@@ -7808,12 +7808,12 @@
       "packages/engine-core/src/persist/terrain-cache.ts": "dce733f9e94786477fa82b8c7bb942d1e3e999cc900ac5dcdec92cc711d194c6",
       "packages/engine-core/src/persist/terrain-tiles.ts": "b5229fb8221f15ab672fc11c24402a3f47a1252f6d6904f200c81d430ab089bd",
       "packages/engine-core/src/persist/world-catalog.ts": "bde2c474ee28aba90242dc5129dfb727410132d4f787c7928d6ee7c6b3cad55d",
-      "packages/engine-core/src/pools/bake-pools.ts": "cbbd6db6de0ea71af5eb7802e8eb2807913937d82fcb5d1392ccada36a8ad631",
+      "packages/engine-core/src/pools/bake-pools.ts": "1ad6f071eb58dd89a5abf4c473aec3ace3f845786ef18353836e376bad2c4bd5",
       "packages/engine-core/src/pools/index.ts": "ac226140373b1dfd88bffa1cfc97d9cc697c4dfa5d964043d54ecfb86d94a088",
       "packages/engine-core/src/pools/native-pool-bridge.ts": "3d044ac62f77f6954f651054e157d05705c2972ed2e960b48fdb4ef06d7815d8",
       "packages/engine-core/src/pools/spawn-pool-io.ts": "51f32a7742ad6ff000199ab89c071f9cf318c5c2d1ab94f795e6c19f35c7c202",
-      "packages/engine-core/src/pools/spawn-pool-soa.ts": "defbc41566b21325f2807394f28df2e1bb9800e35907c594184071b339f23379",
-      "packages/engine-core/src/pools/spawn-pool-solver.ts": "e6b87ca55a9633b974de715dd56d24f8472e4975ace29bfb1455bd79e2057307",
+      "packages/engine-core/src/pools/spawn-pool-soa.ts": "92ada5ab4a0bf3c5cd6af928c93cb2edea6e30338dce86e533127e79896df967",
+      "packages/engine-core/src/pools/spawn-pool-solver.ts": "c039baa85488dace80343791e49ca16991a0c796cdfb0212f555ae6f0fd78731",
       "packages/engine-core/src/preview-world.ts": "f83933f60b289a5fcb5d6d523b4da2e6888e951420d964ed0fa218a15b993360",
       "packages/engine-core/src/procgen/biome-registry.ts": "4299b74b7905d5441f07a8c08edddbfbe3117dfa94d08cc11ce194d7b4d73087",
       "packages/engine-core/src/procgen/chunk-source.ts": "e5fd4c271958cf75446f4e66fa133b8f996d4bd709681120259f555d7ea8ba4e",
@@ -7950,13 +7950,13 @@
       "packages/kit-logistics/src/caravan-escort.ts": "66055405a4747aec98c4394bcb464455954c7ac182350d2ff2890e107e7becce",
       "packages/kit-logistics/src/civic-admin.ts": "15c7665bf8ff442765dfe8eed1a4e5be54a416a106e9fbc47b255bcfff9088a6",
       "packages/kit-logistics/src/civic-metrics.ts": "063e532040fe0e474f77ae52b5f51ffa0c48f06ddf970ca429a8ea2efed3c134",
-      "packages/kit-logistics/src/civic-rules.ts": "fd108f573252a0edfc133e6bffde6798bfd399ebb4a946b2dd872e8c6f4e656d",
-      "packages/kit-logistics/src/civic-service.ts": "1f64f6d81d3f500f5dba107104ddd2ac28e42bfb03676970554f116714bef2e0",
-      "packages/kit-logistics/src/civic-store.ts": "428c71f7a54fce3e93e6ce7dbb56e2ef2d8b5828cce6cd33d3b20fd9b3e61e87",
+      "packages/kit-logistics/src/civic-rules.ts": "4b74e52c673a65e8496d71f70283a5eaa4ad1ecf2195365a3d46de6b6785d9be",
+      "packages/kit-logistics/src/civic-service.ts": "c38d3bc007237b0409929026f22ff65d2d75f44a3b7ede36bd853cdb552697e1",
+      "packages/kit-logistics/src/civic-store.ts": "562bb3cfa6753946ba10f1c6be23018ee85a88ec0a65f3edf7504eadfd0dd730",
       "packages/kit-logistics/src/civic-sync.ts": "353a5059a0be6f902d7c2641c18a0033f2d3c42545224f1934eb095ecf6d8c57",
       "packages/kit-logistics/src/civic-world-bridge.ts": "fca924f9b8cf92dbb5f7ef58c2557f51341e4c3ff0e0d7c3bfd8344e5d22a69f",
-      "packages/kit-logistics/src/foundry-pivot.ts": "be9a2f94c318dc6067bc861151f392af22ae0f3ccfe7d9a22406446ab1413704",
-      "packages/kit-logistics/src/index.ts": "e9ffb082046b3f9afb5660e7f145edcd45509b7981eff594c5e65d494e9e1a6e",
+      "packages/kit-logistics/src/foundry-pivot.ts": "10e2716ea07854e9ef80dcccf23adcdb3a490278c70401d89dedcc81e5e0d1f5",
+      "packages/kit-logistics/src/index.ts": "cb4686e6a062747e078e5bd6d7ef7c9d0a186ec343d1637604051c6f68a87858",
       "packages/kit-progress/src/index.ts": "b9e251deea63fd4e4ec13ce49b9591a46174155e69c105ca2563920fa720f29a",
       "packages/kit-progress/src/mastery-system.ts": "bd623e43bcc1fcc0d1c820a03f6cf9a20f31aee24a82738fabc3f9d2df7d9f26",
       "packages/kit-progress/src/mastery.ts": "7a01b37f70c07da9bb70d9f3b0a68745eab241c066ea937d089d46ee97e478ed",
@@ -12040,7 +12040,7 @@
       "name": "civic",
       "role": "simulation",
       "simName": "civic",
-      "source": "packages/kit-logistics/src/civic-service.ts:196",
+      "source": "packages/kit-logistics/src/civic-service.ts:197",
       "tickIndex": 37
     },
     {
