@@ -9,7 +9,7 @@
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type GuildRank, type GuildRecord, type GuildStore } from "@mmo-engine/engine-core";
+import { type GuildRecord, type GuildStore } from "@mmo-engine/engine-core";
 import { GUILD_LOG_KEEP } from "./guild.js";
 
 const DDL = `
@@ -78,7 +78,7 @@ export class SqliteGuildStore implements GuildStore {
     for (const m of this.db
       .prepare("SELECT guild, name, rank, joined_at FROM guild_members ORDER BY guild, seq")
       .all() as Array<{ guild: number; name: string; rank: string; joined_at: number }>) {
-      guilds.get(m.guild)?.members.push({ name: m.name, rank: m.rank as GuildRank, joinedAt: m.joined_at });
+      guilds.get(m.guild)?.members.push({ name: m.name, rank: m.rank, joinedAt: m.joined_at });
     }
     const log = this.db.prepare("SELECT guild, at, text FROM guild_log ORDER BY seq").all() as Array<{
       guild: number;

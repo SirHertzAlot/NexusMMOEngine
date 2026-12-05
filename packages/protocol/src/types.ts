@@ -510,7 +510,23 @@ export interface PartyState {
   invite?: { from: string };
 }
 
-export type GuildRank = "leader" | "officer" | "member" | "recruit";
+/**
+ * A guild rank, as an opaque display string (ES8a). The engine does not know
+ * which ranks exist: the vocabulary and the hierarchy belong to whichever
+ * social kit a game runs, so a game with five ranks, or with `knight` and
+ * `squire`, is a kit the server loads rather than a protocol change. The
+ * wire bounds it to a short non-empty string and nothing more.
+ *
+ * A client that needs the order (to offer a promotion, say) reads
+ * `GuildState.ranks`, which carries the running game's ladder; it must not
+ * assume any particular name.
+ */
+export type GuildRank = string;
+
+/** Longest rank name the wire carries. Which names exist is the game's answer. */
+export const GUILD_RANK_WIRE_MAX = 24;
+/** Longest message of the day the wire carries. A game's own cap is its kit's (kit-social: 200). */
+export const GUILD_MOTD_WIRE_MAX = 2000;
 
 /**
  * C→S (0x11, S4): a guild op. `create` takes `name` (3-24) and `tag` (2-5
@@ -537,6 +553,12 @@ export interface GuildMemberInfo {
  * S→C (0x11, S4): the receiver's guild, sent whenever it changes. `name` is
  * "" (and `members` empty) when in none; `log` is the change log, for
  * officers and the leader only; `invite` is a pending invite (60 s).
+ *
+ * `ranks` is the running game's rank ladder, lowest first, as its social kit
+ * declares it (ES8a). It is how a client works out what a promotion would be
+ * without knowing any rank name in advance; the top of the list is the rank
+ * a game may treat as the one in charge. It is empty when the server has no
+ * guilds enabled.
  */
 export interface GuildState {
   kind: "guild";
@@ -544,6 +566,7 @@ export interface GuildState {
   tag: string;
   motd: string;
   rank: GuildRank | null;
+  ranks: GuildRank[];
   members: GuildMemberInfo[];
   log: Array<{ at: number; text: string }>;
   invite?: { from: string; guild: string };
@@ -562,7 +585,7 @@ export interface NamesMessage {
 }
 
 /** Increment when the catalog gains a message or changes a shape. */
-export const PROTOCOL_VERSION = 32; // v32 (2026-11-15): stackable items (CF6: ItemView.count/maxStack, actions split/combine) and custom damageStages on welcome (DE1). v31 (2026-11-13): grid bags (CF6): item action `move`, `InventoryMessage.grid` and `ItemView.at`. v30 (2026-11-11): 0x28 FX presentation (fx-spawn/fx-update/fx-kill + FxState). v29 (2026-11-03): Delta.positions, position-only transform rows (PositionBlock). v28 (2026-10-24): 0x27 interact, world chests. v27 (2026-10-23): 0x26 border, cross-region view (observer hello). v26 v26 (2026-10-23): 0x25 DeltaSet, interest management (per-tick deltas arrive as sector entries). v25 (2026-10-17): 0x24 gather, resource nodes and the materials pouch. v24 (2026-10-14): chunk-streaming tile request/response on 0x22/0x23 (0x21 was already EC1 trade). v23 (2026-10-08): EC1 economy — 0x21 trade and wallet. v22 (2026-10-08): M5 combat abilities — 0x1d ability, 0x1e telegraph, 0x1f status, 0x20 duel. v21 (2026-10-03): 0x1c magic, mana and spells. v20 (2026-10-03): 0x1b skills, disarmed on 0x16 hit (M4). v19 (2026-10-03): 0x1a treat, Medicine (M4). v18 (2026-10-03): 0x19 stance, the player's technique and aim (M3). v17: 0x18 body, body parts on 0x16 hit and causes on 0x17 life (M2).
+export const PROTOCOL_VERSION = 33; // v33 (2026-12-05): opaque guild ranks (ES8a: GuildRank is a string, GuildState.ranks carries the game's ladder). v32 (2026-11-15): stackable items (CF6: ItemView.count/maxStack, actions split/combine) and custom damageStages on welcome (DE1). v31 (2026-11-13): grid bags (CF6): item action `move`, `InventoryMessage.grid` and `ItemView.at`. v30 (2026-11-11): 0x28 FX presentation (fx-spawn/fx-update/fx-kill + FxState). v29 (2026-11-03): Delta.positions, position-only transform rows (PositionBlock). v28 (2026-10-24): 0x27 interact, world chests. v27 (2026-10-23): 0x26 border, cross-region view (observer hello). v26 v26 (2026-10-23): 0x25 DeltaSet, interest management (per-tick deltas arrive as sector entries). v25 (2026-10-17): 0x24 gather, resource nodes and the materials pouch. v24 (2026-10-14): chunk-streaming tile request/response on 0x22/0x23 (0x21 was already EC1 trade). v23 (2026-10-08): EC1 economy — 0x21 trade and wallet. v22 (2026-10-08): M5 combat abilities — 0x1d ability, 0x1e telegraph, 0x1f status, 0x20 duel. v21 (2026-10-03): 0x1c magic, mana and spells. v20 (2026-10-03): 0x1b skills, disarmed on 0x16 hit (M4). v19 (2026-10-03): 0x1a treat, Medicine (M4). v18 (2026-10-03): 0x19 stance, the player's technique and aim (M3). v17: 0x18 body, body parts on 0x16 hit and causes on 0x17 life (M2).
 // v15 (2026-10-03): guild chat channel, guild ops and state on 0x11, names tag column filled (S4).
 // v14 (2026-10-03): party chat channel, party ops and state on 0x11 (S3).
 // v13 (2026-10-02): 0x17 life (death/respawn, M2b).
