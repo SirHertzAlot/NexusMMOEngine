@@ -13,20 +13,21 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { addComponent } from "bitecs";
-import { type CivicRules, loadCivicRules, loadRules } from "@mmo-engine/rules";
+import { loadRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "../src/index.js";
 import {
   CivicService,
   SqliteCivicStore,
   runCivicAdminCommand,
-} from "@mmo-engine/engine-core/dist/src/civic/index.js";
+} from "../src/index.js";
 import { Health, Transform } from "@mmo-engine/engine-core/dist/src/components.js";
-import { WalletSystem } from "../../src/wallet.js";
+import { WalletSystem } from "@mmo-engine/kit-economy/dist/src/wallet.js";
 import { ItemService, ItemWhere, loadItemDefs } from "@mmo-engine/engine-core/dist/src/items/index.js";
 import { assembleServerSystems } from "@mmo-engine/engine-core/dist/src/modules.js";
 import type { ExtensionPlayer } from "@mmo-engine/engine-core/dist/src/net/extension.js";
 import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
 
-const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
+const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 
 /**
  * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
@@ -35,6 +36,13 @@ const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
  * to survey or restore, so a test that wants a town reads the pack.
  */
 const SAMPLE_CIVIC_RULES = loadCivicRules(join(REPO, "content", "rules", "civic.json"));
+
+// Loaded by *path*, which tsc never checks: a wrong relative depth yields
+// `EMPTY_CIVIC_RULES` rather than an error, and the first failure is then a
+// `TypeError` deep in a case. This is `ES6c` paying for that once.
+if (SAMPLE_CIVIC_RULES.sites.length === 0) {
+  throw new Error("civic fixture not found: expected content/rules/civic.json relative to this test");
+}
 
 function makeRules(): CivicRules {
   return structuredClone(SAMPLE_CIVIC_RULES);

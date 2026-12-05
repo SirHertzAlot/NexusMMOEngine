@@ -1,3 +1,29 @@
+/**
+ * The rules this kit reads (`ES6e`): the shape of `content/rules/civic.json`,
+ * its loader and what can be computed from it without a world. This was
+ * `@mmo-engine/rules`' `civic.ts` until the engine stopped naming it.
+ */
+export {
+  CivicContractsRulesSchema,
+  CivicFoundryDefSchema,
+  CivicRulesSchema,
+  CivicSiteDefSchema,
+  CivicStageDefSchema,
+  CivicSurveyingRulesSchema,
+  CivicVeinTemplateSchema,
+  EMPTY_CIVIC_RULES,
+  computeContractTotals,
+  computeSurveyBearing,
+  effectiveContributionWeight,
+  loadCivicRules,
+  parseCivicRules,
+  type CivicFoundryDef,
+  type CivicRules,
+  type CivicSiteDef,
+  type CivicStageDef,
+  type CivicVeinTemplate,
+} from "./civic-rules.js";
+
 export {
   SqliteCivicStore,
   CIVIC_SCHEMA_VERSION,
@@ -59,3 +85,19 @@ export {
   type EscortEvaluationResult,
   type EscortParticipant,
 } from "./caravan-escort.js";
+export {
+  CIVIC_SNAPSHOT_VERSION,
+  CivicWorldSnapshotSchema,
+  MAX_CIVIC_SNAPSHOT_BYTES,
+  exportCivicSnapshot,
+  importCivicSnapshot,
+  type CivicSnapshotImportResult,
+  type CivicWorldSnapshot,
+  type ImportCivicSnapshotOptions,
+} from "./civic-sync.js";
+export {
+  CIVIC_METRICS_BYTES,
+  CIVIC_METRICS_MAGIC,
+  CivicTelemetryMetrics,
+  type CivicTelemetrySnapshot,
+} from "./civic-metrics.js";

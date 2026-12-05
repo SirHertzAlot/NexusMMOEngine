@@ -25,7 +25,7 @@ import type {
   CivicHistoryEventType,
   SqliteCivicStore,
   StoredContractStatus,
-} from "../civic/civic-store.js";
+} from "./civic-store.js";
 
 export const CIVIC_SNAPSHOT_VERSION = 1 as const;
 /** Size ceiling for serialized civic snapshot JSON payloads (2 MiB, fits within world shard payload). */

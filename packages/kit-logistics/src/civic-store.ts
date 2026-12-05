@@ -23,7 +23,8 @@ import type {
   CivicVeinView,
   ItemProvenanceView,
 } from "@mmo-engine/protocol";
-import type { CivicFoundryDef, CivicRules, CivicSiteDef, VeinTraitDef } from "@mmo-engine/rules";
+import type { VeinTraitDef } from "@mmo-engine/rules";
+import type { CivicFoundryDef, CivicRules, CivicSiteDef } from "./civic-rules.js";
 
 export const CIVIC_SCHEMA_VERSION = 1;
 

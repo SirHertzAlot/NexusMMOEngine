@@ -21,19 +21,20 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { addComponent, defineQuery, entityExists, hasComponent } from "bitecs";
-import { type CivicRules, loadCivicRules } from "@mmo-engine/rules";
+import { type CivicRules, loadCivicRules } from "../src/index.js";
 import { fnv1a32, parseSpawnTableJSON } from "@mmo-engine/scatter";
-import { AssetRef, BodyConfig, Breakable, CharacterRef, CivicService, CreatureSystem, Health, INVALID_POOL_HANDLE, loadGameRules, PlayerIntent, PoolSlotFlags, RespawnKind, type ResourceNodeSpec, SimWorld, SlotState, SpawnPoolSoA, spawnScatterEntity, SqliteCivicStore, Transform, Velocity } from "@mmo-engine/engine-core";
+import { AssetRef, BodyConfig, Breakable, CharacterRef, CreatureSystem, Health, INVALID_POOL_HANDLE, loadGameRules, PlayerIntent, PoolSlotFlags, RespawnKind, type ResourceNodeSpec, SimWorld, SlotState, SpawnPoolSoA, spawnScatterEntity, Transform, Velocity } from "@mmo-engine/engine-core";
+import { CivicService, SqliteCivicStore } from "../src/index.js";
 import { buildSpawn } from "@mmo-engine/engine-core/dist/src/admin/spawn.js";
 import { SqlitePlacesStore } from "@mmo-engine/engine-core/dist/src/interact/index.js";
 import type { ExtensionPlayer } from "@mmo-engine/engine-core/dist/src/net/extension.js";
 import { compileSpawnPool } from "@mmo-engine/engine-core/dist/src/pools/spawn-pool-solver.js";
 import { DeathRespawnPool, DeathSystem } from "@mmo-engine/kit-combat";
-import { breakDefsOf, BreakSystem } from "../../src/breaks.js";
-import { ChestSystem } from "../../src/chests.js";
-import { GatheringSystem } from "../../src/gathering.js";
-import { SqliteGatheringStore } from "../../src/gathering-store.js";
-import { WalletSystem } from "../../src/wallet.js";
+import { breakDefsOf, BreakSystem } from "@mmo-engine/kit-economy/dist/src/breaks.js";
+import { ChestSystem } from "@mmo-engine/kit-economy/dist/src/chests.js";
+import { GatheringSystem } from "@mmo-engine/kit-economy/dist/src/gathering.js";
+import { SqliteGatheringStore } from "@mmo-engine/kit-economy/dist/src/gathering-store.js";
+import { WalletSystem } from "@mmo-engine/kit-economy/dist/src/wallet.js";
 
 /**
  * The sample game's civic rules (`ES6b`). They were `DEFAULT_CIVIC_RULES`
@@ -41,7 +42,13 @@ import { WalletSystem } from "../../src/wallet.js";
  * game pack; the engine ships `EMPTY_CIVIC_RULES` now, which has nothing
  * to survey or restore, so a test that wants a town reads the pack.
  */
-const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../../", import.meta.url)), "content", "rules", "civic.json"));
+const SAMPLE_CIVIC_RULES = loadCivicRules(join(fileURLToPath(new URL("../../../../", import.meta.url)), "content", "rules", "civic.json"));
+
+// Loaded by *path*, which tsc never checks (`ES6c`): a wrong relative depth
+// yields `EMPTY_CIVIC_RULES` rather than an error.
+if (SAMPLE_CIVIC_RULES.veins.length === 0) {
+  throw new Error("civic fixture not found: expected content/rules/civic.json relative to this test");
+}
 
 const GAME = loadGameRules();
 
@@ -995,7 +1002,7 @@ describe("Track P3: Engine Respawn Systems on Shared SpawnPoolSoA", () => {
       bounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 },
       groundHeightAt: () => 0,
       spawnTable: PROP_TABLE,
-      civicRules,
+      finiteNodes: civicRules.veins,
       creatureSpawns: [{ key: "lair/goblin-0", kind: "goblin", x: -30, z: 15, count: 1, respawnSeconds: 2 }],
       resources: [{ key: "compiled/tree-0", material: "yew-log", x: 10, z: 10, maxStock: 2, regrowHours: 5 / 3600 }],
       chests: [{ key: "compiled/chest-0", x: -10, z: -10, refillSeconds: 3 }],

@@ -9,7 +9,8 @@
  *   damaged civic infrastructure contributions (with strict overshoot clamping)
  */
 
-import type { CivicFoundryDef, VeinTraitDef } from "@mmo-engine/rules";
+import type { VeinTraitDef } from "@mmo-engine/rules";
+import type { CivicFoundryDef } from "./civic-rules.js";
 import type { StoredFoundry } from "./civic-store.js";
 
 export const REPAIR_KIT_MATERIAL_ID = "repair-kit";

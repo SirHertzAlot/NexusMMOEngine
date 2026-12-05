@@ -168,6 +168,14 @@ test("the engine declares what it asks for instead", () => {
   // outside this repository, each exported rather than reachable only by a
   // deep path into dist.
   const index = code("index.ts");
-  assert.match(index, /export type \{ ExtensionPlayer, GatewayExtension, QuestExtension \} from "\.\/net\/extension\.js";/);
+  // The names, not the line: `ES6c` added `AdminExtension` and its two
+  // context types to the same export, and a kit outside this repository
+  // cares which names it can import, not how they are grouped.
+  const extensionExport = /export type \{([^}]*)\} from "\.\/net\/extension\.js";/.exec(index);
+  assert.ok(extensionExport, "the public entry should export the extension contracts");
+  const exported = (extensionExport[1] as string).split(",").map((n) => n.trim());
+  for (const name of ["ExtensionPlayer", "GatewayExtension", "QuestExtension"]) {
+    assert.ok(exported.includes(name), `the public entry should export ${name}`);
+  }
   assert.match(index, /export \{ hash \} from "\.\/procgen\/ecology\.js";/);
 });

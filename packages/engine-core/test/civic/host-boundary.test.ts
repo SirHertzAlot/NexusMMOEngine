@@ -1,10 +1,12 @@
 /**
- * The host stops naming the civic slice (roadmap `ES6a`).
+ * The engine does not name, and no longer holds, the civic slice
+ * (roadmap `ES6a` and `ES6c`).
  *
- * The run-up before the files move, the same shape `ES5s` was for the
- * dungeons and `ES5u` for the social books. The civic code is still in
- * `engine-core/src/civic/` — that is `ES6b` — but nothing in the engine's
- * *host* reaches it by name any more, and this file is what says so.
+ * `ES6a` was the run-up before the files moved, the same shape `ES5s` was
+ * for the dungeons and `ES5u` for the social books: nothing in the engine's
+ * *host* reaches the slice by name. `ES6c` then moved the nine files to
+ * `@mmo-engine/kit-logistics`, so the last three cases hold the stronger
+ * thing — that the engine has no civic file left at all.
  *
  * There were four holds, and each was a different kind:
  *
@@ -30,14 +32,16 @@
  * `/metrics/civic` written into it. The path comes from whoever publishes
  * the gauges.
  *
- * What is *not* gated here, deliberately: `logging/civic-metrics.ts` and
- * `@mmo-engine/rules`'s civic schema are still the engine's, and
- * `world/civic-sync.ts` still holds the codec. Those move at `ES6b`. The
- * line this file draws is the host's, not the package's.
+ * What is *not* gated here, and is written down rather than worked around:
+ * `@mmo-engine/rules` still holds the civic schema, because
+ * `pools/spawn-pool-solver.ts` takes a `CivicRules` to read one array out of
+ * it. That is a hold of kind 2 above, and it is `ES6d`'s work; the kit's own
+ * boundary test fails when it is fixed, as the reminder to move the schema in
+ * the same change.
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -64,6 +68,16 @@ function specifiers(text: string): string[] {
 }
 
 /** The engine files that make up the host and its net layer. */
+/** Every `.ts` under the engine's `src`, recursively. */
+function sources(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) sources(full, out);
+    else if (entry.name.endsWith(".ts")) out.push(full);
+  }
+  return out;
+}
+
 const HOST = ["server.ts", "services.ts", "net/gateway.ts", "net/health.ts"] as const;
 
 /** What the host used to name. None of these may appear in it. */
@@ -151,12 +165,143 @@ describe("ES6a: the host does not name the civic slice", () => {
     }
   });
 
-  it("the console word is the service's own, declared beside the rules it enforces", () => {
-    // `CivicService` carries `adminCommand` and `runAdminCommand`, so when
-    // the class moves to the kit at `ES6b` the console command moves with
-    // it and the engine needs no edit.
-    const svc = code(read("civic/civic-service.ts"));
-    assert.match(svc, /readonly adminCommand = "civic";/);
-    assert.match(svc, /runAdminCommand\(args: unknown, actor: string, ctx: AdminCommandContext\)/);
+});
+
+describe("ES6c: the engine has no civic code left", () => {
+  const files = sources(SRC);
+
+  it("has no civic source file: not a civic/ directory, not the sync, not the metrics", () => {
+    // These three were the last holdouts, and two of them were reachable
+    // from the engine's own barrels (`index.ts` re-exported `civic/index.js`,
+    // `logging/index.ts` re-exported the metrics), which is why a reviewer
+    // would not have spotted them as a game's code.
+    for (const gone of [join("world", "civic-sync.ts"), join("logging", "civic-metrics.ts")]) {
+      assert.equal(existsSync(join(SRC, gone)), false, `src/${gone} should be in @mmo-engine/kit-logistics now`);
+    }
+    // The directory, if a working tree still has it: `git mv` leaves it
+    // behind empty and git does not track an empty directory, so asserting
+    // it is gone would pass in CI and fail in the container that did the
+    // move. What matters is that it holds nothing.
+    const civicDir = join(SRC, "civic");
+    assert.deepEqual(existsSync(civicDir) ? readdirSync(civicDir) : [], []);
+    assert.equal(
+      files.filter((f) => /civic/i.test(f.slice(SRC.length))).length,
+      0,
+      "no engine source file is named after the slice",
+    );
+  });
+
+  it("no engine source imports the slice, or any kit", () => {
+    // The second half is the one that matters beyond civic: an engine that
+    // imports a kit is an engine with that kit as a dependency, whatever the
+    // package manifest says.
+    for (const file of files) {
+      for (const spec of specifiers(readFileSync(file, "utf8"))) {
+        const rel = file.slice(SRC.length + 1);
+        assert.doesNotMatch(spec, /civic/i, `src/${rel} imports ${spec}`);
+        assert.doesNotMatch(spec, /^@mmo-engine\/kit-/, `src/${rel} imports a kit (${spec})`);
+      }
+    }
+  });
+
+  it("names none of the slice's classes anywhere in src, and exports none of them", () => {
+    // `CIVIC_NAMES` was the host's list at `ES6a`; it is the whole package's
+    // now. The one civic word the engine still has is the *schema's*, through
+    // `@mmo-engine/rules`, for the reason in this file's header.
+    for (const file of files) {
+      const text = code(readFileSync(file, "utf8"));
+      for (const name of CIVIC_NAMES) {
+        assert.doesNotMatch(text, new RegExp(`\\b${name}\\b`), `src/${file.slice(SRC.length + 1)} names ${name}`);
+      }
+    }
+    // The public entry *does* name four civic words, and should: the
+    // interfaces `services.ts` declares (`CivicService`, `CivicRecords`,
+    // `CivicBridges`, `CivicBridge`) are what the host calls, and `ES6a`
+    // declared them without exporting them — so until `ES6c` a kit could not
+    // show its class satisfies the thing the host asks for. What the entry
+    // must not do is name an implementation.
+    const entry = code(read("index.ts"));
+    for (const name of CIVIC_NAMES) {
+      assert.doesNotMatch(entry, new RegExp(`\\b${name}\\b`), `the public entry exports ${name}`);
+    }
+    for (const declared of ["CivicService", "CivicRecords", "CivicBridges", "CivicBridge"]) {
+      assert.match(entry, new RegExp(`\\b${declared}\\b`), `${declared} is declared here, so a kit must be able to import it`);
+    }
+  });
+});
+
+/**
+ * `ES6d`: the running engine no longer reads a game's civic rules.
+ *
+ * `ES6c` moved the code and `ES6a`'s gate was happy, but two holds survived
+ * both because neither is a civic *name*: `server.ts` called
+ * `loadCivicRules(GAME.paths.civicRulesFile)` and handed the parsed rules to
+ * the module that owns them, and `pools/spawn-pool-solver.ts` took a whole
+ * `CivicRules` as an option to read one array out of it. The specifier was
+ * `@mmo-engine/rules`, which is the engine's own package, and `loadCivicRules`
+ * was not in `CIVIC_NAMES` — so a gate asking "does the host name the slice?"
+ * answered no while the host was parsing the slice's rules file.
+ *
+ * Which is the `ES5u` lesson in a third costume: a gate over names sees names.
+ * So this block asks what the code *does* — who loads, who declares, and
+ * whether the one thing the host still needs from a game (its trait list) has
+ * something on the other end publishing it.
+ */
+describe("ES6d: the engine's run time does not read a game's civic rules", () => {
+  const files = sources(SRC);
+
+  it("the host loads no rules of its own", () => {
+    for (const rel of HOST) {
+      const text = code(read(rel));
+      assert.doesNotMatch(text, /loadCivicRules/, `src/${rel} loads a game's civic rules`);
+      assert.doesNotMatch(text, /\bCivicRules\b/, `src/${rel} names a game's civic rules type`);
+    }
+    // And it hands over the path instead, the way every other module is given
+    // one. `modules/civic/server.js` has read `config.rulesFile` since `ES6a`.
+    assert.match(code(read("server.ts")), /rulesFile: GAME\.paths\.civicRulesFile/);
+  });
+
+  it("nothing in the engine names them at all (ES6e)", () => {
+    // `ES6d` left exactly one: `pools/bake-pools.ts`, a CLI that read
+    // `civic.json` *as civic rules* to find the array the solver wanted.
+    // `ES6e` reads it as a file of finite nodes — six fields, a loose schema,
+    // other keys none of the baker's business — and the civic schema moved to
+    // the kit that implements it. A list rather than a count, so a new one is
+    // named in review rather than counted past.
+    const names = files
+      .filter((f) => /\bCivicRules\b|loadCivicRules|parseCivicRules/.test(code(readFileSync(f, "utf8"))))
+      .map((f) => f.slice(SRC.length + 1))
+      .sort();
+    assert.deepEqual(names, [], "a file in the engine reads a game's civic rules");
+
+    // What the engine keeps is the trait definition, and it keeps it because
+    // `items/trait-modifiers.ts` is its implementor (`ES5v`'s rule).
+    assert.match(code(read("items/trait-modifiers.ts")), /VeinTraitDef/);
+  });
+
+  it("the solver declares the six fields it reads", () => {
+    // The replacement, not just the removal. A game's `CivicVeinTemplate`
+    // satisfies this structurally, so nothing on the other side had to change
+    // — what changed is that placing an ore vein no longer requires the engine
+    // to know what a foundry or an escrow contract is.
+    const solver = code(read("pools/spawn-pool-solver.ts"));
+    assert.match(solver, /export interface FiniteNodeInput \{/);
+    for (const field of ["id", "material", "stock", "respawnDelayMs", "isBaseline", "spawnAnchors"]) {
+      assert.match(solver, new RegExp(`readonly ${field}`), `FiniteNodeInput should declare ${field}`);
+    }
+    assert.match(solver, /finiteNodes\?: readonly FiniteNodeInput\[\]/);
+  });
+
+  it("the one thing the host still needs from a game has something publishing it", () => {
+    // What a trait *does* to an item stays in the engine: `VeinTraitDef` and
+    // `items/trait-modifiers.ts` are item vocabulary, because "made of that
+    // material, and a little better for it" is not a civic idea. *Which*
+    // traits exist is the game's, and the host used to read them off rules it
+    // had parsed. A `stores` key with nothing writing it would be the `ES5u`
+    // mistake again, so both ends are held here.
+    assert.match(code(read("server.ts")), /stores!\.itemTraits as readonly VeinTraitDef\[\]/);
+    const module = readFileSync(join(REPO, "modules", "civic", "server.js"), "utf8");
+    assert.match(code(module), /ctx\.stores\.itemTraits = rules\.traits/, "modules/civic should publish the trait list");
+    assert.match(code(module), /"itemTraits"/, "and drop it again on dispose, like its other publications");
   });
 });

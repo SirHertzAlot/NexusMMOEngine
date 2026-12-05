@@ -88,6 +88,7 @@
     "packages/kit-quests",
     "packages/kit-progress",
     "packages/kit-dungeons",
+    "packages/kit-logistics",
     "packages/kit-social",
     "packages/bench",
     "packages/addons/template",

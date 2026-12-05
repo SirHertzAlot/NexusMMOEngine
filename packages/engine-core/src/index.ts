@@ -526,7 +526,7 @@ export type {
  * the gateway asks of whatever registers under `"quest"`, declared here so
  * that a kit can satisfy it by name rather than by guessing (`ES5o`).
  */
-export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/extension.js";
+export type { AdminCommandContext, AdminCommandResult, AdminExtension, ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/extension.js";
 /**
  * The engine's deterministic integer mixer: the one every procgen layer
  * derives its seed from. A kit that generates anything — a quest for a day,
@@ -551,7 +551,7 @@ export { PcgAssetLibrary } from "./pcg/asset-library.js";
 export { mountPcgService } from "./pcg/boot.js";
 export type { TransportKind } from "./net/transport.js";
 export { openEngineServices, SERVICE_TABLE } from "./services.js";
-export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, MasteryService, QuestRecords, QuestService, TelegraphService } from "./services.js";
+export type { BreakService, ChestService, CivicBridge, CivicBridges, CivicRecords, CivicService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, MasteryService, QuestRecords, QuestService, TelegraphService } from "./services.js";
 export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";
 export type { GameRules, GameRulesSource } from "./rules/boot.js";
 export type {
@@ -743,7 +743,6 @@ export {
   type LiveWriterRecord,
 } from "./admin/live-overlay.js";
 
-export * from "./civic/index.js";
 export * from "./pools/index.js";
 
 // What a kit needs of the engine beyond the components and the world

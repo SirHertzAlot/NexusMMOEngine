@@ -755,6 +755,240 @@ Four changes make that possible:
     replaced — and a second case makes every allowlisted file keep
     earning its reason.
 
+18. **And then the civic code follows, and it is dull.**
+    *Done (ES6c, 2026-12-04.)* The biggest move in the split — 5,587
+    lines, more than the six gameplay kits before it put together — and
+    the engine's own `src` compiled with `src/civic/` deleted and
+    **nothing else changed**. That is the result, not an aside: the two
+    run-ups (`ES6a` took the host off it, `ES6b` took the game's names
+    out) are what made the move clerical. **A move that is hard is a
+    move whose run-up has not been done.** Go the other way round and
+    the file move is where you discover the console branch, the class
+    used as a type and the pre-assembly recall, all at once, in a diff
+    nobody can review.
+
+    Two of the three holdouts were reachable from the engine's own
+    barrels — `index.ts` re-exported `civic/index.js`, `logging/index.ts`
+    the metrics — so someone reading the engine's public surface would
+    not have seen a game's code there at all. Worth a habit: when
+    looking for what a package should not hold, read its barrels, not
+    its directories.
+
+    ### `world/civic-sync.ts` moved, where `world/social-sync.ts` stayed
+
+    These two files look alike and went opposite ways, and the rule
+    decided it rather than taste. The engine's world server keeps a
+    region's guilds as a hot cache, so the engine *does* name a guild
+    record and `social-sync.ts` stays. Nothing in the engine ever read a
+    civic snapshot — only `modules/civic/` did — so `civic-sync.ts` went.
+    The test is not "is this file infrastructure?", which both answer
+    yes to. It is **"does anything on the engine's side of the line call
+    it?"**
+
+    ### A gate over source text passes on a name nobody can import
+
+    `ES6a` is the step that wrote the host's demands down as interfaces,
+    which was right, and it exported **none of them**:
+    `AdminCommandContext` and `AdminCommandResult` in `net/extension.ts`,
+    `CivicService`, `CivicRecords`, `CivicBridges` and `CivicBridge` in
+    `services.ts`. Six names, every one of them the contract that step is
+    about, and for two steps nothing outside `engine-core` could name
+    one — so no game could show that it satisfies them, which is the
+    only thing the declarations were for.
+
+    `ES6a`'s gate passed, because it read the gateway's source and found
+    the branch gone. That was true and not sufficient. `ES5u` found the
+    mirror image: a text gate passes happily on an interface nobody
+    implements. **A gate over source text can only see what was
+    removed.** Pair it with something that uses the thing from where a
+    game would use it — and the kit's `engine-contracts.test.ts` answers
+    each of the six twice: `Conforms<T, U>` at compile time, because a
+    structural mismatch is not a runtime fact, then the call made
+    through the engine's own type, because an interface is also
+    satisfied by a class whose methods all throw.
+
+    ### Two runtime paths, both invisible to `tsc`
+
+    The suites that moved compute the repository root by counting
+    `../`, and the count changed. `ES6b`'s new empty fallback then
+    turned a wrong count into a `TypeError` deep inside a case rather
+    than a missing file, which is the cost of a good default: it absorbs
+    the mistake that would have named itself. Each fixture now throws if
+    it loaded nothing. And `fleet-telemetry.test.ts` reads its own
+    subject's **source file** by path, to check it allocates nothing.
+    `grep -rn 'src", "' packages/*/test` finds that kind; a compiler
+    never will.
+
+    ### A test that imports a kit usually needs only the shape it calls
+
+    `kit-combat` looked like it needed this kit twice. One was
+    `as CivicService` on a gateway extension, to call one method —
+    declared inline now. The other built an `SqliteCivicStore` to be a
+    provenance lookup, in a case about `ItemService` keeping a trait
+    across a move and an equip; a `Map` does that, and it also matches
+    what a game with no civic module looks like. Neither was a real
+    dependency. The one test that genuinely drives `CivicService` is the
+    four-systems-on-one-pool integration, and it moved **to** this kit,
+    because the kit that depends on the others is where a cross-kit test
+    belongs.
+
+    Left over, and pinned from the kit's side so that fixing it fails a
+    test and forces the rest: `pools/spawn-pool-solver.ts` takes a
+    `CivicRules` to read one array out of it, so the civic schema is
+    still in `@mmo-engine/rules`. That is an `ES6a`-shaped hold, and it
+    is `ES6d`.
+
+19. **A gate over names sees names, and that is how two holds survived
+    three steps.**
+    *Done (ES6d, 2026-12-04.)* `ES6a` wrote a gate: the four host files
+    import nothing civic and name none of eight classes. `ES6c` widened
+    it to the whole package and added that no engine source may import
+    any kit. Both gates were honest, both passed, and while they passed
+    `server.ts:1409` read:
+
+    ```ts
+    rules: loadCivicRules(GAME.paths.civicRulesFile),
+    ```
+
+    The host was parsing a game's rules file — foundries, escrow terms,
+    bridge restoration stages — in order to hand the result straight
+    back to the module that owns it. The gate did not see it because the
+    specifier is `@mmo-engine/rules`, the engine's own package, and
+    `loadCivicRules` was not one of the eight names. Nothing about the
+    line is a civic *word*.
+
+    `pools/spawn-pool-solver.ts` was the same shape at a different
+    altitude: `civicRules?: CivicRules`, to read `civicRules.veins` and
+    then six properties off each element. One array, and the whole
+    schema was pinned in the engine's rules package by it.
+
+    **So ask what the code does, not what it names.** The replacement
+    gate lists every file in `src` that loads or names these rules and
+    asserts the list is exactly `["pools/bake-pools.ts"]` — a name, not
+    a count, so a new one is read in review — and it strips comments
+    first, because the solver's doc comment should go on saying what its
+    option used to be. This is the third time the same mistake has
+    appeared in a different costume (`ES5u`: an interface nobody
+    implements; `ES6c`: a declaration nobody can import), which is
+    enough to call it the rule rather than the exception.
+
+    ### Declare the fields, not the type
+
+    `FiniteNodeInput` is the six fields the solver reads: an id, a
+    material, a stock, a respawn delay, a baseline flag, some anchors. A
+    game's `CivicVeinTemplate` satisfies it structurally, so **nothing
+    on the other side of the seam changed** — the only visible effect is
+    that the call sites got shorter, one of them from spreading an
+    entire rules object to change one array down to the six-field
+    literal it had always meant. What changed is that placing an ore
+    vein no longer requires the engine to know what a foundry is.
+
+    ### The host's last need, and which side of the line it is on
+
+    One thing the host genuinely still wants from a game here: the trait
+    list, to give `ItemService`. That stays, and the reason is `ES5v`'s
+    rule — what a trait *does* to an item is the engine's, because
+    `VeinTraitDef` and `items/trait-modifiers.ts` are item vocabulary
+    and "made of that material, and a little better for it" is not a
+    civic idea. *Which* traits exist is the game's. So the module
+    publishes them on `ctx.stores.itemTraits`, the way
+    `modules/residents/` publishes `lessonTerms` (`ES5m`), and the gate
+    holds **both** ends — a published key with nothing writing it would
+    be `ES5u` a fourth time.
+
+    Two smaller things worth recording. The host is simply more
+    consistent now: every other module is handed a path (`questDir`,
+    `dungeonDir`, `lessonsFile`) and reads it itself, and
+    `modules/civic/server.js` has accepted
+    `config.rules ?? loadCivicRules(config.rulesFile)` since `ES6a` —
+    the capability sat there, unexercised, for three steps, which is
+    finding 17 again in a smaller size. And one file in the engine still
+    names these rules: `pools/bake-pools.ts`, a build-time CLI reading
+    `civic.json` to fill `finiteNodes` in. It is a build step rather
+    than a server, it is pinned by name from both sides, and it goes
+    with the schema in `ES6e`.
+
+20. **And the schema follows the code, which is where the last of the
+    coupling turned out to be hiding.**
+    *Done (ES6e, 2026-12-04.)* 314 lines split: 34 stayed in
+    `@mmo-engine/rules` as `traits.ts`, 280 became
+    `kit-logistics/src/civic-rules.ts`. The line is finding 3 and
+    `ES5v`'s rule, not taste — `items/trait-modifiers.ts` reads a
+    trait's four percentages and `ItemService` carries a trait across a
+    move, an equip and a blow, so `VeinTraitDef` has an implementor on
+    the engine's side. A game with no mines, no foundries and no
+    surveying can still have a bronze sword and an iron one. Everything
+    about how a trait is *earned* went with the code.
+
+    ### Three pins in a row, each failing when the next step lands
+
+    Worth reading as a sequence, because it is the pattern to copy:
+
+    | step | the pin |
+    |------|---------|
+    | `ES6c` | the solver still names `CivicRules`, and here is why |
+    | `ES6d` | exactly one file does, and it is `pools/bake-pools.ts` |
+    | `ES6e` | **no** file does |
+
+    Each version of the case fails loudly when the next step lands,
+    which is what makes it a reminder rather than a comment. The `ES6e`
+    version asks for an empty list rather than a count, so a new one is
+    named in a review.
+
+    ### A build step is not a server, and does not need the schema
+
+    The baker was the one hold that needed an answer rather than a move.
+    It is a CLI, it only ever wanted `veins`, and it had been reading a
+    whole game's civic rules to find it. It reads `{ veins: [...] }`
+    through a **loose** six-field schema of its own now and ignores
+    every other key in the file, because the module that owns the file
+    validates it properly on boot — one reader, one reason, one shape.
+    The flag is `--nodes`; `--civic` still works as the old name.
+
+    ### Where the coupling actually was: three tests
+
+    This is the part I would not have predicted, and it is the reason
+    `ES7` should start with a sweep of the tests rather than the source.
+    **Three tests were reading a game's pack through the engine's rules
+    package**, which is exactly how that dependency stayed invisible to
+    two gates that both walk `src`:
+
+    - `engine-core`'s own `spawn-pool-solver.test.ts` called
+      `loadCivicRules(content/rules/civic.json)`. It has a three-node
+      fixture of its own now, carrying the pack's numbers so that every
+      count it asserts is unchanged.
+    - `kit-combat`'s `trait-combat.test.ts` loaded whole civic rules to
+      reach `.traits`. It reads that array and validates it with
+      `VeinTraitDefSchema`, which the engine still owns — the test is
+      about what a trait does to an item, which is the engine's side.
+    - `kit-combat`'s `pool-runtime-wiring.test.ts` handed the civic
+      module `config.rules`. It **writes** a civic rules file into a
+      temp directory and hands over `rulesFile`, so a combat kit's
+      integration test drives `ES6d`'s seam end to end while knowing
+      nothing about what is inside the file. The honest version is also
+      the better test.
+
+    The test split told the same story from the other side: the schema,
+    evaluator and name-gate cases went to the kit, and what stayed in
+    the rules package is `foreign-rules-files.test.ts` — about
+    `loadRules`, importing nothing of the kit's, because a kit depends
+    on this package and not the other way round. Writing it turned up a
+    case that passed for the wrong reason: a "misspelt `civic.jsonn`"
+    assertion that could never have thrown, because the loader only
+    looks at `.json` files at all.
+
+    ### Found while finishing, booked rather than fixed
+
+    `packages/protocol/src/civic.ts`: 249 lines of a game's wire schema
+    — nine view types, both message unions, `SurveyBand`,
+    `SurveyDirection` — in the engine's protocol package, with **no
+    reader in `engine-core/src`**. The only readers are the kit and the
+    game's own client. That is `ES5v`'s question a second time, and this
+    time the rule says it moves. Where to is worth deciding before
+    starting, because a kit's messages still have to be on a wire the
+    engine's codec understands, and every kit that talks to a client
+    will ask the same thing. `ES6g`.
+
 ### 3.4 Hooks, reachable
 
 `game.json`'s `hooks` entry is loaded at boot and passed to
