@@ -63,10 +63,21 @@ export function schemaIssues(doc: string, schema: Schema, content: unknown): Rul
 const engineSchema = (doc: string, rel: string, name: string): ContentDoc["check"] => async (repoRoot, content) =>
   schemaIssues(doc, (await engineModule(repoRoot, rel))[name] as Schema, content);
 
+/**
+ * The same, over a kit's build (`ES5t`).
+ *
+ * The dungeon schemas left `engine-core` with the rest of the dungeons, and
+ * these paths are strings: nothing but running the Rules panel notices when
+ * one goes stale, which is how `ES5p` broke the story host. Hence the pair
+ * below being a named helper rather than a hand-written path each time.
+ */
+const kitSchema = (doc: string, kit: string, rel: string, name: string): ContentDoc["check"] => async (repoRoot, content) =>
+  schemaIssues(doc, (await packageModule(repoRoot, kit, rel))[name] as Schema, content);
+
 /** Each document's check (its file is CONTENT_DOC_FILES'). */
 export const CONTENT_DOC_CHECKS: Record<ContentDocName, ContentDoc["check"]> = {
-  instances: engineSchema("instances", "dungeons/content.js", "InstanceRulesSchema"),
-  entrances: engineSchema("entrances", "dungeons/content.js", "EntrancesSchema"),
+  instances: kitSchema("instances", "kit-dungeons", "content.js", "InstanceRulesSchema"),
+  entrances: kitSchema("entrances", "kit-dungeons", "content.js", "EntrancesSchema"),
   // The crafting package's own check: shape, then every material is a known raw material.
   crafting: async (repoRoot, content) => {
     const check = (await packageModule(repoRoot, "crafting", "index.js")).checkCraftingRules as (json: unknown) => Array<{ path: string; message: string }>;

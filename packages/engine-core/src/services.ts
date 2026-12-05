@@ -34,7 +34,8 @@
 import { openServiceRegistry, type ServiceDecl, type ServiceRegistry } from "@mmo-engine/sdk";
 import type { BodyPort, MagicPort, ResidentPort, VendorPort, WalletPort } from "./net/ports.js";
 import type { Breakable } from "@mmo-engine/scatter";
-import type { GatheringRules } from "@mmo-engine/rules";
+import type { ItemProvenanceView } from "@mmo-engine/protocol";
+import type { Discipline, GatheringRules, SkillsRules } from "@mmo-engine/rules";
 import type { ChestSpec, ResourceNodeSpec } from "./vocabulary.js";
 import type { SimWorld } from "./world.js";
 import type { TelegraphSpec } from "./vocabulary.js";
@@ -44,13 +45,14 @@ import type { BotSystem } from "./bots.js";
 import type { CrowdSystem } from "./navigation/crowd-system.js";
 import type { NavigationSystem } from "./navigation/system.js";
 import type { CharacterSystem } from "./index.js";
-import type { MasterySystem } from "./stats/mastery-system.js";
 import type { ItemService } from "./items/index.js";
 import type { LootDropper } from "./items/loot-dropper.js";
-import type { InstanceManager } from "./dungeons/manager.js";
-import type { CivicService } from "./civic/index.js";
 import type { GatewayExtension } from "./net/extension.js";
-import type { LifeEvent } from "./vocabulary.js";
+import type { DungeonAnchor, InstanceResult, LifeEvent } from "./vocabulary.js";
+import type { FriendBookApi, GuildBookApi, PartyBookApi } from "./net/social.js";
+import type { GuildStore } from "./guild.js";
+import type { PartyStore } from "./party.js";
+import type { SocialStore } from "./social-store.js";
 
 /**
  * What the host itself calls on a game's combat and telegraphs (`ES5f`).
@@ -85,6 +87,46 @@ export interface TelegraphService {
  * registers a scene's nodes as it spawns them and re-reads the rules when
  * they reload.
  */
+/**
+ * What the host asks of a game's progression (`ES5q`).
+ *
+ * Not the gateway's `MasteryPort`, and the difference is the same one
+ * gathering drew at `ES5k`: that port is about a *player* — the skills
+ * message, a lesson, the admin console. This is what the entry point needs
+ * while it wires everything else up, which is three different things.
+ *
+ * Reading a level, for the crafting rules and a weapon's familiarity, and
+ * training from an act that is not a player's own request (a gather, a blow
+ * landed, a craft finished).
+ *
+ * Training a character who is *not here*: an offline gather credited to
+ * whoever owns the node. The host used to do that by building a scratch
+ * `SkillSheet` from the index, loading the saved rows into it, training and
+ * saving — four reaches into a game's progression for one act. `trainSaved`
+ * takes the rows and gives back the rows, and the host only persists them.
+ *
+ * And re-reading the rules after a hot reload, which is the one call that is
+ * about the game's whole table rather than one character.
+ */
+export interface MasteryService {
+  /** What one skill is at for an entity here (0 when there is no such skill). */
+  levelOf(eid: number, skill: string): number;
+  /** Training from one act, at a difficulty, against a target. */
+  train(eid: number, skill: string, difficulty: number, targetKey: number, nowMs: number): void;
+  /** The same for rows belonging to nobody present: new rows, or null if the skill is unknown. */
+  trainSaved(rows: unknown, skill: string, difficulty: number, targetKey: number, nowMs: number): unknown | null;
+  /** How used to an item family an entity is, 0..1. */
+  familiarity(eid: number, family: string): number;
+  /** Note one use of an item family, which is what moves familiarity. */
+  useFamily(eid: number, family: string, nowMs: number): void;
+  /** Whether an entity has earned a discipline that unlocks `technique`. */
+  knows(eid: number, technique: string): boolean;
+  /** Re-read the disciplines after a hot reload. */
+  setDisciplines(disciplines: readonly Discipline[]): void;
+  /** Re-read what one use of effort is worth after a hot reload. */
+  setPacing(pacing: Readonly<SkillsRules["pacing"]>): void;
+}
+
 export interface GatheringService {
   /** How much of `material` `holder` is carrying. */
   countOf(holder: number, material: string): number;
@@ -153,6 +195,79 @@ export interface GatheringRecords {
 }
 
 /**
+ * The guilds, parties and friend lists, built by whoever owns them (`ES5u`).
+ *
+ * A factory rather than three objects, because only the host knows which
+ * store each book should be built over: in fleet mode `server.ts` wraps the
+ * module's SQLite stores in the world sync's own, and that choice is made
+ * after every module has run. So the module publishes the knowing-how and
+ * the host supplies the what — the same division `InstanceResults` makes.
+ *
+ * Absent module: the gateway has no guilds, no parties and no friend lists,
+ * and refuses each op with a reason (`NO_GUILDS` and the two beside it).
+ * Before `ES5u` the gateway built all three itself over in-memory stores
+ * when none were passed, so a server without the social module had guilds
+ * that worked and quietly did not persist.
+ */
+export interface SocialBooks {
+  open(stores: { guilds: GuildStore; parties: PartyStore; social: SocialStore; clock: () => number }): {
+    guilds: GuildBookApi;
+    parties: PartyBookApi;
+    friends: FriendBookApi;
+  };
+}
+
+/**
+ * What the host itself calls on a game's dungeon runs (`ES5s`).
+ *
+ * Like the quests (`ES5o`), the instance service is a gateway extension
+ * first: the gateway hands it a player's messages by its `kind`, and the
+ * host's own demand beyond that is small. It used to take that demand by
+ * naming the manager class.
+ *
+ * `respawnAnchors` is the one worth reading. A character who logs out inside
+ * a run comes back at the door they went in by, so the host needs the list
+ * of doors — and it had been getting it by calling the dungeon content
+ * loader itself and casting each entrance to `any`:
+ *
+ *     respawnAnchors: Object.values(loadDungeonContent(dir).entrances)
+ *       .map((e: any) => ({ name: e.name, x: e.x, z: e.z }))
+ *
+ * That is a game's content shape in the engine's entry point twice over —
+ * the file layout and the record shape — and a game whose runs are not
+ * entered through named entrances in a flat record could not answer it at
+ * all. The service answers now, from whatever it loaded.
+ *
+ * Absent service: no run can be entered, and a returning character is placed
+ * at the world's own spawn, which is what a server with no dungeons has
+ * always done.
+ */
+export interface InstanceService extends GatewayExtension {
+  /** Every door into a run, for placing a character who logged out inside one. */
+  respawnAnchors(): readonly DungeonAnchor[];
+  /** End every live run (shutdown), crediting nothing. */
+  endAll(): void;
+}
+
+/**
+ * A finished run's rows, on their way to the world server (`ES5k`'s shape).
+ *
+ * The world server is the durable store, so a run's kills, deaths and loot
+ * have to leave the region, and the host's save loop is what carries them.
+ * It used to reach for the module's store by its class — `moduleCtx.stores
+ * .instanceResults as SqliteInstanceResultStore` — and call a free function
+ * out of the dungeon code to drain it. Now the module publishes this, and
+ * the host asks for one flush per save.
+ *
+ * `report` answers with the ids the world confirmed it ingested: whatever
+ * holds the rows marks exactly those, so a failed or partial flush retries
+ * the rest on the next save rather than losing them.
+ */
+export interface InstanceResults {
+  flush(report: (results: InstanceResult[]) => Promise<readonly string[]>): Promise<{ reported: number }>;
+}
+
+/**
  * What the host itself calls on a game's quests (`ES5o`).
  *
  * The quest service is a gateway extension first — the gateway hands it a
@@ -197,6 +312,77 @@ export interface QuestRecords {
   replaceQuests(charId: number, rows: unknown): void;
 }
 
+/**
+ * What the host asks of whatever offers the `civic` service (`ES6a`).
+ *
+ * Two questions, and both are about an item. `services.ts` used to import
+ * `CivicService` — the class, 1,900 lines of bridge wear, escrow contracts,
+ * vein rotation and foundry maturity — to type a field the host calls twice.
+ * Everything else the host did with it, it did by reaching: `civic.store`
+ * for the site list, `exportCivicSnapshot(civicStore)` for the snapshot,
+ * `new CivicWorldBridge(...)` to draw the sites. Those are `CivicRecords`
+ * and `CivicBridges` below, and this is what is left.
+ *
+ * Provenance is the pair because it is the one place a game's civic state
+ * reaches into the engine's items: a crafted item remembers who made it and
+ * where, and the item service asks for that by callback
+ * (`setProvenanceLookup`). `ItemProvenanceView` is the protocol's, so the
+ * two sides share the shape without sharing the code.
+ *
+ * Absent module: no item has provenance, which is what a server without it
+ * has always shown.
+ */
+export interface CivicService extends GatewayExtension {
+  /** What this item remembers of its making, if anything. */
+  provenanceOf(itemId: number): ItemProvenanceView | undefined;
+  /** This character just crafted this item here: remember it. */
+  bindCraftedItemProvenance(
+    charId: number,
+    charName: string,
+    itemId: number,
+    avatarEid: number,
+  ): ItemProvenanceView | null;
+}
+
+/**
+ * Where a game's civic state keeps what it has saved, for the shard
+ * snapshot (`ES6a`) — the same shape `QuestRecords` and `GatheringRecords`
+ * have, for the same reason.
+ *
+ * A region's civic tables ride its snapshot to the world server (PL3a) and
+ * come back on recall, and the host carries that blob without reading
+ * inside it: ten tables of a game's own schema, whose codec belongs to
+ * whatever wrote them. So `unknown`, both ways. `server.ts` used to call
+ * `exportCivicSnapshot` and build an `SqliteCivicStore` of its own to
+ * import into, before any module had run.
+ */
+export interface CivicRecords {
+  /** The civic tables as the snapshot carries them. */
+  export(): unknown;
+}
+
+/**
+ * How a game's civic sites are drawn in the world (`ES6a`).
+ *
+ * A factory, not a ready-made bridge, for the reason `SocialBooks` is one:
+ * only the host has the `SimWorld` and the ground height, and only the
+ * module has the rules and the site list. So the module publishes the
+ * knowing-how and the host supplies the what.
+ *
+ * Absent: nothing is drawn, and a site's stage change goes nowhere.
+ */
+export interface CivicBridges {
+  open(opts: { sim: SimWorld; groundHeightAt(x: number, z: number): number }): CivicBridge;
+}
+
+/** One game's civic sites, in the world. */
+export interface CivicBridge {
+  /** Draw every site this game has, at whatever stage it is at. */
+  syncAll(): void;
+  /** This site's stage or damage changed. */
+  syncSite(siteId: string, stage: number, damaged: boolean): void;
+}
+
 /** Every service the server reads, and what it is. */
 export interface EngineServices {
   items: ItemService;
@@ -212,13 +398,13 @@ export interface EngineServices {
   physics: PhysicsSystem;
   navigation: NavigationSystem;
   character: CharacterSystem;
-  mastery: MasterySystem;
+  mastery: MasteryService;
   residents: ResidentPort;
   gathering: GatheringService;
   chests: ChestService;
   breaks: BreakService;
   dropper: LootDropper;
-  dungeons: InstanceManager;
+  dungeons: InstanceService;
   quests: QuestService;
   civic: CivicService;
 }

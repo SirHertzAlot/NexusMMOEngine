@@ -33,7 +33,6 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { fnv1a32, type Breakable as BreakableDef, type SpawnArchetype, type SpawnTable } from "@mmo-engine/scatter";
 import { expandPrefabs, validatePrefab, validateScene, worldNodes, type PrefabDoc, type PrefabLookup, type SceneDoc, type ScaleCategory, type WorldNode } from "@mmo-engine/scene";
 import type { SimWorld } from "./world.js";
@@ -48,16 +47,17 @@ import { archetypeOk, landDry, LAND_MARGIN_M, STRUCTURE_MARGIN_M, surfaceAt } fr
 import type { ModelBounds } from "./procgen/prop-shape.js";
 import type { ScaleResolver } from "./scale.js";
 import type { ResourceNodeSpec } from "./vocabulary.js";
+import { gameContentPath } from "./content-root.js";
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
-/** The repo's content/scenes (this file is dist/src/scene-spawn.js). */
-export const DEFAULT_SCENES_DIR = fileURLToPath(new URL("../../../../content/scenes", import.meta.url));
+/** The game's content/scenes. */
+export const DEFAULT_SCENES_DIR = gameContentPath("scenes");
 /** A building on a slope stands this far above its footprint's highest ground sample, metres. */
 const PLINTH_M = 0.05;
 const META_KEY ="scene_entities";
 const ITEMS_KEY = "scene_items";
-/** The repo's content/prefabs (this file is dist/src/scene-spawn.js). */
-export const DEFAULT_PREFABS_DIR = fileURLToPath(new URL("../../../../content/prefabs", import.meta.url));
+/** The game's content/prefabs. */
+export const DEFAULT_PREFABS_DIR = gameContentPath("prefabs");
 
 export interface SceneSpawnDeps {
   sim: SimWorld;

@@ -1,5 +1,5 @@
 /**
- * Pure proximity targeting for civic landmarks (Redwater Crossing sites,
+ * Pure proximity targeting for civic landmarks (restoration sites,
  * settlement foundries, and discovered active mineral veins).
  */
 

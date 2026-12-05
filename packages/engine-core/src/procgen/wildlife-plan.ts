@@ -18,6 +18,7 @@ import { resolve } from "node:path";
 import type { SpawnArchetype } from "@mmo-engine/scatter";
 import { fieldAt, parseEcologyPlan, ramp, type EcologyLayer, type EcologyPlan } from "./ecology.js";
 import { loadWildlifeTable, words, type CatalogModel, type WildlifeTable } from "./wildlife-table.js";
+import { engineContentPath } from "../content-root.js";
 
 export type { CatalogModel };
 
@@ -152,8 +153,8 @@ if (isMain) {
   const flag = (n: string): string | undefined => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
   const root = fileURLToPath(new URL("../../../../../", import.meta.url));
   const catalog = JSON.parse(readFileSync(flag("--catalog") ?? `${root}assets/catalog.json`, "utf8")) as { models: CatalogModel[] };
-  const base = JSON.parse(readFileSync(flag("--base") ?? `${root}packages/engine-core/content/ecology/wilds.ecology.json`, "utf8")) as EcologyPlan;
-  const out = flag("--out") ?? `${root}packages/engine-core/content/ecology/wildlife.local.ecology.json`;
+  const base = JSON.parse(readFileSync(flag("--base") ?? engineContentPath("ecology", "wilds.ecology.json"), "utf8")) as EcologyPlan;
+  const out = flag("--out") ?? engineContentPath("ecology", "wildlife.local.ecology.json");
   const table = loadWildlifeTable(flag("--table"));
   const plan = withMegaflora(withWildlife(base, catalog.models), table, catalog.models);
   writeFileSync(out, JSON.stringify({ ...plan, name: `${plan.name}+wildlife` }, null, 1));

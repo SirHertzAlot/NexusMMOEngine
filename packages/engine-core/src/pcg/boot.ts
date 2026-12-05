@@ -8,21 +8,13 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Gateway } from "../net/gateway.js";
 import { RpcServer } from "../net/rpc-http.js";
 import { PcgAssetLibrary, type PcgCooker } from "./asset-library.js";
 import { registerPcgRpc } from "./pcg-rpc.js";
+import { gameContentPath } from "../content-root.js";
 
-function resolvePcgAssets(): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const candidate5 = path.resolve(here, "../../../../../content/pcg");
-  if (existsSync(candidate5)) return candidate5;
-  const candidate4 = path.resolve(here, "../../../../content/pcg");
-  if (existsSync(candidate4)) return candidate4;
-  return path.resolve(process.cwd(), "content/pcg");
-}
-export const DEFAULT_PCG_ASSETS = resolvePcgAssets();
+export const DEFAULT_PCG_ASSETS = gameContentPath("pcg");
 
 /** The native cooker, or null (with the reason) when the addon isn't built. */
 export function loadNativeCooker(): { cooker: PcgCooker | null; version: string; error?: string } {
