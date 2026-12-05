@@ -518,7 +518,57 @@ Four changes make that possible:
    is no longer a list of files, because the list is empty; it holds the
    line itself, and `ES5o` onward can reuse it as it stands.
 
-14. **And the gateway stops building the social books.**
+14. **And the run-up gets shorter each time.**
+    *Done (ES5s, 2026-12-03.)* The dungeons, fourth time through the
+    same recipe, and by now it is a recipe: the host stops naming the
+    thing, and only then do the files move. Four holds came off and one
+    of them is the kind this stage exists to find. `server.ts` imported
+    the dungeon content loader and read a game's `entrances.json`
+    through an `(e: any)` to put a character who logged out underground
+    back at a door — so a game whose doors are not that file in that
+    shape could not place anybody, and the engine's entry point was
+    parsing game content to find out where to stand them. The manager
+    answers `respawnAnchors()` now, and answers with less than the file
+    holds: a name and two coordinates, not the radius, the rank or the
+    themes, because standing a character at a door has no business
+    knowing which layouts that door draws from. The other three were
+    the familiar kinds — a service row typed by importing a class
+    (`InstanceManager`), a store reached by its class to be drained
+    (`flushInstanceResults` called from the entry point on a cast
+    `ctx.stores` row, so reporting a dungeon imported a dungeon), and
+    two row types declared inside the dungeon code that the world
+    client and the gateway only forward, now vocabulary. Each one is a
+    coupling the first three kits also had, in a different costume.
+
+15. **And a kit can be a host.**
+    *Done (ES5t, 2026-12-03.)* The nine dungeon files are
+    `@mmo-engine/kit-dungeons`, and this is the first kit whose subject is
+    not a system. A run is a server: its own `SimWorld`, its own `Gateway`
+    on its own port, its own tick order, the layout's walls as its
+    collider. So it needs four things from the engine that a ticking kit
+    never asks for — `buildSpawn` to put a spawn down, `TransportKind` to
+    choose what its gateway opens, and `PcgAssetLibrary` with
+    `mountPcgService` so a client can draw a generated layout. Those are
+    on the public entry now, and the next kit that hosts a world of its
+    own — a raid, an arena, a match — needs the same four rather than its
+    own copy.
+
+    Two files stayed, and `engine-core/src/dungeons/` survives holding
+    only them. `combat-slot.ts` and `world-slot.ts` are what a run fills
+    from its game; `kit-combat` and `kit-economy` are what implement them;
+    no kit may import another. So the declaration belongs to the one
+    package all three depend on, and that is pinned from both sides —
+    the engine asserts the directory holds exactly those two files, the
+    kit asserts it declares neither — so a tidy-up that "finishes the
+    move" fails with the reason instead of quietly coupling two kits.
+
+    One more trap of the kind `ES5p` paid for: the editor loaded the
+    dungeon schemas from `engine-core/dist/src/dungeons/content.js` by
+    **string**, which tsc cannot see. Found by grep rather than by a red
+    build, repointed at the kit, and given a named helper so the next one
+    is a parameter rather than a path.
+
+16. **And the gateway stops building the social books.**
     *Done (ES5u, 2026-12-03.)* The one every earlier step put off, and a
     harder knot than naming: the gateway did not merely *name*
     `GuildBook`, `PartyBook` and `FriendBook`, it **constructed** all
@@ -919,6 +969,8 @@ independently shippable and useful on its own. Stages 5–9 move code.
 | 5g | **`kit-economy`** ✅ | The second kit: eleven modules and the run's world wiring out of `engine-core/src`, plus the 31 test files that construct them. Five modules take them from the package by name | **Low as it turned out**, which was the point of 5b–5f: the files moved unchanged and the compiler found every import. 208 type errors at the first pass, all from two causes — missing engine exports and a mixed barrel import — and none from the moved code itself | Kit 239 tests 0 fail; engine-core green with no economy in it; the boundary test rewritten for the new shape and each of its four clauses shown failing; the ECS graph unchanged in every count |
 | 5h | **The quests stop being named** ✅ | The same pass for the quests, which needed less than the economy did because nothing in the engine *constructed* one: `services.ts` declares the `QuestService` interface rather than importing the class, `net/extension.ts` declares the `QuestExtension` shape the gateway had inline at four call sites, and `server.ts` gives up the quest store for a `QuestRecords` facade a module publishes. The find was `place`: a scene saying where a quest's giver stands was carried out by casting the service to its content shape from the entry point, which only works for a game whose quests are keyed by giver. The service answers it now | **Low**: no system moved and no file did — three type declarations, four de-casted call sites and one facade. The one piece of real design was `place`, and it was a bug as much as a coupling | Nothing outside `src/quests/` imports that directory or names one of its fifteen exports, dynamic `import()` types counted; the engine's own declarations matched at end of line rather than as substrings; four clauses, each shown failing. Leaves the move itself a rewrite of import paths |
 | 5i | **`kit-quests`** ✅ | The third kit: the seven files of `engine-core/src/quests/` (1,505 lines) and the four test files that construct them into `@mmo-engine/kit-quests`. `modules/quests/` takes the service, the loader, the store and the row validator from the package by name | **Low**, as `5h` was meant to make it: the files moved unchanged and the compiler found every import. Four names had to join the engine's public entry (`ExtensionPlayer`, `GatewayExtension`, `QuestExtension`, `hash`) because this is the first kit whose system the *gateway* talks to directly, and one engine test had to stop importing a constant that left (`DEFAULT_QUEST_DIR`, now read from the kit's text the way the settlement CLIs' resolver already is) | Kit 28 tests 0 fail; engine-core green with no quests in it; `src/quests` gone rather than empty; the kit's demand on the engine pinned by name, not by count, and each clause of both boundary tests shown failing; the ECS graph unchanged in every count |
+| 5j | **The progression stops being named** ✅ | The `ES5f` pass for the mastery system, and the deepest one yet: the gateway held the system and wrote its skill sheet's typed arrays (`sheet.value[i] = v` from the `skill` console command, a loop over `sheet.value.length` from god mode, both wire messages built out of the arrays and the rules' skill list), `server.ts` built a scratch sheet from its index for an offline gather, and `characters/store.ts` and `world/character-sync.ts` knew what a saved row looks like | **Medium**: thirteen port members, eight service members and about thirty call sites. Two of the port's members are the wire messages themselves, which is the only way a game that keeps skills some other way can answer them | 17 tests: compile-time conformance to both interfaces plus the two generic port gates; the console, god mode and the 0x1b/0x0f messages unchanged over a real gateway; the rows kept and dropped one at a time; three clauses shown failing. One behaviour deliberately changed and tested: a world record with an unreadable row is kept rather than refused whole |
+| 5k | **`kit-progress`** ✅ | The fourth kit: `stats/mastery.ts`, `stats/mastery-system.ts` and `stats/needs-system.ts` (645 lines) into `@mmo-engine/kit-progress`, with the seven test files whose subject they are — two of them lifted out of other packages' files, because a `describe` and an `it` elsewhere were the only things there that needed a real `MasterySystem`. `modules/character/` and `modules/creatures/` take the two systems by package name | **Low**: `ES5j` left it a rewrite of import paths. The cost was two names on the engine's public entry — `MasteryPort` and `MasteryService`, the engine's own words for what it asks — and a test that the kit's `src` names neither, because a system answers a port rather than importing one to be one | Nothing in `engine-core/src` imports a kit or names one of the ten exports that moved, comments excepted; `stat-book.ts`, `stats-system.ts` and `telemetry.ts` asserted still present, with the reason each stayed; the kit's demand on the engine pinned as a list of nine names rather than a count; root build and the graph |
 | 6 | **Civic → game** | 5,566 LOC. The *mechanisms* (bridge wear, escrow contracts, item provenance, foundry specialization, vein surveying) are general: they become `kit-logistics`. The *names and the Redwater rules* become `games/nexus/content`. The `gateway`/`health`/`items`/`pools` touchpoints become SDK extension points, which is what they should have been | **High.** Deepest coupling in the repo. Mitigated: it is already a gateway extension (`modules/civic/module.json` declares `extensions: ["civic"]`), so the seam exists — the work is widening it | `civic.test.ts`, `civic-e2e.test.ts`, `civic-world-tracks.test.ts`, `fleet-telemetry.test.ts` all green; a live run showing a bridge restoring |
 | 7 | **Our game into `games/nexus/`** | `content/` → `games/nexus/content/`; our HUD panels → `games/nexus/client/`; dev panels out of the client into the editor | **Medium.** Mostly moves, but `content/settlements` is 4.5 MB of baked data and every bake script path changes | `npm run bake:all` produces byte-identical output; the 6-seed town/route/place counts from the geology guard test unchanged |
 | 8 | **`create-mmo-game` + de-IP the schemas** | The template picker (`bare`, `survival`, `sandbox`, `full`); the `wildlife-table.ts:110` `strictObject` becomes an open map; `server.ts:1352` ambushers come from rules; `apps/client` splits into `client-runtime` + game client | **Medium.** The `strictObject` change is a content-schema change: existing wildlife tables must keep validating | Both CI jobs from §3.6: the five-minute walkable world, **and** `bare` booting with no kit installed. Existing `content/wildlife` still validates |

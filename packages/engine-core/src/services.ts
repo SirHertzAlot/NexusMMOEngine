@@ -35,7 +35,7 @@ import { openServiceRegistry, type ServiceDecl, type ServiceRegistry } from "@mm
 import type { BodyPort, MagicPort, ResidentPort, VendorPort, WalletPort } from "./net/ports.js";
 import type { Breakable } from "@mmo-engine/scatter";
 import type { ItemProvenanceView } from "@mmo-engine/protocol";
-import type { GatheringRules } from "@mmo-engine/rules";
+import type { Discipline, GatheringRules, SkillsRules } from "@mmo-engine/rules";
 import type { ChestSpec, ResourceNodeSpec } from "./vocabulary.js";
 import type { SimWorld } from "./world.js";
 import type { TelegraphSpec } from "./vocabulary.js";
@@ -45,12 +45,10 @@ import type { BotSystem } from "./bots.js";
 import type { CrowdSystem } from "./navigation/crowd-system.js";
 import type { NavigationSystem } from "./navigation/system.js";
 import type { CharacterSystem } from "./index.js";
-import type { MasterySystem } from "./stats/mastery-system.js";
 import type { ItemService } from "./items/index.js";
 import type { LootDropper } from "./items/loot-dropper.js";
-import type { InstanceManager } from "./dungeons/manager.js";
 import type { GatewayExtension } from "./net/extension.js";
-import type { LifeEvent } from "./vocabulary.js";
+import type { DungeonAnchor, InstanceResult, LifeEvent } from "./vocabulary.js";
 import type { FriendBookApi, GuildBookApi, PartyBookApi } from "./net/social.js";
 import type { GuildStore } from "./guild.js";
 import type { PartyStore } from "./party.js";
@@ -89,6 +87,46 @@ export interface TelegraphService {
  * registers a scene's nodes as it spawns them and re-reads the rules when
  * they reload.
  */
+/**
+ * What the host asks of a game's progression (`ES5q`).
+ *
+ * Not the gateway's `MasteryPort`, and the difference is the same one
+ * gathering drew at `ES5k`: that port is about a *player* — the skills
+ * message, a lesson, the admin console. This is what the entry point needs
+ * while it wires everything else up, which is three different things.
+ *
+ * Reading a level, for the crafting rules and a weapon's familiarity, and
+ * training from an act that is not a player's own request (a gather, a blow
+ * landed, a craft finished).
+ *
+ * Training a character who is *not here*: an offline gather credited to
+ * whoever owns the node. The host used to do that by building a scratch
+ * `SkillSheet` from the index, loading the saved rows into it, training and
+ * saving — four reaches into a game's progression for one act. `trainSaved`
+ * takes the rows and gives back the rows, and the host only persists them.
+ *
+ * And re-reading the rules after a hot reload, which is the one call that is
+ * about the game's whole table rather than one character.
+ */
+export interface MasteryService {
+  /** What one skill is at for an entity here (0 when there is no such skill). */
+  levelOf(eid: number, skill: string): number;
+  /** Training from one act, at a difficulty, against a target. */
+  train(eid: number, skill: string, difficulty: number, targetKey: number, nowMs: number): void;
+  /** The same for rows belonging to nobody present: new rows, or null if the skill is unknown. */
+  trainSaved(rows: unknown, skill: string, difficulty: number, targetKey: number, nowMs: number): unknown | null;
+  /** How used to an item family an entity is, 0..1. */
+  familiarity(eid: number, family: string): number;
+  /** Note one use of an item family, which is what moves familiarity. */
+  useFamily(eid: number, family: string, nowMs: number): void;
+  /** Whether an entity has earned a discipline that unlocks `technique`. */
+  knows(eid: number, technique: string): boolean;
+  /** Re-read the disciplines after a hot reload. */
+  setDisciplines(disciplines: readonly Discipline[]): void;
+  /** Re-read what one use of effort is worth after a hot reload. */
+  setPacing(pacing: Readonly<SkillsRules["pacing"]>): void;
+}
+
 export interface GatheringService {
   /** How much of `material` `holder` is carrying. */
   countOf(holder: number, material: string): number;
@@ -177,6 +215,56 @@ export interface SocialBooks {
     parties: PartyBookApi;
     friends: FriendBookApi;
   };
+}
+
+/**
+ * What the host itself calls on a game's dungeon runs (`ES5s`).
+ *
+ * Like the quests (`ES5o`), the instance service is a gateway extension
+ * first: the gateway hands it a player's messages by its `kind`, and the
+ * host's own demand beyond that is small. It used to take that demand by
+ * naming the manager class.
+ *
+ * `respawnAnchors` is the one worth reading. A character who logs out inside
+ * a run comes back at the door they went in by, so the host needs the list
+ * of doors — and it had been getting it by calling the dungeon content
+ * loader itself and casting each entrance to `any`:
+ *
+ *     respawnAnchors: Object.values(loadDungeonContent(dir).entrances)
+ *       .map((e: any) => ({ name: e.name, x: e.x, z: e.z }))
+ *
+ * That is a game's content shape in the engine's entry point twice over —
+ * the file layout and the record shape — and a game whose runs are not
+ * entered through named entrances in a flat record could not answer it at
+ * all. The service answers now, from whatever it loaded.
+ *
+ * Absent service: no run can be entered, and a returning character is placed
+ * at the world's own spawn, which is what a server with no dungeons has
+ * always done.
+ */
+export interface InstanceService extends GatewayExtension {
+  /** Every door into a run, for placing a character who logged out inside one. */
+  respawnAnchors(): readonly DungeonAnchor[];
+  /** End every live run (shutdown), crediting nothing. */
+  endAll(): void;
+}
+
+/**
+ * A finished run's rows, on their way to the world server (`ES5k`'s shape).
+ *
+ * The world server is the durable store, so a run's kills, deaths and loot
+ * have to leave the region, and the host's save loop is what carries them.
+ * It used to reach for the module's store by its class — `moduleCtx.stores
+ * .instanceResults as SqliteInstanceResultStore` — and call a free function
+ * out of the dungeon code to drain it. Now the module publishes this, and
+ * the host asks for one flush per save.
+ *
+ * `report` answers with the ids the world confirmed it ingested: whatever
+ * holds the rows marks exactly those, so a failed or partial flush retries
+ * the rest on the next save rather than losing them.
+ */
+export interface InstanceResults {
+  flush(report: (results: InstanceResult[]) => Promise<readonly string[]>): Promise<{ reported: number }>;
 }
 
 /**
@@ -310,13 +398,13 @@ export interface EngineServices {
   physics: PhysicsSystem;
   navigation: NavigationSystem;
   character: CharacterSystem;
-  mastery: MasterySystem;
+  mastery: MasteryService;
   residents: ResidentPort;
   gathering: GatheringService;
   chests: ChestService;
   breaks: BreakService;
   dropper: LootDropper;
-  dungeons: InstanceManager;
+  dungeons: InstanceService;
   quests: QuestService;
   civic: CivicService;
 }

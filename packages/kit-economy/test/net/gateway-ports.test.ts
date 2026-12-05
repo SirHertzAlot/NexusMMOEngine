@@ -2,10 +2,12 @@
  * This kit's systems answer the ports the gateway asks them for.
  *
  * The other half of `kit-combat`'s `test/net/gateway-ports.test.ts`. The port
- * table is the engine's and spans fourteen ports, but the systems answering
+ * table is the engine's and spans fifteen ports, but the systems answering
  * them are split between two kits now (`ES5n`), and a kit imports no other
- * kit — so each kit guards its own six or eight, and each names the other's
- * keys so a fifteenth port cannot fall through both.
+ * kit — so each kit guards its own six or eight, and each names the keys it
+ * does not guard so a new port cannot fall through both. The fifteenth,
+ * `mastery`, is answered by a system still in the engine and guarded in
+ * `engine-core`'s `test/stats/mastery-port.test.ts` (`ES5q`).
  *
  * Two guards, neither of which runs a tick: the compile-time claims that each
  * class conforms to its port, and reading the port table over the systems'
@@ -76,9 +78,10 @@ const ANSWERED_BY: Readonly<Partial<Record<keyof GatewayPorts, object>>> = {
 };
 
 /**
- * The ports another kit answers. Naming them is what keeps the split honest:
- * a new port that neither half claims fails the completeness check below
- * rather than going unguarded because each kit assumed the other had it.
+ * The ports guarded somewhere else: six are `kit-combat`'s, and `mastery` is
+ * still the engine's own (`ES5q`). Naming them is what keeps the split
+ * honest: a new port that nobody claims fails the completeness check below
+ * rather than going unguarded because each half assumed another had it.
  */
 const ELSEWHERE: readonly (keyof GatewayPorts)[] = [
   "combat",
@@ -87,6 +90,7 @@ const ELSEWHERE: readonly (keyof GatewayPorts)[] = [
   "telegraphs",
   "statuses",
   "duels",
+  "mastery",
 ];
 
 /** `method`, `getter`, `field` or `missing`, without running a getter. */
@@ -130,9 +134,9 @@ test("every member the table names is one the answering system has", () => {
   assert.deepEqual(
     [...mine, ...ELSEWHERE].sort(),
     GATEWAY_PORTS.map((d) => d.key).sort(),
-    "a port is guarded by neither kit, or by both",
+    "a port is guarded by nobody, or by two",
   );
   for (const key of ELSEWHERE) {
-    assert.ok(!(key in ANSWERED_BY), `${key} is claimed here and in kit-combat`);
+    assert.ok(!(key in ANSWERED_BY), `${key} is claimed here and elsewhere`);
   }
 });

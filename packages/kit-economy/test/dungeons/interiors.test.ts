@@ -16,11 +16,8 @@ import {
 import * as C from "@mmo-engine/engine-core/dist/src/components.js";
 import { MemoryCharacterStore } from "@mmo-engine/engine-core/dist/src/index.js";
 import { loadGameRules } from "@mmo-engine/engine-core/dist/src/rules/boot.js";
-import { loadDungeonContent } from "@mmo-engine/engine-core/dist/src/dungeons/content.js";
-import { DungeonInstance } from "@mmo-engine/engine-core/dist/src/dungeons/instance.js";
+import { CELL_M, DungeonInstance, type InstanceLayout, type InteriorSpawn, interiorSpawns, loadDungeonContent, readLayout } from "@mmo-engine/kit-dungeons";
 import { defaultDungeonWorld } from "../../src/dungeons/default-world.js";
-import { CELL_M, readLayout, type InstanceLayout } from "@mmo-engine/engine-core/dist/src/dungeons/pool.js";
-import { interiorSpawns, type InteriorSpawn } from "@mmo-engine/engine-core/dist/src/dungeons/interiors.js";
 import { makeCredentialStore } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 
 const content = loadInteriorContent(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../content/synthesis"));

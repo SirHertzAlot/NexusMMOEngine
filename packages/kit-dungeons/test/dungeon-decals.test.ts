@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { propMesh } from "../src/dungeons/prop-mesh.js";
+import { propMesh } from "../src/prop-mesh.js";
 
 // The decal kinds dungeon/src/generate.ts pushes as surface dressing (cracks, moss, roots, bones, icicles).
 const DECAL_KINDS = ["crack", "moss", "roots", "bones", "icicle"] as const;
