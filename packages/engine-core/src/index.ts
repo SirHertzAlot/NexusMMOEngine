@@ -66,8 +66,10 @@ export { SimWorld, SimEventEmitter } from "./world.js";
 export type { QueuedIntent, SimEventName, SimEventPayload, SimEventHandler, SimWorldOptions } from "./world.js";
 export { StatBook, type ModifierSpec, type StatLine } from "./stats/stat-book.js";
 export { StatsSystem } from "./stats/stats-system.js";
-export { MasterySystem } from "./stats/mastery-system.js";
-export { SkillIndex, SkillSheet } from "./stats/mastery.js";
+// `ES5r`: what a skill is and how it grows is `@mmo-engine/kit-progress`'s,
+// reached through the `mastery` port rather than named here. `StatBook` and
+// `StatsSystem` stayed: a stat book is a field of `SimWorld`, and the stats
+// system only copies what the engine already keeps into components.
 
 export {
   NativeIntegrateSystem,
@@ -460,6 +462,7 @@ export type {
   GatheringPort,
   LifePort,
   MagicPort,
+  MasteryPort,
   ResidentPort,
   StatusPort,
   TelegraphPort,
@@ -486,7 +489,7 @@ export type { ExtensionPlayer, GatewayExtension, QuestExtension } from "./net/ex
  */
 export { hash } from "./procgen/ecology.js";
 export { openEngineServices, SERVICE_TABLE } from "./services.js";
-export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, QuestRecords, QuestService, TelegraphService } from "./services.js";
+export type { BreakService, ChestService, CombatService, EngineServiceRegistry, EngineServices, GatheringRecords, GatheringService, InstanceResults, InstanceService, MasteryService, QuestRecords, QuestService, TelegraphService } from "./services.js";
 export { DEFAULT_RULES_DIR, loadGameRules, openGameRules } from "./rules/boot.js";
 export type { GameRules, GameRulesSource } from "./rules/boot.js";
 export type {
