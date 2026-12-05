@@ -1,0 +1,226 @@
+{
+  "surveying": {
+    "scanRangeM": 180,
+    "pinpointRadiusM": 14,
+    "extractReachM": 16,
+    "cooldownMs": 2500,
+    "minActivePerRegion": 2,
+    "maxExtractQtyPerCall": 5
+  },
+  "contracts": {
+    "maxOpenPerCharacter": 10,
+    "maxDurationHours": 48,
+    "defaultDurationHours": 24,
+    "maxLotSize": 10000,
+    "maxRewardPerUnit": 1000000,
+    "escrowFeeRate": 0.02
+  },
+  "traits": [
+    {
+      "id": "bog-standard",
+      "name": "Standard Iron",
+      "craftTag": "Standard",
+      "powerBonusPct": 0,
+      "durabilityBonusPct": 0,
+      "staminaReductionPct": 0,
+      "armourPenetrationPct": 0
+    },
+    {
+      "id": "high-carbon",
+      "name": "High-Carbon Ore",
+      "craftTag": "Quenched",
+      "powerBonusPct": 15,
+      "durabilityBonusPct": 10,
+      "staminaReductionPct": 0,
+      "armourPenetrationPct": 0
+    },
+    {
+      "id": "cold-short",
+      "name": "Cold-Short Seam",
+      "craftTag": "Tempered",
+      "powerBonusPct": 8,
+      "durabilityBonusPct": 0,
+      "staminaReductionPct": 10,
+      "armourPenetrationPct": 0
+    },
+    {
+      "id": "deep-vein",
+      "name": "Deep-Vein Ferrite",
+      "craftTag": "Deep-Forged",
+      "powerBonusPct": 6,
+      "durabilityBonusPct": 20,
+      "staminaReductionPct": 0,
+      "armourPenetrationPct": 12
+    },
+    {
+      "id": "masterwork",
+      "name": "Masterwork Alloy",
+      "craftTag": "Masterwork",
+      "powerBonusPct": 20,
+      "durabilityBonusPct": 25,
+      "staminaReductionPct": 10,
+      "armourPenetrationPct": 15
+    }
+  ],
+  "baselineTraitId": "bog-standard",
+  "masterworkTraitId": "masterwork",
+  "sites": [
+    {
+      "id": "redwater-bridge",
+      "name": "Redwater Gorge Bridge",
+      "kind": "bridge",
+      "x": 42,
+      "z": -18,
+      "interactRadiusM": 8,
+      "crossingHalfWidthM": 6,
+      "crossingCooldownMs": 15000,
+      "wearMax": 1000,
+      "wearPerCrossing": 10,
+      "wearPerHeavyHaul": 35,
+      "damageThreshold": 300,
+      "repairCostPer100Wear": {
+        "wood": 4,
+        "iron": 2
+      },
+      "repairGoldPer100Wear": 5,
+      "heavyHaulMinStage": 2,
+      "bypassDetourMultiplier": 4,
+      "antiWhaleDailyContribCap": 200,
+      "stages": [
+        {
+          "stage": 0,
+          "label": "Ruined Crossing",
+          "requirements": {},
+          "goldCost": 0
+        },
+        {
+          "stage": 1,
+          "label": "Timber Foot-Scaffold",
+          "requirements": {
+            "wood": 30,
+            "stone": 20
+          },
+          "goldCost": 25
+        },
+        {
+          "stage": 2,
+          "label": "Restored Cart Span",
+          "requirements": {
+            "wood": 40,
+            "iron": 25
+          },
+          "goldCost": 75
+        }
+      ]
+    }
+  ],
+  "veins": [
+    {
+      "id": "oakhaven-surface",
+      "material": "iron",
+      "stock": 40,
+      "isBaseline": true,
+      "respawnDelayMs": 20000,
+      "traitPool": [
+        "bog-standard"
+      ],
+      "spawnAnchors": [
+        {
+          "x": -12,
+          "z": 14
+        },
+        {
+          "x": -18,
+          "z": 22
+        }
+      ]
+    },
+    {
+      "id": "east-gorge-vein",
+      "material": "iron",
+      "stock": 80,
+      "isBaseline": false,
+      "respawnDelayMs": 45000,
+      "traitPool": [
+        "high-carbon",
+        "cold-short"
+      ],
+      "spawnAnchors": [
+        {
+          "x": 78,
+          "z": -26
+        },
+        {
+          "x": 92,
+          "z": -12
+        },
+        {
+          "x": 84,
+          "z": -42
+        }
+      ]
+    },
+    {
+      "id": "highland-ridge-vein",
+      "material": "iron",
+      "stock": 60,
+      "isBaseline": false,
+      "respawnDelayMs": 60000,
+      "traitPool": [
+        "deep-vein",
+        "high-carbon"
+      ],
+      "spawnAnchors": [
+        {
+          "x": 115,
+          "z": 28
+        },
+        {
+          "x": 128,
+          "z": 10
+        }
+      ]
+    }
+  ],
+  "foundries": [
+    {
+      "id": "oakhaven",
+      "name": "Oakhaven Hearth",
+      "x": -24,
+      "z": 6,
+      "interactRadiusM": 14,
+      "activationOreThreshold": 25,
+      "batchesPerSpecialization": 15,
+      "specializationTtlMs": 259200000,
+      "antiMonopolyDailyWeightCap": 80,
+      "depletedPermilleStep": 15,
+      "maxDepletedPermille": 450,
+      "maturityThresholdPermille": 500,
+      "reforgeGoldCost": 25,
+      "repairKitCost": {
+        "iron": 2,
+        "wood": 2
+      }
+    },
+    {
+      "id": "millhaven",
+      "name": "Millhaven Foundry",
+      "x": 58,
+      "z": -10,
+      "interactRadiusM": 14,
+      "activationOreThreshold": 40,
+      "batchesPerSpecialization": 20,
+      "specializationTtlMs": 259200000,
+      "antiMonopolyDailyWeightCap": 80,
+      "depletedPermilleStep": 25,
+      "maxDepletedPermille": 650,
+      "requiresBridgeId": "redwater-bridge",
+      "maturityThresholdPermille": 500,
+      "reforgeGoldCost": 25,
+      "repairKitCost": {
+        "iron": 2,
+        "wood": 2
+      }
+    }
+  ]
+}

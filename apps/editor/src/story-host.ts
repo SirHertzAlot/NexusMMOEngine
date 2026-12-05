@@ -48,11 +48,11 @@ export function resolveStoryPath(repoRoot: string, name: string): string {
 
 const servers = new Map<string, Promise<QuestServer>>();
 
-/** The server's own quest schemas and cross-file check, from engine-core's build. */
+/** The server's own quest schemas and cross-file check, from the quests kit's build. */
 export function loadQuestServer(repoRoot: string): Promise<QuestServer> {
   let p = servers.get(repoRoot);
   if (!p) {
-    const file = join(repoRoot, "packages", "engine-core", "dist", "src", "quests", "content.js");
+    const file = join(repoRoot, "packages", "kit-quests", "dist", "src", "content.js");
     p = import(pathToFileURL(file).href).then(
       (m: { StepsFileSchema: unknown; QuestsFileSchema: unknown; NpcsFileSchema: unknown; DialogsFileSchema: unknown; checkQuestContent: QuestServer["check"] }) => ({
         schemas: { steps: m.StepsFileSchema, quests: m.QuestsFileSchema, npcs: m.NpcsFileSchema, dialogs: m.DialogsFileSchema } as QuestServer["schemas"],
@@ -60,7 +60,7 @@ export function loadQuestServer(repoRoot: string): Promise<QuestServer> {
       }),
       (e: unknown) => {
         servers.delete(repoRoot);
-        throw Object.assign(new Error(`the server's quest loader isn't built (npm run build -w @mmo-engine/engine-core): ${(e as Error).message}`), { status: 500 });
+        throw Object.assign(new Error(`the server's quest loader isn't built (npm run build -w @mmo-engine/kit-quests): ${(e as Error).message}`), { status: 500 });
       },
     );
     servers.set(repoRoot, p);

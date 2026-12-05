@@ -36,6 +36,10 @@ const kitSrc = (...parts: string[]): string =>
 const engineSrc = (...parts: string[]): string =>
   resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "engine-core", "src", ...parts);
 
+/** Another package's sources, read the same way and for the same reason. */
+const packageSrc = (pkg: string, ...parts: string[]): string =>
+  resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", pkg, "src", ...parts);
+
 const game = loadGameRules();
 
 /** A context that answers everything and records what the factory asked. */
@@ -99,15 +103,19 @@ describe("ES5e: a dungeon run's fighting comes from its game", () => {
     }
   });
 
-  it("the engine's dungeon code never reaches for this kit", () => {
+  it("the dungeon code never reaches for this kit", () => {
     // The whole point: these modules are what the kit had to be able to leave
     // behind. Naming the kit here, or building one of its systems, would put
-    // the fighting back inside the engine by the other door.
+    // the fighting back by the other door. `ES5t` moved them out of the
+    // engine into `@mmo-engine/kit-dungeons`, which changes where they are
+    // read from and not what is asked of them — and makes the rule stricter
+    // rather than looser, since a kit naming another kit is forbidden
+    // outright (`kit-dungeons/test/kit-boundary.test.ts`).
     for (const file of ["instance.ts", "manager.ts"]) {
-      const text = readFileSync(engineSrc("dungeons", file), "utf8");
-      assert.doesNotMatch(text, /kit-combat/, `dungeons/${file} names @mmo-engine/kit-combat`);
+      const text = readFileSync(packageSrc("kit-dungeons", file), "utf8");
+      assert.doesNotMatch(text, /kit-combat/, `kit-dungeons/${file} names @mmo-engine/kit-combat`);
       for (const name of ["CombatSystem", "DeathSystem", "StaminaSystem"]) {
-        assert.doesNotMatch(text, new RegExp(`new ${name}\\b`), `dungeons/${file} still builds a ${name}`);
+        assert.doesNotMatch(text, new RegExp(`new ${name}\\b`), `kit-dungeons/${file} still builds a ${name}`);
       }
     }
   });
