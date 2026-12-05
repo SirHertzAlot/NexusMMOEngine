@@ -25,10 +25,10 @@
 
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import type { EcologyPlan } from "./ecology.js";
 import { hash } from "./ecology.js";
+import { engineContentPath } from "../content-root.js";
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, "lowercase id (a-z, 0-9, -)");
 
@@ -63,7 +63,7 @@ export type BiomeRegistry = z.infer<typeof BiomeRegistrySchema>;
 export type BiomeEntry = BiomeRegistry["biomes"][string];
 export type BiomeCreatureEntry = BiomeEntry["creatures"]["table"][number];
 
-export const DEFAULT_BIOME_REGISTRY = fileURLToPath(new URL("../../../content/biomes.json", import.meta.url));
+export const DEFAULT_BIOME_REGISTRY = engineContentPath("biomes.json");
 
 export class BiomeRegistryError extends Error {
   constructor(readonly problems: string[]) {

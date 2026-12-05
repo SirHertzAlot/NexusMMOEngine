@@ -120,6 +120,43 @@ export const WORKLOADS = {
     },
   },
 
+  /**
+   * The tick's own profiling bookkeeping: the gateway's 38 systems each
+   * reporting a cost, then the tick closing (`onTick` -> `runTick` in
+   * net/gateway.ts calls exactly this pair, once per tick).
+   *
+   * It exists because PERF-TT1 gave every system a 1,000-tick ring in place
+   * of a running total, which added work inside the tick -- and no other
+   * workload here touches the gateway's timings at all, so the change would
+   * have been measured by nothing. The system names are fixed rather than
+   * read from the ECS graph: the baseline has to mean the same thing next
+   * month, and a system added to the engine must not look like a regression
+   * in this number.
+   */
+  "tick-timings-38": {
+    n: 400, warm: 300, unit: "tick",
+    async setup() {
+      const { TickTimings } = await import(
+        pathToFileURL(join(root, "packages/engine-core/dist/src/tick-timings.js")).href
+      );
+      const names = [
+        "abilities", "animation", "auction", "body", "bots", "breaks", "character",
+        "character-bridge", "chests", "civic", "collapse", "collider", "combat", "creatures",
+        "crowd", "death", "duels", "gathering", "integrate", "intent", "items", "magic",
+        "mastery", "navigation", "needs", "obstacles", "physics", "prop-collision", "reloader",
+        "residents", "stamina", "stats", "status", "streamer", "telegraphs", "trade", "vendor",
+        "wallet",
+      ];
+      return { t: new TickTimings(), names, tick: 0 };
+    },
+    run(s) {
+      const { t, names } = s;
+      const k = ++s.tick;
+      for (let j = 0; j < names.length; j++) t.recordSystem(names[j], 0.1 + ((j + k) % 7) * 0.013);
+      t.endTick(8.4 + (k % 5) * 0.31);
+    },
+  },
+
   /** Jolt: 200 dynamic boxes settling onto a static floor, one 30 Hz step. */
   "physics-step-200": {
     n: 60, warm: 20, unit: "step",
@@ -322,7 +359,9 @@ export const WORKLOADS = {
       const C = await core();
       const { addComponent } = await import("bitecs");
       const comps = await import(pathToFileURL(join(root, "packages/engine-core/dist/src/components.js")).href);
-      const { ResidentSystem } = await import(pathToFileURL(join(root, "packages/engine-core/dist/src/residents/index.js")).href);
+      // `ES5n` moved the residents into `kit-economy`; this is a string, so
+      // nothing but a run of this workload notices when it goes stale.
+      const { ResidentSystem } = await import(pathToFileURL(join(root, "packages/kit-economy/dist/src/index.js")).href);
       const settlement = await import(pathToFileURL(join(root, "packages/settlement/dist/src/index.js")).href);
       const arch = { house: "house", bakery: "bakery", chapel: "chapel", tavern: "tavern" };
       const structures = Array.from({ length: 60 }, (_, i) => ["h" + i, { x: (i % 10) * 20, z: Math.floor(i / 10) * 20 }]);

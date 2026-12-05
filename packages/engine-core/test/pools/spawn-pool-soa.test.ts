@@ -86,7 +86,7 @@ describe("SpawnPoolSoA & Native Pool Bridge (Track P1)", () => {
     // Keep one live slot in slot 0 so compaction is also exercised mid-cycle.
     const anchor = pool.allocateSlot({
       key: "anchor-keep-alive",
-      kind: RespawnKind.CivicVein,
+      kind: RespawnKind.FiniteNode,
       homeX: 1,
       homeZ: 2,
     });
@@ -261,14 +261,14 @@ describe("SpawnPoolSoA & Native Pool Bridge (Track P1)", () => {
     const pool = new SpawnPoolSoA({ capacity: 8 });
     const hRegrow = pool.allocateSlot({
       key: "vein:regrow",
-      kind: RespawnKind.CivicVein,
+      kind: RespawnKind.FiniteNode,
       stock: 3,
       maxStock: 3,
       respawnDelayMs: 4000,
     });
     const hFinite = pool.allocateSlot({
       key: "vein:finite",
-      kind: RespawnKind.CivicVein,
+      kind: RespawnKind.FiniteNode,
       stock: 2,
       maxStock: 2,
       respawnDelayMs: 0,
@@ -312,7 +312,7 @@ describe("SpawnPoolSoA & Native Pool Bridge (Track P1)", () => {
     });
     const h2 = pool.allocateSlot({
       key: "vein:east-gorge:0",
-      kind: RespawnKind.CivicVein,
+      kind: RespawnKind.FiniteNode,
       flags: PoolSlotFlags.Aquatic,
       modelHash: fnv1a32("rocks/SM_OreVein_02"),
       archetypeHash: fnv1a32("east-gorge-vein"),

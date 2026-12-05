@@ -1,5 +1,5 @@
 /**
- * Pure vein-trait modifier helpers (Redwater Crossing Track A1):
+ * Pure vein-trait modifier helpers:
  * project provenance vein traits onto ItemView stats/durability and
  * server-authoritative combat Weapon specs without mutating base definitions.
  */
@@ -44,9 +44,10 @@ export function resolveTraitById(
 
 /**
  * Apply a vein trait onto an item's ItemView stats and durability.
- * Missing/unknown or `"bog-standard"` traits are exact no-ops; positive base power
- * and durability are floored at 1 even under negative percentages; armour penetration
- * is clamped to [0, 100] and stamina reduction to [0, 50], included only when nonzero.
+ * No trait, or a trait whose four percentages are all zero, is an exact
+ * no-op (`ES6f`); positive base power and durability are floored at 1 even
+ * under negative percentages; armour penetration is clamped to [0, 100] and
+ * stamina reduction to [0, 50], included only when nonzero.
  */
 export function applyTraitToItemViewStats(
   baseStats: Readonly<Record<string, number>>,
@@ -54,7 +55,14 @@ export function applyTraitToItemViewStats(
   trait: VeinTraitDef | null | undefined,
 ): TraitItemViewResult {
   const stats: Record<string, number> = { ...baseStats };
-  if (!trait || trait.id === "bog-standard") {
+  // `ES6f`: this used to read `|| trait.id === "bog-standard"` — one game's
+  // trait id, in the engine, as a string literal, which is why neither
+  // boundary gate saw it. The branch was also redundant: every assignment
+  // below is guarded on its own percentage being nonzero, so a trait of four
+  // zeroes already returned exactly this. What it *did* do was silently
+  // neuter a game whose trait happened to be called `bog-standard` and did
+  // something. Four zeroes is the neutral element; a name is not.
+  if (!trait) {
     return { stats, durability: baseDurability };
   }
 
@@ -84,6 +92,8 @@ export function applyTraitToItemViewStats(
 
 /**
  * Apply a vein trait onto a combat Weapon spec.
+ *
+ * No trait, or a trait of four zeroes, returns an untouched copy (`ES6f`).
  * Scales `weapon.item.mass` by `(1 + powerBonusPct / 100)^(1 / massPower)` so
  * `computeDamage` receives the exact proportional power multiplier, and attaches
  * clamped optional `armourPenetrationPct` ([0, 100]) and `staminaReductionPct` ([0, 50]).
@@ -97,7 +107,9 @@ export function applyTraitToWeapon(
     ...weapon,
     item: { ...weapon.item },
   };
-  if (!trait || trait.id === "bog-standard") {
+  // `ES6f`: see `applyTraitToItemViewStats` — the id check that used to be
+  // here was both a game's name in the engine and redundant.
+  if (!trait) {
     return copy;
   }
 

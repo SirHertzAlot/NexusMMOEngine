@@ -22,7 +22,7 @@ import {
   type ItemProvenanceView,
   type ItemView,
 } from "@mmo-engine/protocol";
-import { DEFAULT_CIVIC_RULES, type LootRules, type VeinTraitDef } from "@mmo-engine/rules";
+import type { LootRules, VeinTraitDef } from "@mmo-engine/rules";
 import type { Weapon } from "../vocabulary.js";
 import { AssetRef, Transform, WorldItem } from "../components.js";
 import { parseWireEntityId } from "../entity-id.js";
@@ -129,7 +129,10 @@ export class ItemService implements SimSystem {
     this.starterBase = o.starterBase ?? null;
     this.atomicGrant = o.atomicGrant ?? null;
     this.provenanceOf = o.provenanceOf ?? null;
-    this.traitDefs = o.traits ? [...o.traits] : DEFAULT_CIVIC_RULES.traits;
+    // `ES6b`: no traits until a game sets them (`setTraitDefs`, from its
+    // civic rules). This used to default to one game's trait table, so an
+    // engine with no civic module still handed out high-carbon steel.
+    this.traitDefs = o.traits ? [...o.traits] : [];
     this.massPower = o.massPower ?? 0.5;
   }
 
