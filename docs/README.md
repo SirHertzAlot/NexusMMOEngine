@@ -25,6 +25,7 @@ tells you how to use it well.
 | [CLIENT.md](CLIENT.md) | The mirror client: prediction, cosmetic physics, rendering layers |
 | [MESSAGE-CATALOG.md](MESSAGE-CATALOG.md) | The client/server wire protocol, message by message |
 | [EDITOR.md](EDITOR.md) | The editor: inspectors, play mode, debugger, terrain, art pipeline |
+| [EDITOR-UI-2026.md](EDITOR-UI-2026.md) | The editor's 2026 design language, and the screen-by-screen plan for rebuilding its UI |
 
 ## Content and worlds
 
@@ -58,6 +59,7 @@ a worked example; they are not a specification you must keep.
 | [CLI.md](CLI.md) | Every command, plus admin console commands, chat commands and keys |
 | [WORLD-SERVER.md](WORLD-SERVER.md) | The world server: registry, leases, hand-offs, the durable record |
 | [ADMIN-COOKBOOK.md](ADMIN-COOKBOOK.md) | Placing and managing authorable things in-game as an admin |
+| [BLENDER-LINK.md](BLENDER-LINK.md) | Sending a model from Blender to the running editor: the add-on, where models land, what the host refuses |
 
 ## Project
 

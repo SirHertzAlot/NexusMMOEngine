@@ -46,7 +46,7 @@ function FactorInput({ value, label, onCommit, onClear, invalid }: { value: numb
         if (e.key === "Escape") setText(value === undefined ? "" : String(value));
       }}
       className="m3-focus w-24 rounded border bg-transparent px-1.5 font-mono text-[12.5px]"
-      style={{ height: 28, borderColor: invalid || (text.trim() !== "" && n === null) ? "#FFB4AB" : "var(--m3-outline-variant)" }}
+      style={{ height: 28, borderColor: invalid || (text.trim() !== "" && n === null) ? "var(--m3-error)" : "var(--m3-outline-variant)" }}
     />
   );
 }
@@ -147,7 +147,7 @@ export function ScalePanel(): React.JSX.Element {
         <DocBar dirty={doc.dirty} busy={task.busy} saveBlocked={live.length > 0} history={doc.history} onSave={() => void save()} onRevert={doc.revert}>
           <Button size="sm" variant="outline" disabled={task.busy} onClick={load}>Reload</Button>
         </DocBar>
-        <span className="text-xs" style={{ color: task.status?.tone === "bad" ? "#FFB4AB" : "var(--m3-on-surface-variant)" }} role="status">{task.status?.text ?? ""}</span>
+        <span className="text-xs" style={{ color: task.status?.tone === "bad" ? "var(--m3-error)" : "var(--m3-on-surface-variant)" }} role="status">{task.status?.text ?? ""}</span>
         <span className="ml-auto"><Pill tone={issues.length > 0 ? "err" : "ok"}>{issues.length > 0 ? issueCount(issues.length) : "valid"}</Pill></span>
       </div>
 
@@ -158,7 +158,7 @@ export function ScalePanel(): React.JSX.Element {
             <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 text-[13px]">
               <span>Whole world</span>
               <FactorInput label="Global factor" value={value.global} invalid={at("global") !== undefined} onCommit={(n) => doc.edit(setGlobal(value, n))} />
-              {at("global") && <span className="col-span-2 text-[11px]" style={{ color: "#FFB4AB" }}>{at("global")}</span>}
+              {at("global") && <span className="col-span-2 text-[11px]" style={{ color: "var(--m3-error)" }}>{at("global")}</span>}
               {SCALE_CATEGORIES.map((c) => (
                 <React.Fragment key={c}>
                   <span>{c}</span>
@@ -169,7 +169,7 @@ export function ScalePanel(): React.JSX.Element {
                     onCommit={(n) => doc.edit(setCategory(value, c, n))}
                     onClear={() => doc.edit(setCategory(value, c, undefined))}
                   />
-                  {at(`categories.${c}`) && <span className="col-span-2 text-[11px]" style={{ color: "#FFB4AB" }}>{at(`categories.${c}`)}</span>}
+                  {at(`categories.${c}`) && <span className="col-span-2 text-[11px]" style={{ color: "var(--m3-error)" }}>{at(`categories.${c}`)}</span>}
                 </React.Fragment>
               ))}
             </div>
@@ -186,7 +186,7 @@ export function ScalePanel(): React.JSX.Element {
                   <FactorInput label={`${key} factor`} value={factor} invalid={at(`assets.${key}`) !== undefined} onCommit={(n) => doc.edit(setAsset(value, key, n))} />
                   <Button size="sm" variant="outline" aria-label={`Remove ${key}`} onClick={() => doc.edit(removeAsset(value, key))}>Remove</Button>
                 </div>
-                {at(`assets.${key}`) && <span className="text-[11px]" style={{ color: "#FFB4AB" }}>{at(`assets.${key}`)}</span>}
+                {at(`assets.${key}`) && <span className="text-[11px]" style={{ color: "var(--m3-error)" }}>{at(`assets.${key}`)}</span>}
               </div>
             ))}
             <div className="mt-2 flex items-center gap-2">
@@ -204,7 +204,7 @@ export function ScalePanel(): React.JSX.Element {
 
           <section className="rounded-xl p-3" style={box} role="list" aria-label="Problems">
             <SectionLabel>{issues.length === 0 ? "No problems" : issueCount(issues.length)}</SectionLabel>
-            {issues.map((i, k) => <p key={k} role="listitem" className="text-xs" style={{ color: "#FFB4AB" }}>{i.path || "(document)"}: {i.message}</p>)}
+            {issues.map((i, k) => <p key={k} role="listitem" className="text-xs" style={{ color: "var(--m3-error)" }}>{i.path || "(document)"}: {i.message}</p>)}
           </section>
         </div>
 

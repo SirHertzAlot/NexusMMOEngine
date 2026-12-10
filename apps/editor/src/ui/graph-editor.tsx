@@ -364,26 +364,26 @@ function GraphCanvas({ vm, editor, onEnter }: { vm: GraphViewModel; editor: Grap
         if (vm.nodes.find((n) => n.id === id)?.enter) onEnter(id);
       }}
       route={(a, b, e) => topDownRoute(a.box, b.box, { fromX: pinX(a.node, a.node.outputs, e.sourcePin), toX: pinX(b.node, b.node.inputs, e.targetPin) })}
-      renderEdge={(e, geom) => <path key={e.id} d={geom.d} fill="none" stroke="#38bdf8" strokeOpacity="0.7" strokeWidth="2" />}
+      renderEdge={(e, geom) => <path key={e.id} d={geom.d} fill="none" stroke="var(--m3-primary)" strokeOpacity="0.7" strokeWidth="2" />}
       renderNode={(n, { selected }) => {
-        const fill = n.enter ? "#1e3a5f" : n.structural ? "#27272a" : "#1e293b";
+        const fill = n.enter ? "var(--m3-primary-container)" : n.structural ? "var(--m3-surface-3)" : "var(--m3-surface-2)";
         return (
           <>
-            <rect width={NODE_W} height={NODE_H} rx="6" fill={fill} stroke={selected ? "#fbbf24" : n.enter?.kind === "missing" ? "#ef4444" : "#475569"} strokeWidth={selected ? 2 : 1} />
-            <text x="10" y="21" fill="#f1f5f9" fontSize="13" fontWeight="600">
+            <rect width={NODE_W} height={NODE_H} rx="6" fill={fill} stroke={selected ? "var(--m3-tertiary)" : n.enter?.kind === "missing" ? "var(--m3-error)" : "var(--m3-outline-variant)"} strokeWidth={selected ? 2 : 1} />
+            <text x="10" y="21" fill="var(--m3-on-surface)" fontSize="13" fontWeight="600">
               {n.title.length > 20 ? `${n.title.slice(0, 19)}…` : n.title}
             </text>
-            <text x="10" y="39" fill="#94a3b8" fontSize="11">
+            <text x="10" y="39" fill="var(--m3-on-surface-variant)" fontSize="11">
               {n.title !== n.type ? n.type : n.id}
               {n.enter ? (n.enter.kind === "missing" ? " · missing part" : " · ⤵ open") : ""}
             </text>
             {n.inputs.map((p) => (
-              <circle key={`i${p}`} cx={pinX(n, n.inputs, p) - n.x} cy="0" r="4" fill="#0ea5e9">
+              <circle key={`i${p}`} cx={pinX(n, n.inputs, p) - n.x} cy="0" r="4" fill="var(--m3-primary)">
                 <title>{p}</title>
               </circle>
             ))}
             {n.outputs.map((p) => (
-              <circle key={`o${p}`} cx={pinX(n, n.outputs, p) - n.x} cy={NODE_H} r="4" fill="#22c55e">
+              <circle key={`o${p}`} cx={pinX(n, n.outputs, p) - n.x} cy={NODE_H} r="4" fill="var(--m3-success)">
                 <title>{p}</title>
               </circle>
             ))}

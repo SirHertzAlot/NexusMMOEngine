@@ -9,14 +9,18 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   editorLoadUsers,
   MAX_LOAD_CLIENTS,
   isLoopbackAddress,
   killProcessTree,
+  modulesRouteNeedsBody,
   npmInvocation,
   readBody,
 } from "../src/host.js";
+import { handleModulesRoute } from "../src/modules-host.js";
 
 describe("isLoopbackAddress", () => {
   it("accepts local connections", () => {
@@ -117,5 +121,51 @@ describe("editorLoadUsers", () => {
       assert.ok(!users.includes(base));
       for (const u of users) assert.match(u, /^[A-Za-z0-9_-]{3,32}$/);
     }
+  });
+});
+
+/**
+ * The host reads a request body only where it says to, so a route whose
+ * handler parses one has to be named there. EB8's scaffold was not, and
+ * every "New module" press came back 400 "body must be JSON" through the
+ * real server while the capture, which calls the handler directly with a
+ * body, showed it working.
+ */
+describe("modulesRouteNeedsBody", () => {
+  it("names the module routes whose handler parses a body", () => {
+    assert.equal(modulesRouteNeedsBody("PUT", "/api/editor/modules"), true);
+    assert.equal(modulesRouteNeedsBody("POST", "/api/editor/modules/scaffold"), true);
+  });
+
+  it("asks for nothing the handler does not read", () => {
+    // Apply takes no body, and a GET has none to take.
+    assert.equal(modulesRouteNeedsBody("POST", "/api/editor/modules/apply"), false);
+    assert.equal(modulesRouteNeedsBody("GET", "/api/editor/modules"), false);
+    assert.equal(modulesRouteNeedsBody("POST", "/api/editor/modules"), false);
+    assert.equal(modulesRouteNeedsBody("PUT", "/api/editor/modules/scaffold"), false);
+    assert.equal(modulesRouteNeedsBody("DELETE", "/api/editor/modules"), false);
+  });
+
+  it("gets the scaffold route past its own JSON check", async () => {
+    // Composed the way the host composes it: the predicate decides, the
+    // handler parses. The request below is refused on its contents, which
+    // is the point — the refusal has to be about the module, never about
+    // the body being missing.
+    const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+    const pathname = "/api/editor/modules/scaffold";
+    const body = JSON.stringify({ name: "", systems: [] });
+    const reply = await handleModulesRoute(
+      repoRoot,
+      "POST",
+      pathname,
+      modulesRouteNeedsBody("POST", pathname) ? body : undefined,
+      { running: () => null, apply: async () => ({ restarted: false }) },
+    );
+    assert.ok(reply, "the scaffold route is served");
+    assert.notEqual(
+      (reply.body as { error?: string }).error,
+      "body must be JSON",
+      "the host did not hand the route its body",
+    );
   });
 });

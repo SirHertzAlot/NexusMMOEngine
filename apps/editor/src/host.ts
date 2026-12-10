@@ -48,6 +48,11 @@
  *                                    400 with per-path issues when invalid
  *   GET/POST/PUT /api/editor/gameplay[/check|/:table] → the Gameplay data grids (EA15, gameplay-host.ts)
  *   GET/PUT /api/editor/scale      → the global scale document content/scale.json (scale-host.ts)
+ *   GET  /api/editor/blender       → the live link: where models land, the add-on, what has arrived
+ *   POST /api/editor/blender/push?name=… → a .glb from the Blender add-on, streamed into assets/live
+ *   GET  /api/editor/code          → whether `code` is on PATH, and the repo root (code-host.ts)
+ *   POST /api/editor/code/open     → {source} | {path, line?}: open that source location in VS Code;
+ *                                    repository-relative only, never under assets/
  *   GET/PUT /api/editor/docs/<n>   → designer settings documents under content/ (content-docs-host.ts)
  *   GET/PUT /api/editor/settlements/rules, POST /settlements/preview → the town generator's
  *                                    rules content/settlements/rules.json and a town built from them (settlement-host.ts)
@@ -130,7 +135,11 @@ import { handleFilesRoute } from "./files-host.js";
 import { validateHudLayout } from "./ui/hud-editor-logic.js";
 import { handleStringsRoute } from "./strings-host.js";
 import { handleScaleRoute } from "./scale-host.js";
+import { handleCodeRoute } from "./code-host.js";
+import { askPort, handleRuntimesRoute } from "./runtime-host.js";
+import { handleBlenderRoute } from "./blender-host.js";
 import { handleContentDocsRoute } from "./content-docs-host.js";
+import { handleGameRoute } from "./game-host.js";
 import { handleSettlementRoute } from "./settlement-host.js";
 import { SettlementBake } from "./settlement-bake.js";
 import { handleRigRoute } from "./rig-host.js";
@@ -138,6 +147,7 @@ import { handlePlaytestRoute } from "./playtest-host.js";
 import { createScratchRunner } from "./playtest-server.js";
 import { handleNetworkRoute } from "./network-host.js";
 import { handleContentRoute, playSceneEnv, type PlaySceneRequest } from "./scene-play.js";
+import { handleSceneVisualsRoute } from "./scene-visuals-host.js";
 import { handleGraphRoute } from "./graph-host.js";
 import { handleVcsRoute } from "./vcs-host.js";
 import { handleGameplayRoute } from "./gameplay-routes.js";
@@ -313,6 +323,22 @@ export class ServerLog {
     const start = Math.max(from, this.first);
     return { lines: this.lines.slice(start - this.first), from: start, next: this.first + this.lines.length };
   }
+}
+
+/**
+ * Which `/api/editor/modules` requests carry a body the handler parses.
+ *
+ * The host reads the request body only where it says so, and
+ * `handleModulesRoute` gets `undefined` otherwise — so a route added to the
+ * handler without a line here parses `""` and refuses its own request with
+ * 400 "body must be JSON". `EB8`'s scaffold shipped that way: every **New
+ * module** press failed through the real server while the capture, which
+ * calls the handler directly with a body, showed it working.
+ */
+export function modulesRouteNeedsBody(method: string, pathname: string): boolean {
+  if (method === "PUT") return pathname === "/api/editor/modules";
+  if (method === "POST") return pathname === "/api/editor/modules/scaffold";
+  return false;
 }
 
 /** One read per request: a second call gets the same body instead of waiting on a stream that already ended. */
@@ -1501,12 +1527,17 @@ export function editorHost(options: EditorHostOptions): Plugin {
             sendJson(res, contentReply.status, contentReply.body);
             return;
           }
+          const visualsReply = handleSceneVisualsRoute(repoRoot, req.method ?? "GET", new URL(req.url ?? "/", "http://localhost").pathname);
+          if (visualsReply) {
+            sendJson(res, visualsReply.status, visualsReply.body);
+            return;
+          }
           const modulesUrl = new URL(req.url ?? "/", "http://localhost");
           const modulesReply = await handleModulesRoute(
             repoRoot,
             req.method ?? "GET",
             modulesUrl.pathname,
-            req.method === "PUT" && modulesUrl.pathname === "/api/editor/modules" ? await readBody(req) : undefined,
+            modulesRouteNeedsBody(req.method ?? "GET", modulesUrl.pathname) ? await readBody(req) : undefined,
             {
               running: () => owned?.tickOrder() ?? null,
               // "Apply modules": the server reads the set at boot, so a running one restarts.
@@ -1555,6 +1586,41 @@ export function editorHost(options: EditorHostOptions): Plugin {
             sendJson(res, stringsReply.status, stringsReply.body);
             return;
           }
+          // The Blender live link: the add-on pushes a .glb, streamed
+          // straight to assets/live rather than buffered (blender-host.ts, EU10).
+          const blenderReply = await handleBlenderRoute(
+            repoRoot,
+            req.method ?? "GET",
+            scenesUrl.pathname,
+            scenesUrl.searchParams,
+            req.method === "POST" ? req : undefined,
+          );
+          if (blenderReply) {
+            sendJson(res, blenderReply.status, blenderReply.body);
+            return;
+          }
+          // The VS Code handoff: is `code` on PATH, and open a file at a line (code-host.ts, EU9).
+          const codeReply = await handleCodeRoute(
+            repoRoot,
+            req.method ?? "GET",
+            scenesUrl.pathname,
+            req.method === "POST" ? await readBody(req) : undefined,
+          );
+          if (codeReply) {
+            sendJson(res, codeReply.status, codeReply.body);
+            return;
+          }
+          // What of this game is running on this machine (runtime-host.ts, EU8).
+          const runtimesReply = await handleRuntimesRoute(req.method ?? "GET", scenesUrl.pathname, scenesUrl.search, {
+            ask: askPort,
+            // The one runtime this host knows for certain, because it
+            // started it. Everything else is identified from its answer.
+            ourPort: () => owned?.port ?? null,
+          });
+          if (runtimesReply) {
+            sendJson(res, runtimesReply.status, runtimesReply.body);
+            return;
+          }
           // The global scale document (content/scale.json, scale-host.ts).
           const scaleReply = handleScaleRoute(
             repoRoot,
@@ -1575,6 +1641,17 @@ export function editorHost(options: EditorHostOptions): Plugin {
           );
           if (docsReply) {
             sendJson(res, docsReply.status, docsReply.body);
+            return;
+          }
+          // The game manifest and its per-module settings (game.json, game-host.ts).
+          const gameReply = await handleGameRoute(
+            repoRoot,
+            req.method ?? "GET",
+            scenesUrl.pathname,
+            req.method === "GET" ? undefined : await readBody(req),
+          );
+          if (gameReply) {
+            sendJson(res, gameReply.status, gameReply.body);
             return;
           }
           // The town generator's rules and the town preview (content/settlements/rules.json, settlement-host.ts).

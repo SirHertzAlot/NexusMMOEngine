@@ -662,8 +662,22 @@ export type DebugResponse =
   | {
       kind: "debug";
       query: "timings";
+      /**
+       * Ticks measured. Every figure below comes from this one window -- the
+       * server keeps no since-boot totals, so a spike fades out of all of
+       * them together (ROADMAP EU7).
+       */
       ticks: number;
+      /** The window's size in ticks, so a short history reads as one. */
+      window: number;
       p50: number;
       p99: number;
-      systems: Array<{ name: string; avg: number; max: number }>;
+      /** Mean tick duration over the window, ms. */
+      avg: number;
+      /** Longest tick in the window, ms. */
+      max: number;
+      /** Recent tick durations, oldest first, for a sparkline. */
+      recent: number[];
+      /** `avg` is ms per tick of the window; `ran` is the ticks it ran in. */
+      systems: Array<{ name: string; avg: number; max: number; ran: number }>;
     };
