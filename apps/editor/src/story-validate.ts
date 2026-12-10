@@ -36,7 +36,7 @@ export interface StoryRefs {
   species: ReadonlySet<string>;
 }
 
-/** The server's quest loader as the editor needs it (engine-core quests/content.ts). */
+/** The server's quest loader as the editor needs it (@mmo-engine/kit-quests content.ts). */
 export interface QuestServer {
   schemas: Record<StoryFile, { safeParse(x: unknown): { success: true; data: unknown } | { success: false; error: { issues: Array<{ path: PropertyKey[]; message: string }> } } }>;
   check(content: unknown): string[];

@@ -84,6 +84,15 @@
   /* success (editor extension, same tone logic) */
   --m3-success: #9cd67d;
   --m3-success-container: #1f5110;
+  --m3-on-success-container: #d7f8c3;
+  /* warning (editor extension): needs attention, short of an error.
+     Panels wrote this amber out by hand in eight places before EU11. */
+  --m3-warning: #e8a33d;
+  --m3-warning-container: #4a3209;
+  /* inverse pair: a light chip on the dark app (tooltips, keycaps) */
+  --m3-inverse-on-surface: #2f3036;
+  /* the bright middle of the brand gradient */
+  --m3-primary-bright: #7f8cff;
   /* surface-container ladder */
   --m3-surface: #121318;
   --m3-surface-0: #0d0e13;

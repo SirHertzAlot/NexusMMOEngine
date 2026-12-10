@@ -64,7 +64,7 @@ export interface NodeGraphProps<N, E> {
 }
 
 const DEFAULT_SIZE = { w: 168, h: 52 };
-const ARROW_FILL = "#90909A";
+const ARROW_FILL = "var(--m3-outline)";
 
 /** Which pointer gesture is in progress. */
 type Gesture =

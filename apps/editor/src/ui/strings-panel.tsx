@@ -53,7 +53,7 @@ function MessageCell({ lang, row, onCommit }: { lang: string; row: StringRow; on
           if (e.key === "Escape") setText(cell.text ?? "");
         }}
         className="m3-focus w-56 rounded border bg-transparent px-1.5 text-[12.5px]"
-        style={{ height: 26, borderColor: bad ? "#FFB4AB" : cell.status === "missing" ? "#E8A33D" : "var(--m3-outline-variant)" }}
+        style={{ height: 26, borderColor: bad ? "var(--m3-error)" : cell.status === "missing" ? "var(--m3-warning)" : "var(--m3-outline-variant)" }}
       />
       {cell.status === "missing" && lang !== SOURCE_LANG && <Pill tone="warn">missing</Pill>}
       {bad && <Pill tone="err">{cell.status === "extra" ? "extra" : "invalid"}</Pill>}
@@ -156,7 +156,7 @@ export function StringsPanel(): React.JSX.Element {
         <DocBar dirty={doc.dirty} busy={task.busy} saveBlocked={live.length > 0} history={doc.history} onSave={() => void save()} onRevert={doc.revert}>
           <Button size="sm" variant="outline" disabled={task.busy} onClick={load}>Reload</Button>
         </DocBar>
-        <span className="text-xs" style={{ color: task.status?.tone === "bad" ? "#FFB4AB" : "var(--m3-on-surface-variant)" }} role="status">
+        <span className="text-xs" style={{ color: task.status?.tone === "bad" ? "var(--m3-error)" : "var(--m3-on-surface-variant)" }} role="status">
           {task.status?.text ?? ""}
         </span>
         <span className="ml-auto flex items-center gap-1.5">
@@ -215,7 +215,7 @@ export function StringsPanel(): React.JSX.Element {
         <div className="rounded-xl p-3" style={{ background: "var(--m3-surface-2)" }}>
           <p className="mb-2 text-sm font-medium">Languages</p>
           {langs.map((l) => (
-            <BarRow key={l} label={l === SOURCE_LANG ? "en · source" : l} pct={coverage(tables, l) * 100} text={`${Math.round(coverage(tables, l) * 100)} %`} bar={coverage(tables, l) === 1 ? "#9CD67D" : "#B9C3FF"} />
+            <BarRow key={l} label={l === SOURCE_LANG ? "en · source" : l} pct={coverage(tables, l) * 100} text={`${Math.round(coverage(tables, l) * 100)} %`} bar={coverage(tables, l) === 1 ? "var(--m3-success)" : "var(--m3-primary)"} />
           ))}
         </div>
         <div className="rounded-xl p-3" style={{ background: "var(--m3-surface-2)" }} data-testid="strings-context">
@@ -225,7 +225,7 @@ export function StringsPanel(): React.JSX.Element {
         <div className="rounded-xl p-3" style={{ background: "var(--m3-surface-2)" }} role="list" aria-label="Problems">
           <SectionLabel>{issues.length === 0 ? "No problems" : issueCount(issues.length)}</SectionLabel>
           {issues.slice(0, 40).map((i, k) => (
-            <button key={k} role="listitem" className="m3-focus block w-full text-left text-xs" style={{ color: "#FFB4AB" }} onClick={() => i.id && stringsStore.set({ row: i.id })}>
+            <button key={k} role="listitem" className="m3-focus block w-full text-left text-xs" style={{ color: "var(--m3-error)" }} onClick={() => i.id && stringsStore.set({ row: i.id })}>
               {i.lang}:{i.id || "(table)"} {i.message}
             </button>
           ))}
@@ -256,7 +256,7 @@ function RowPreview({ row, tables, langs }: { row: StringRow; tables: StringTabl
               +{Math.round(((text.length - format({ [row.id]: en }, row.id, SAMPLE).length) / Math.max(1, format({ [row.id]: en }, row.id, SAMPLE).length)) * 100)}% longer
             </span>
           )}
-          {why.map((w) => <div key={w} className="text-[11px]" style={{ color: "#FFB4AB" }}>{w}</div>)}
+          {why.map((w) => <div key={w} className="text-[11px]" style={{ color: "var(--m3-error)" }}>{w}</div>)}
         </div>
       ))}
     </div>

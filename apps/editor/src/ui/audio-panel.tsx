@@ -127,15 +127,15 @@ export function AudioPanel(): React.JSX.Element {
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <span className="font-mono" style={{ color: "var(--m3-on-surface-variant)" }}>content/audio/events.json</span>
         <span>{bank.events.length} events</span>
-        <span style={{ color: issues.length ? "#E8A33D" : "#6FCF97" }}>{issues.length ? `${issues.length} problem${issues.length === 1 ? "" : "s"}` : "valid"}</span>
+        <span style={{ color: issues.length ? "var(--m3-warning)" : "var(--m3-success)" }}>{issues.length ? `${issues.length} problem${issues.length === 1 ? "" : "s"}` : "valid"}</span>
         <span className="ml-auto flex items-center gap-2">
-          {dirty && <span style={{ color: "#E8A33D" }}>unsaved</span>}
+          {dirty && <span style={{ color: "var(--m3-warning)" }}>unsaved</span>}
           <DocBar dirty={dirty} busy={task.busy} saveBlocked={issues.length > 0} onSave={() => void save()} onRevert={revert} />
         </span>
       </div>
-      {task.status && <div className="text-[12px]" role="status" style={{ color: task.status.tone === "bad" ? "#FFB4AB" : "var(--m3-on-surface-variant)" }}>{task.status.text}</div>}
+      {task.status && <div className="text-[12px]" role="status" style={{ color: task.status.tone === "bad" ? "var(--m3-error)" : "var(--m3-on-surface-variant)" }}>{task.status.text}</div>}
       {issues.length > 0 && (
-        <ul className="rounded-xl px-3 py-2 text-[12px]" style={{ background: "rgba(232,163,61,.14)", color: "#E8A33D" }} aria-label="audio problems">
+        <ul className="rounded-xl px-3 py-2 text-[12px]" style={{ background: "color-mix(in srgb, var(--m3-warning) 14%, transparent)", color: "var(--m3-warning)" }} aria-label="audio problems">
           {issues.map((i, k) => <li key={k}>{i.message}</li>)}
         </ul>
       )}

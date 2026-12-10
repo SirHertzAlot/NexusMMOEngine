@@ -8,10 +8,10 @@ import * as React from "react";
 type Tone = "ok" | "err" | "warn" | "info" | "plain";
 
 const TONES: Record<Tone, { background: string; color: string }> = {
-  ok: { background: "rgba(156,214,125,.14)", color: "#9CD67D" },
-  err: { background: "rgba(255,180,171,.14)", color: "#FFB4AB" },
-  warn: { background: "rgba(232,163,61,.16)", color: "#E8A33D" },
-  info: { background: "rgba(185,195,255,.14)", color: "#B9C3FF" },
+  ok: { background: "color-mix(in srgb, var(--m3-success) 14%, transparent)", color: "var(--m3-success)" },
+  err: { background: "color-mix(in srgb, var(--m3-error) 14%, transparent)", color: "var(--m3-error)" },
+  warn: { background: "color-mix(in srgb, var(--m3-warning) 16%, transparent)", color: "var(--m3-warning)" },
+  info: { background: "color-mix(in srgb, var(--m3-primary) 14%, transparent)", color: "var(--m3-primary)" },
   plain: { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" },
 };
 

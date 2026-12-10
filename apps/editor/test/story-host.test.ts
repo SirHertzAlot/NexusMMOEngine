@@ -23,10 +23,10 @@ before(() => {
   mkdirSync(join(ROOT, "content", "rules"), { recursive: true });
   cpSync(join(REPO, "content", "quests"), join(ROOT, "content", "quests"), { recursive: true });
   for (const f of ["items", "creatures"]) cpSync(join(REPO, "content", "rules", `${f}.json`), join(ROOT, "content", "rules", `${f}.json`));
-  // The server's quest loader is read from <root>/packages/kit-quests/dist: borrow the real build.
+  // The server's quest loader is read from <root>/packages/kit-quests/dist
+  // (the quests left the engine in ES5o): borrow the real build.
   mkdirSync(join(ROOT, "packages"), { recursive: true });
-  symlinkSync(join(REPO, "packages", "engine-core"), join(ROOT, "packages", "engine-core"), "junction");
-  symlinkSync(join(REPO, "packages", "kit-quests"), join(ROOT, "packages", "kit-quests"), "junction");
+  for (const pkg of ["engine-core", "kit-quests"]) symlinkSync(join(REPO, "packages", pkg), join(ROOT, "packages", pkg), "junction");
 });
 after(() => rmSync(ROOT, { recursive: true, force: true }));
 
@@ -86,6 +86,9 @@ describe("saveStoryFile", () => {
     const reread = readStoryFile(ROOT, "quests").content as Any;
     assert.equal(reread.quests["rat-problem"].name, "Rat problem");
 
+    // The quests live in @mmo-engine/kit-quests (ES5p), which is where the
+    // host's own loader reads them from: the same built file, so this
+    // assertion is about the content on disk and not about a path.
     const mod = (await import(pathToFileURL(join(ROOT, "packages", "kit-quests", "dist", "src", "content.js")).href)) as {
       loadQuestContent(dir: string): { quests: Record<string, unknown>; dialogs: Record<string, { nodes: Record<string, unknown> }> };
     };

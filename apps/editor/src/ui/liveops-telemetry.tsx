@@ -12,9 +12,9 @@ const DEFAULT_URL =
     : "ws://127.0.0.1:7777";
 
 const COUNTERS: ReadonlyArray<{ key: string; label: string; color: string }> = [
-  { key: "kills", label: "Kills", color: "#FFB59A" },
-  { key: "pickups", label: "Pickups", color: "#B9C3FF" },
-  { key: "damageDealt", label: "Damage dealt", color: "#9CD67D" },
+  { key: "kills", label: "Kills", color: "var(--m3-tertiary)" },
+  { key: "pickups", label: "Pickups", color: "var(--m3-primary)" },
+  { key: "damageDealt", label: "Damage dealt", color: "var(--m3-success)" },
 ];
 
 const DISCONNECTED_STATE: TelemetryPollState = {
@@ -141,8 +141,8 @@ export function TelemetryCharts({ snapshot }: { snapshot: TelemetrySnapshot }): 
   return (
     <>
       <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <StatTile label="Tick p50" value={`${tick.p50Ms.toFixed(1)} ms`} sub={`${formatNumber(tick.count)} samples`} accent="#9CD67D" />
-        <StatTile label="Tick p99" value={`${tick.p99Ms.toFixed(1)} ms`} sub={`max ${tick.maxMs.toFixed(1)} ms · budget 33 ms`} accent={tick.p99Ms <= 33 ? "#9CD67D" : "#FFB4AB"} />
+        <StatTile label="Tick p50" value={`${tick.p50Ms.toFixed(1)} ms`} sub={`${formatNumber(tick.count)} samples`} accent="var(--m3-success)" />
+        <StatTile label="Tick p99" value={`${tick.p99Ms.toFixed(1)} ms`} sub={`max ${tick.maxMs.toFixed(1)} ms · budget 33 ms`} accent={tick.p99Ms <= 33 ? "var(--m3-success)" : "var(--m3-error)"} />
         <StatTile label="Kills" value={formatNumber(totals.kills ?? 0)} sub="all-time total" />
         <StatTile label="Pickups" value={formatNumber(totals.pickups ?? 0)} sub="all-time total" />
         <StatTile label="Damage dealt" value={formatNumber(totals.damageDealt ?? 0)} sub="all-time total" />
