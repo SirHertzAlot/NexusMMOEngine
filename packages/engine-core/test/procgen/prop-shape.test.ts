@@ -10,6 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { hasComponent, addComponent } from "bitecs";
 import { fnv1a32, type EntitySpawn } from "@mmo-engine/scatter";
 import {
@@ -107,7 +108,7 @@ test("PropCollisionSystem stops a walker at the derived, yawed box (the BodyConf
 // ---- the shipped content --------------------------------------------------
 
 const catalogFile = fileURLToPath(new URL("../../../../../assets/catalog.json", import.meta.url));
-const wildsFile = fileURLToPath(new URL("../../../content/ecology/wilds.ecology.json", import.meta.url));
+const wildsFile = contentPath("ecology", "wilds.ecology.json");
 
 /** Walk-through decoration: ground cover and shrubs you push through. Anything else must block. */
 const DECORATION = new Set([

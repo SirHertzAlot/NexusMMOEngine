@@ -2,6 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import { objectiveLabel, summarizeQuests } from "../src/quest-summary.js";
 
 const QUESTS = {
@@ -27,7 +28,7 @@ describe("quest summary", () => {
     assert.deepEqual(summarizeQuests(null, 3), []);
   });
   it("reads the shipped content/quests files", () => {
-    const read = (f: string): unknown => JSON.parse(readFileSync(new URL(`../../../../content/quests/${f}`, import.meta.url), "utf8")) as unknown;
+    const read = (f: string): unknown => JSON.parse(readFileSync(contentPath("quests", `${f}`), "utf8")) as unknown;
     const rows = summarizeQuests(read("quests.json"), read("npcs.json"));
     assert.ok(rows.length >= 2);
     assert.ok(rows.every((r) => r.steps.length > 0));

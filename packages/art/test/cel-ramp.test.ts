@@ -5,10 +5,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { validateMaterials } from "../src/media/materials.js";
 
-const content = () => JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/materials/materials.json", import.meta.url)), "utf8"));
+const content = () => JSON.parse(readFileSync(contentPath("materials", "materials.json"), "utf8"));
 
 describe("cel ramp validation", () => {
   it("the shipped materials.json validates", () => {

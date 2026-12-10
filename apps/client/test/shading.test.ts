@@ -7,7 +7,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import * as THREE from "three";
 import { TOON_ROWS, toonOf } from "../src/render/toon/toon-material.js";
 import {
@@ -90,7 +90,7 @@ describe("shading components", () => {
 
   it("the shipped content makes models, stand-ins and prefabs cell-shaded", () => {
     const doc = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../content/materials/materials.json", import.meta.url)), "utf8"),
+      readFileSync(contentPath("materials", "materials.json"), "utf8"),
     ) as { shading?: unknown };
     assert.ok(doc.shading, "content/materials/materials.json declares shading");
     setShadingContent(doc.shading as Parameters<typeof setShadingContent>[0]);

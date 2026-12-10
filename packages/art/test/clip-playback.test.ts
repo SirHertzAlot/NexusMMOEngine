@@ -6,7 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { ClipId } from "@mmo-engine/protocol";
 import {
   DEFAULT_CLIP_MAP,
@@ -41,7 +41,7 @@ describe("clip map", () => {
   });
 
   it("the shipped content/animation/clips.json is a valid map for every named clip id", () => {
-    const file = fileURLToPath(new URL("../../../../content/animation/clips.json", import.meta.url));
+    const file = contentPath("animation", "clips.json");
     const shipped = parseClipMap(JSON.parse(readFileSync(file, "utf8")));
     for (const id of Object.values(ClipId)) if (id !== ClipId.None) assert.ok(indexClipMap(shipped).has(id), `clip id ${id}`);
   });

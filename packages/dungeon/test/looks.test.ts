@@ -7,11 +7,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { BUILTIN_THEMES } from "../src/index.js";
 
-const looks = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../content/dungeons/looks.json"), "utf8")) as {
+const looks = JSON.parse(readFileSync(contentPath("dungeons", "looks.json"), "utf8")) as {
   emitters: string[];
   maxLights: number;
   themes: Record<string, { palette: Record<string, string>; torch: { range: number } }>;
@@ -31,7 +30,7 @@ describe("content/dungeons/looks.json", () => {
   });
 
   it("names emitters that props.json spawns", () => {
-    const props = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../content/dungeons/props.json"), "utf8")) as { archetypes: Record<string, unknown> };
+    const props = JSON.parse(readFileSync(contentPath("dungeons", "props.json"), "utf8")) as { archetypes: Record<string, unknown> };
     for (const e of looks.emitters) assert.ok(e in props.archetypes, `${e} is an emitter but no prop spawns it`);
     assert.ok(looks.maxLights >= 1);
   });

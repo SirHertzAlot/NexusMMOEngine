@@ -16,6 +16,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import { MirrorState } from "@mmo-engine/mirror";
 import type { CollectedState, TransformRow, VfxEmitterRow } from "@mmo-engine/protocol";
 import type { VfxEffect } from "@mmo-engine/art/browser";
@@ -37,7 +38,7 @@ const GOLDENS: Record<string, number> = {
 
 function shrineDocs(): unknown[] {
   return Object.keys(GOLDENS).map((id) =>
-    JSON.parse(readFileSync(new URL(`../../../../content/vfx/${id}.json`, import.meta.url), "utf8")),
+    JSON.parse(readFileSync(contentPath("vfx", `${id}.json`), "utf8")),
   );
 }
 

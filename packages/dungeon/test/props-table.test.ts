@@ -7,8 +7,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { contentPath } from "@mmo-engine/test-paths";
 import { BUILTIN_DRESSING, BUILTIN_THEMES, dressDungeon, generateDungeon } from "../src/index.js";
 
 /** Not in the table on purpose: litter and growth no stand-in box does justice (decals, ceiling and wall plants: they wait for art). */
@@ -17,7 +17,7 @@ const WAITS_FOR_ART = new Set(["crack", "moss", "debris", "bones", "icicle", "ro
 /** Kinds that spawn as another kind's asset on purpose: broken-prop debris is the rubble pile. */
 const ASSET_ALIAS: Record<string, string> = { "dungeon:debris": "dungeon:rubble" };
 
-const table = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../content/dungeons/props.json"), "utf8")) as {
+const table = JSON.parse(readFileSync(contentPath("dungeons", "props.json"), "utf8")) as {
   archetypes: Record<string, { asset: string; collision?: { halfExtents?: number[] } }>;
   lift: Record<string, number>;
 };

@@ -74,6 +74,7 @@
   },
   "version": "0.1.0",
   "workspaces": [
+    "packages/test-paths",
     "packages/schema",
     "packages/protocol",
     "packages/logging",

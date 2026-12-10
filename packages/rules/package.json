@@ -4,6 +4,7 @@
   },
   "description": "Game rules as data: Zod schemas for skills, disciplines, combat, body parts, death and appearance; the engine's neutral defaults; a loader for content/rules/*.json with field-precise errors; and the hook registry (computeDamage, resolveLanding, skillGain, onInjury, onDeath, onRespawn) with default implementations",
   "devDependencies": {
+    "@mmo-engine/test-paths": "0.1.0",
     "@types/node": "^25.0.0",
     "typescript": "^5.6.3"
   },

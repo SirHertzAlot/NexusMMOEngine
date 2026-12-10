@@ -13,8 +13,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { checkoutPath } from "@mmo-engine/test-paths";
 import { DEFAULT_CRAFTING_FILE } from "@mmo-engine/crafting";
 import { ENGINE_ROOT, SEAMS, SEAM_KEYS, openGameProject, type GameProject, type SeamKey } from "@mmo-engine/sdk";
 import { DEFAULT_COMBAT_FILE } from "../src/combat-content.js";
@@ -30,7 +30,7 @@ import { DEFAULT_SERVER_SETTINGS_DIR } from "../src/server-settings.js";
 import { DEFAULT_SPECIES_FILE } from "../src/species-roster.js";
 
 /** This test runs from packages/engine-core/dist/test. */
-const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const REPO_ROOT = checkoutPath();
 const source = (rel: string): string => readFileSync(join(REPO_ROOT, rel), "utf8");
 
 /** No manifest anywhere, no variables: the engine as it was. */

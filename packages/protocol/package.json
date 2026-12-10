@@ -13,5 +13,8 @@
     "@mmo-engine/schema": "0.1.0",
     "flatbuffers": "^25.9.23"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@mmo-engine/test-paths": "0.1.0"
+  }
 }

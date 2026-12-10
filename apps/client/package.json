@@ -34,6 +34,7 @@
   },
   "description": "three.js mirror client: React + shadcn + Tailwind shell, three.js canvas rendering authoritative ECS snapshots/deltas with interpolation (Phase 3)",
   "devDependencies": {
+    "@mmo-engine/test-paths": "0.1.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.186.0",

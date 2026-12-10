@@ -2,10 +2,10 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { COMBAT_MOVES, DEFAULT_COMBAT_MOVES, Move, combatMove, setCombatMoves, validateCombatMoves, type CombatMove } from "../src/index.js";
 
-const file = fileURLToPath(new URL("../../../../content/combat/moves.json", import.meta.url));
+const file = contentPath("combat", "moves.json");
 const shipped = (): { version: 1; moves: CombatMove[] } => JSON.parse(readFileSync(file, "utf8")) as { version: 1; moves: CombatMove[] };
 
 describe("content/combat/moves.json", () => {

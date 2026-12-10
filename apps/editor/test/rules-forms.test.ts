@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { engineDefaults } from "@mmo-engine/rules";
 import {
   BODY_PART_FIELDS,
@@ -32,7 +32,7 @@ import {
 } from "../src/rules-control.js";
 import { readRulesTables, saveRulesTable } from "../src/rules-store.js";
 
-const RULES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../content/rules");
+const RULES = contentPath("rules");
 
 /** Every leaf key path of a defaults object; `stopAt` paths count as one leaf (maps, records, lists). */
 function leaves(obj: unknown, stopAt: readonly string[], prefix = ""): string[] {

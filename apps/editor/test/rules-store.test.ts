@@ -8,11 +8,11 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { isEditableTable, readRulesTables, saveRulesTable } from "../src/rules-store.js";
 
 // dist/test/ -> repo root
-const RULES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../content/rules");
+const RULES = contentPath("rules");
 
 let dir = "";
 beforeEach(() => {

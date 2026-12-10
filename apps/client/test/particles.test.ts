@@ -5,6 +5,7 @@
 
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { contentPath } from "@mmo-engine/test-paths";
 import * as THREE from "three";
 import type { WorldMap } from "@mmo-engine/protocol";
 import { biomeAt, weatherAt, type WeatherRules } from "../src/render/fx/weather.js";
@@ -91,7 +92,7 @@ describe("particle budgets from content (EG10)", () => {
   it("content/vfx/budgets.json sets the tier multipliers; a bad file keeps the last good budgets", async () => {
     const { budgetMultiplierForTier, setParticleBudgets } = await import("../src/render/fx/particle-fx.js");
     const { readFileSync } = await import("node:fs");
-    const file = JSON.parse(readFileSync(new URL("../../../../content/vfx/budgets.json", import.meta.url), "utf8"));
+    const file = JSON.parse(readFileSync(contentPath("vfx", "budgets.json"), "utf8"));
     assert.equal(setParticleBudgets(file), null);
     assert.equal(budgetMultiplierForTier("ultra"), file.tiers.ultra.maxParticles / 8000);
     const halved = structuredClone(file);
