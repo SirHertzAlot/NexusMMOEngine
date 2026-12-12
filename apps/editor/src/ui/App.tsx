@@ -1,8 +1,11 @@
 /**
- * Editor shell — Material Design 3 workspace layout (UI-ONLY).
+ * Editor shell — the 2026 workspace layout (UI-ONLY).
  *
- * EDITOR-ARCHITECTURE.md §3: menu bar + workspace tabs, toolbar with the
- * play cluster, dockable left/center/right/bottom panels, status bar.
+ * EDITOR-ARCHITECTURE.md §3: the top row (product mark, search,
+ * profile), mode tabs over the active mode's workspaces, the toolbar
+ * with the transport, dockable left/center/right/bottom panels, status
+ * bar. The menu bar and the 17-tab workspace strip were removed in the
+ * port (EU13, EU15); ui/menu-map.ts says where each menu item went.
  * Every inspector panel below is mounted unchanged — the shell only
  * decides which existing panel is visible and wraps it in dock chrome.
  * T2: WHICH of those surfaces mount at all is decided by the shell slot's
@@ -18,7 +21,6 @@ import { playUiStore, requestPlayStart, requestPlayStop, requestPlayTick, setPla
 import { onGoPlayRequest } from "./go-play.js";
 import { moduleRegistry, useModuleRegistry } from "./modules-panel.js";
 import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, TreeItem, notify, useLocalStorage } from "./components.js";
-import { clipboardVersion, subscribeClipboard } from "./clipboard.js";
 import { flagBlocked, getViewportActions, screenshotBlocked, subscribeViewportActions, toggleViewportFlag, viewportFlags } from "./viewport-actions.js";
 import { getTool, setTool, subscribeTool } from "./tool-store.js";
 import { getDocActions, subscribeDocActions } from "./doc-actions.js";
@@ -273,7 +275,10 @@ export function App(): React.JSX.Element {
   // theme's tab opens its counterpart rather than nothing.
   const bottomTabs = React.useMemo(() => dockTabs({ theme, problems: problemTotal }), [theme, problemTotal]);
   const activeBottomTab = resolveTab(bottomTabs, bottomTab);
-  const [dialog, setDialog] = React.useState<"prefs" | "profile" | null>(null);
+  // EU15: the shortcuts and about dialogs moved up here from the menu
+  // bar with the Help menu that used to open them. The palette opens
+  // them now, so the state has to live where the palette is built.
+  const [dialog, setDialog] = React.useState<ShellDialogId | null>(null);
   const playing = pmState === "running" || pmState === "starting";
 
   // T2: which shell surfaces mount comes from the shell slot's pinned
@@ -366,6 +371,35 @@ export function App(): React.JSX.Element {
     if (doc?.canSave) cmds.push({ id: "cmd:save", label: `Save ${doc.label}`, group: "Command", hint: "Ctrl S", icon: "save", run: close(() => doc.save()) });
     if (doc?.canUndo) cmds.push({ id: "cmd:undo", label: `Undo ${doc.label}`, group: "Command", hint: "Ctrl Z", icon: "undo", run: close(() => doc.undo()) });
     if (doc?.canRedo) cmds.push({ id: "cmd:redo", label: `Redo ${doc.label}`, group: "Command", hint: "Ctrl Y", icon: "redo", run: close(() => doc.redo()) });
+    // EU15: the File, Edit and Help menus' items, which have no menu bar
+    // to live on any more. ui/menu-map.ts is the list and the test reads
+    // it, so an item cannot be dropped here without the test naming it.
+    // Document commands appear only when the open document supports
+    // them, which is the palette's own convention: the menus greyed them
+    // out with a reason instead, and that reason is now the empty-result
+    // line rather than a row nobody can press.
+    cmds.push(
+      { id: "cmd:new-scene", label: "New scene", group: "Command", icon: "add_box", run: close(() => { requestNewScene(); go("scenes"); }) },
+      { id: "cmd:open-scene", label: "Open scene", group: "Command", icon: "folder_open", run: close(() => go("scenes")) },
+    );
+    if (doc?.canSaveAll ?? doc?.canSave) {
+      cmds.push({ id: "cmd:save-all", label: "Save all", group: "Command", icon: "save_as", run: close(() => (doc?.saveAll ?? doc?.save)?.()) });
+    }
+    if (doc?.canRevert ?? (!!doc?.revert && doc.canSave)) {
+      cmds.push({ id: "cmd:revert", label: `Revert ${doc?.label ?? "document"}`, group: "Command", icon: "history", run: close(() => void revertActive()) });
+    }
+    if (canImport(doc)) cmds.push({ id: "cmd:import", label: "Import…", group: "Command", icon: "file_upload", run: close(() => void importActive()) });
+    if (canExport(doc)) cmds.push({ id: "cmd:export", label: "Export…", group: "Command", icon: "file_download", run: close(() => exportActive()) });
+    if (doc?.canDuplicate && doc.duplicate) {
+      cmds.push({ id: "cmd:duplicate", label: "Duplicate", group: "Command", hint: "Ctrl D", icon: "content_copy", run: close(() => doc.duplicate?.()) });
+    }
+    if (screenshotBlocked() === null) {
+      cmds.push({ id: "cmd:screenshot", label: "Screenshot the viewport", group: "Command", icon: "photo_camera", run: close(() => void screenshotViewport()) });
+    }
+    cmds.push(
+      { id: "cmd:shortcuts", label: "Keyboard shortcuts", group: "Command", hint: "?", icon: "keyboard", run: close(() => setDialog("shortcuts")) },
+      { id: "cmd:about", label: "About the editor", group: "Command", icon: "info", run: close(() => setDialog("about")) },
+    );
     cmds.push(
       { id: "cmd:tool-select", label: "Tool: Select", group: "Command", hint: "V", icon: "nearby", run: close(() => setTool("select")) },
       { id: "cmd:tool-move", label: "Tool: Move", group: "Command", hint: "W", icon: "open_with", run: close(() => setTool("move")) },
@@ -492,7 +526,7 @@ export function App(): React.JSX.Element {
   }
 
   // Ctrl K opens the command palette (§3.5); Ctrl Shift S opens layout save; Esc closes menus.
-  // F5 plays, Shift+F5 stops (same goPlay the play cluster uses); V/W/E/R
+  // F5 plays, Shift+F5 stops (same goPlay the transport uses); V/W/E/R
   // click the toolbar's transform buttons so one handler owns each tool.
   // Play/tool keys carry a typing guard and preventDefault (F5 must not reload).
   React.useEffect(() => {
@@ -650,10 +684,6 @@ export function App(): React.JSX.Element {
         workspace={workspace}
         onPick={pickWorkspace}
         onSearch={() => setPalette(true)}
-        docks={docks}
-        onToggleDock={toggleDock}
-        onResetLayout={() => applyLayout(defaultLayout())}
-        onGo={go}
         onDialog={setDialog}
         showWorkspaces={shell.has(SHELL.workspaceNav)}
         />
@@ -909,6 +939,8 @@ export function App(): React.JSX.Element {
       )}
       {dialog === "prefs" && <PreferencesDialog onClose={() => setDialog(null)} />}
       {dialog === "profile" && <ProfileDialog onClose={() => setDialog(null)} />}
+      {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
+      {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}
       <SnackbarHost />
     </div>
   );
@@ -1015,104 +1047,65 @@ function ViewportOptions(): React.JSX.Element {
 
 // ---------------------------------------------------------------- menu bar
 
-function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayout, onGo, onDialog, showWorkspaces = true }: {
+/** The dialogs the Help menu used to open (EU15). The palette opens them now. */
+export type ShellDialogId = "prefs" | "profile" | "shortcuts" | "about";
+
+function ShortcutsDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
+  return (
+    <ShellDialog title="Keyboard Shortcuts" onClose={onClose}>
+              
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]">
+                {[
+                  ["Ctrl K", "Command search"],
+                  ["Ctrl Shift S", "Save layout as…"],
+                  ["F5", "Play with the last settings"],
+                  ["Shift F5", "Stop play mode"],
+                  ["V / W / E / R", "Select / Move / Rotate / Scale"],
+                  ["Esc", "Close menus and dialogs"],
+                ].map(([kbd, what]) => (
+                  <React.Fragment key={kbd}>
+                    <kbd className="rounded border px-1.5 py-0.5 font-mono text-[11px]" style={{ borderColor: "var(--m3-outline-variant)" }}>{kbd}</kbd>
+                    <span style={{ color: "var(--m3-on-surface-variant)" }}>{what}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            </ShellDialog>
+  );
+}
+
+function AboutDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
+  return (
+    <ShellDialog title="MMO Engine — Editor" onClose={onClose}>
+              <p className="text-[13px] leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>
+                Standalone developer companion to the authoritative simulation. The editor edits validated
+                documents (scenes, flows, rules, terrain, modules) and inspects live state — it never writes
+                a running simulation's ECS state.
+              </p>
+              <p className="mt-2 font-mono text-[11px]" style={{ color: "var(--m3-outline)" }}>
+                docs/EDITOR.md · docs/internals/EDITOR-ARCHITECTURE.md
+              </p>
+            </ShellDialog>
+  );
+}
+
+/**
+ * The top row and the mode tabs. Since EU15 it is no longer a menu bar:
+ * the five product menus are gone and what is left is what the mockups
+ * have — the product mark, the search and the profile — with the mode
+ * tabs and workspaces beneath. Where each menu item went is
+ * ui/menu-map.ts, which a test holds against the list of what the menus
+ * used to carry.
+ */
+function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true }: {
   workspace: WorkspaceId;
   onPick: (id: WorkspaceId) => void;
   onSearch: () => void;
-  docks: { left: boolean; right: boolean; bottom: boolean };
-  onToggleDock: (d: "left" | "right" | "bottom") => void;
-  onResetLayout: () => void;
-  onGo: (ws: WorkspaceId, view?: string) => void;
-  onDialog: (d: "prefs" | "profile") => void;
+  onDialog: (d: ShellDialogId) => void;
   /** T2: the workspace tab strip mounts only when the shell template includes workspace navigation. */
   showWorkspaces?: boolean;
 }): React.JSX.Element {
   const [open, setOpen] = React.useState<string | null>(null);
-  const [dialog, setDialog] = React.useState<"shortcuts" | "about" | null>(null);
   const profile = currentProfile(browserStorage());
-
-  function fullscreen(): void {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void document.documentElement.requestFullscreen().catch(() => notify("Fullscreen was blocked by the browser"));
-  }
-
-  const doc = React.useSyncExternalStore(subscribeDocActions, getDocActions);
-  // Re-render the menus when the clipboard changes (Paste enables after Copy).
-  React.useSyncExternalStore(subscribeClipboard, () => clipboardVersion());
-  // The View menu's viewport items follow the mounted 3D viewport.
-  const viewport = React.useSyncExternalStore(subscribeViewportActions, getViewportActions);
-  // A menu item is enabled when there's an open document that supports it.
-  // Unsupported operations disable with a reason — no "soon" placeholders.
-  const docItem = (
-    label: string,
-    kbd: string | undefined,
-    can: boolean | undefined,
-    run: (() => void) | undefined,
-    noDocReason = "no open document to act on",
-  ): { label: string; kbd?: string; run?: () => void; disabled?: boolean; disabledReason?: string } => {
-    if (!doc) return { label, kbd, disabled: true, disabledReason: noDocReason };
-    if (!can || !run) return { label, kbd, disabled: true, disabledReason: `${doc.label} doesn't support ${label.toLowerCase()}` };
-    return { label, kbd, run };
-  };
-  // The View menu's viewport items act on the mounted 3D viewport.
-  const viewportItem = (
-    label: string,
-    kbd: string | undefined,
-    can: boolean | undefined,
-    run: (() => void) | undefined,
-  ): { label: string; kbd?: string; run?: () => void; disabled?: boolean; disabledReason?: string } => {
-    if (!viewport) return { label, kbd, disabled: true, disabledReason: "no viewport open" };
-    if (!can || !run) return { label, kbd, disabled: true, disabledReason: `${viewport.label} doesn't support ${label.toLowerCase()}` };
-    return { label, kbd, run };
-  };
-  const menus: Record<string, Array<{ label: string; kbd?: string; run?: () => void; disabled?: boolean; disabledReason?: string } | "sep">> = {
-    File: [
-      { label: "New Scene…", run: () => { requestNewScene(); onGo("scenes"); } },
-      { label: "Open Scene…", run: () => onGo("scenes") },
-      "sep",
-      { label: doc ? `Save ${doc.label}` : "Save", kbd: "Ctrl S", disabled: !doc?.canSave, disabledReason: !doc ? "no open document to act on" : undefined, run: () => doc?.save() },
-      // Save All saves the open document (panels hold one document at a time) unless the panel has its own.
-      docItem("Save All", undefined, doc?.canSaveAll ?? doc?.canSave, doc?.saveAll ?? doc?.save),
-      docItem("Revert", undefined, doc?.canRevert ?? (!!doc?.revert && doc.canSave), () => void revertActive()),
-      "sep",
-      docItem("Import…", undefined, canImport(doc), () => void importActive()),
-      docItem("Export…", undefined, canExport(doc), exportActive),
-    ],
-    Edit: [
-      { label: "Undo", kbd: "Ctrl Z", disabled: !doc?.canUndo, disabledReason: !doc ? "no open document to act on" : undefined, run: () => doc?.undo() },
-      { label: "Redo", kbd: "Ctrl Y", disabled: !doc?.canRedo, disabledReason: !doc ? "no open document to act on" : undefined, run: () => doc?.redo() },
-      "sep",
-      docItem("Cut", "Ctrl X", doc?.canCut, doc?.cut),
-      docItem("Copy", "Ctrl C", doc?.canCopy, doc?.copy),
-      docItem("Paste", "Ctrl V", doc?.canPaste, doc?.paste),
-      docItem("Duplicate", "Ctrl D", doc?.canDuplicate, doc?.duplicate),
-      docItem("Delete", "Del", doc?.canDelete, doc?.deleteSelection),
-      "sep",
-      docItem("Select All", "Ctrl A", doc?.canSelectAll, doc?.selectAll),
-    ],
-    View: [
-      { label: `${docks.left ? "✓ " : ""}Left dock`, run: () => onToggleDock("left") },
-      { label: `${docks.right ? "✓ " : ""}Right dock`, run: () => onToggleDock("right") },
-      { label: `${docks.bottom ? "✓ " : ""}Bottom dock`, run: () => onToggleDock("bottom") },
-      "sep",
-      viewportItem("Zoom In", "Ctrl +", viewport?.canZoomIn, viewport?.zoomIn),
-      viewportItem("Zoom Out", "Ctrl -", viewport?.canZoomOut, viewport?.zoomOut),
-      viewportItem("Reset Viewport", "Ctrl 0", viewport?.canReset, viewport?.reset),
-      "sep",
-      { label: "Screenshot Viewport", run: () => void screenshotViewport(), disabled: screenshotBlocked() !== null, disabledReason: screenshotBlocked() ?? undefined },
-      { label: "Fullscreen", kbd: "F11", run: fullscreen },
-    ],
-    Window: [
-      ...WORKSPACES.map((w) => ({ label: `Workspace: ${w.label}`, run: () => onGo(w.id) })),
-      "sep",
-      { label: "Pop panel into a window", run: popOutPanel },
-      { label: "Reset layout", run: onResetLayout },
-    ],
-    Help: [
-      { label: "Keyboard Shortcuts", kbd: "?", run: () => setDialog("shortcuts") },
-      { label: "About MMO Engine Editor", run: () => setDialog("about") },
-    ],
-  };
 
   return (
     <>
@@ -1134,65 +1127,12 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
       >
         NEXUS
       </span>
-      {(Object.keys(menus) as Array<keyof typeof menus>).map((m) => (
-        <span key={m} className="relative hidden sm:inline">
-          <button
-            onClick={() => setOpen((v) => (v === m ? null : m))}
-            onMouseEnter={() => {
-              if (open !== null) setOpen(m);
-            }}
-            aria-expanded={open === m}
-            aria-haspopup="menu"
-            className="m3-focus hidden rounded-md px-2 py-1.5 text-[13px] sm:inline"
-            style={{
-              color: "var(--m3-on-surface-variant)",
-              background: open === m ? "var(--m3-surface-2)" : undefined,
-            }}
-          >
-            {m}
-          </button>
-          {open === m && (
-            <>
-              <span className="fixed inset-0 z-40" onClick={() => setOpen(null)} aria-hidden="true" />
-              <menu
-                className="absolute left-0 top-9 z-50 min-w-60 rounded-xl p-1.5"
-                style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
-                aria-label={`${m} menu`}
-              >
-                {menus[m].map((it, i) => {
-                  if (it === "sep") {
-                    return <li key={`sep-${i}`} className="list-none" style={{ borderTop: "1px solid var(--m3-outline-variant)", margin: "4px 2px" }} />;
-                  }
-                  const run = it.run ?? (() => undefined);
-                  const off = it.disabled === true;
-                  const tip = it.disabled ? `${it.label} — ${it.disabledReason ?? "not available"}` : undefined;
-                  return (
-                    <li key={it.label} className="list-none">
-                      <button
-                        disabled={off}
-                        title={tip}
-                        onClick={() => {
-                          setOpen(null);
-                          run();
-                        }}
-                        className="m3-focus flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px]"
-                        style={{ color: "var(--m3-on-surface)", opacity: off ? 0.55 : undefined }}
-                      >
-                        {it.label}
-                        {it.kbd && (
-                          <kbd className="ml-auto rounded border px-1 font-mono text-[11px]" style={{ borderColor: "var(--m3-outline-variant)", color: "var(--m3-on-surface-variant)" }}>
-                            {it.kbd}
-                          </kbd>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </menu>
-            </>
-          )}
-        </span>
-      ))}
+      {/* EU15: the File / Edit / View / Window / Help menus are gone.
+          The mockups have no menu bar, and every one of their items has a
+          place in the new chrome instead — ui/menu-map.ts names it, and
+          a test fails if an item is in the menus' list with nowhere to
+          be. What stays on this row is what the mockups do have: the
+          product mark, the search, and the profile. */}
       <button
         onClick={onSearch}
         className="m3-focus ml-auto flex h-8 flex-none items-center gap-2 rounded-full px-3 text-[13px]"
@@ -1264,38 +1204,6 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
           </>
         )}
       </span>
-      {dialog === "shortcuts" && (
-        <ShellDialog title="Keyboard Shortcuts" onClose={() => setDialog(null)}>
-          
-        <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]">
-            {[
-              ["Ctrl K", "Command search"],
-              ["Ctrl Shift S", "Save layout as…"],
-              ["F5", "Play with the last settings"],
-              ["Shift F5", "Stop play mode"],
-              ["V / W / E / R", "Select / Move / Rotate / Scale"],
-              ["Esc", "Close menus and dialogs"],
-            ].map(([kbd, what]) => (
-              <React.Fragment key={kbd}>
-                <kbd className="rounded border px-1.5 py-0.5 font-mono text-[11px]" style={{ borderColor: "var(--m3-outline-variant)" }}>{kbd}</kbd>
-                <span style={{ color: "var(--m3-on-surface-variant)" }}>{what}</span>
-              </React.Fragment>
-            ))}
-          </div>
-        </ShellDialog>
-      )}
-      {dialog === "about" && (
-        <ShellDialog title="MMO Engine — Editor" onClose={() => setDialog(null)}>
-          <p className="text-[13px] leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>
-            Standalone developer companion to the authoritative simulation. The editor edits validated
-            documents (scenes, flows, rules, terrain, modules) and inspects live state — it never writes
-            a running simulation's ECS state.
-          </p>
-          <p className="mt-2 font-mono text-[11px]" style={{ color: "var(--m3-outline)" }}>
-            docs/EDITOR.md · docs/internals/EDITOR-ARCHITECTURE.md
-          </p>
-        </ShellDialog>
-      )}
     </div>
     
         {showWorkspaces && (

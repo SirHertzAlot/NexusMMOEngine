@@ -32,6 +32,9 @@ export function clearClipboard(): void {
   store.set((c) => ({ slot: null, version: c.version + 1 }));
 }
 
-export const subscribeClipboard = store.subscribe;
-export const clipboardVersion = (): number => store.get().version;
+// `subscribeClipboard` and `clipboardVersion` went with the Edit menu
+// (EU15): they existed so the menu could re-render and enable Paste
+// after a Copy. Nothing subscribes to a clipboard now — the panels ask
+// `readClipboard` when they are asked to paste — so the store keeps its
+// version for `peekClipboard` and no one watches it.
 export const peekClipboard = (): ClipboardValue | null => store.get().slot;

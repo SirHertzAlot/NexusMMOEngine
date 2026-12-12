@@ -37,6 +37,7 @@ Read as: **what the functionality mockup shows** → **where we stand**.
 | Mockup element | Today | Verdict |
 |---|---|---|
 | Product mark + mode tabs (Scene Editor / UI SDK) | Four mode tabs over the 17 workspaces (`ui/workspace-groups.ts`, `EU13`); it was one strip of 17 until then | **Matches in shape** — we still have strictly more workspaces, and they sit under the mode that owns them rather than beside it. Four tabs, not five: the UI SDK one is the client's kit (§5.1) |
+| No menu bar | None since `EU15`: the product mark, the search and the profile. Where each of the 28 old items went is `ui/menu-map.ts` | **Matches** — the mapping is kept as data and tested, so the deletion can say what it removed |
 | Transport: play / pause / step / stop + EDIT MODE label | The transport, `ui/forge-transport.tsx` (`EU14`); it was a segmented control, a split Play button and three loose icons until then | **Matches** — the setups keep their menu behind the caret, because the reference has no equivalent and dropping them would lose capability |
 | Branch chip `main ↓0 ↑0` | `/api/editor/vcs` status returns branch and per-file state (`vcs-host.ts`) | **Differs** — data exists, chip does not |
 | Blender / server / VS Code status chips | server link exists (`server-gate.ts`); Blender and VS Code do not | **Partly missing** |
@@ -308,11 +309,22 @@ list, not a blocker.
   only thing that touches the owned server. The play setups keep their
   menu behind the caret, because the reference has nothing equivalent
   and dropping them would lose capability.
-- **EU15**–**EU16** — the rest of the port: every `File / Edit / View /
-  Window / Help` item mapped to a place in the new chrome, a dock tab or
-  a modal, with a test that says where; then the old chrome, its tokens
-  and the remaining hand-written hex values deleted. See
-  `docs/ROADMAP.md` section 1h for what each one owes.
+- **EU15** — the `File / Edit / View / Window / Help` bar deleted, and
+  every one of its 28 items mapped first. `apps/editor/src/ui/menu-map.ts`
+  is that map — one row per item, naming where it lives now in a
+  person's words — and `mappingProblems` reads it against the list of
+  what the menus carried, in both directions, so an item dropped on the
+  way across and a mapping for something that never existed each fail a
+  test. The audit found that most of the `Edit` and `View` items were
+  never menu-only: the shell's own key handler had owned them all along.
+  Nine needed a new home and got one in the palette; the Help dialogs
+  moved up to the shell with them. The capture opens the real palette and
+  types what the map says to type, because the unit test proves the map
+  is complete and only the running editor proves it is true.
+- **EU16** — the last row: `m3` out of `theme.ts`, the
+  `theme !== "forge"` branch out of `dock-tabs.ts`, the Material 3 token
+  block out of `app.css`, and the hand-written hex values behind the
+  tokens. See `docs/ROADMAP.md` section 1h.
 - **EU2** — shell chrome: breadcrumb and context chips, in
   `apps/editor/src/ui/forge-chrome.tsx`. The transport stays on the
   toolbar: it is a control, and duplicating it would give the editor two
