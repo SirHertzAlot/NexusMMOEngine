@@ -220,17 +220,20 @@ describe("ES2: the resolver's defaults are the engine's own", () => {
   });
 
   it("agrees with the dungeons kit's own constant, which engine-core does not depend on", () => {
-    // `DEFAULT_DUNGEON_CONTENT` left with the dungeons (ES5t), so this is the
-    // same shape as the quests below: read the kit's text, assert both halves
-    // — the kit still resolves `content/dungeons`, and the seam the engine
-    // hands a module resolves to the same place. It cannot be in CONSTANTS
-    // any more, because that table is "the engine's own constant" and this
-    // one is a kit's.
+    // `DEFAULT_DUNGEON_CONTENT` left with the dungeons (ES5t) and the engine
+    // may not import a kit, so this case reads the kit's text. What it reads
+    // for changed at `ES7a`: the kit used to carry its own `../` ladder and
+    // this asserted the ladder was intact, which is why `#792` turning the
+    // ladder into one call reddened it. The property now is the one `ES7a`
+    // is about — the kit **asks** where a game's content is rather than
+    // working it out — plus the behavioural half, that the seam the engine
+    // hands a module lands in the same place. Spelling the call out as text
+    // would be the same gate wearing a new costume, so the pattern is the
+    // question it asks and not the exact characters.
     const text = source("packages/kit-dungeons/src/content.ts");
-    assert.match(text, /export const DEFAULT_DUNGEON_CONTENT = resolveDungeonContent\(\);/);
-    for (const literal of ['"../../../../../content/dungeons"', '"../../../../content/dungeons"', 'resolve(process.cwd(), "content/dungeons")']) {
-      assert.ok(text.includes(literal), `${literal} is no longer in kit-dungeons/src/content.ts`);
-    }
+    assert.match(text, /DEFAULT_DUNGEON_CONTENT = gameContentPath\(/, "ES7a: the kit asks the engine");
+    assert.ok(!/(?:\.\.\/)+content(?=["'`/])/.test(text), "ES7a: no ../ ladder is left to drift");
+    assert.ok(!text.includes('resolve(process.cwd(), "content/dungeons")'), "ES7a: nor a cwd fallback");
     assert.equal(project.paths.dungeonsDir, join(REPO_ROOT, "content", "dungeons"));
     assert.equal(project.sources.dungeonsDir, "default");
   });
