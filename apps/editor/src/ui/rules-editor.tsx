@@ -126,7 +126,7 @@ export function NodeEditor({ segments, value, onChange, onRemove, errors, depth 
             onChange={(e) => setNewKey(e.target.value)}
             placeholder="new field name"
             aria-label={`New field name under ${path || "root"}`}
-            className="h-8 text-xs"
+            className="h-[24px] text-xs"
           />
           <Button
             size="sm"
@@ -211,7 +211,7 @@ export function NodeEditor({ segments, value, onChange, onRemove, errors, depth 
               }
             }}
             aria-label={path || "root value"}
-            className="h-8 text-xs"
+            className="h-[24px] text-xs"
           />
         ) : typeof value === "boolean" ? (
           <input

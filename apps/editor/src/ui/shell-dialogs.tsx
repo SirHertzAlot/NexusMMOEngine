@@ -35,7 +35,7 @@ export function ShellDialog({ title, onClose, children }: {
         <div className="mb-3 flex items-center">
           <p className="text-base font-medium">{title}</p>
           <span className="ml-auto">
-            <IconButton label={`Close ${title}`} size={36} onClick={onClose}>
+            <IconButton label={`Close ${title}`} size="sm" onClick={onClose}>
               <MIcon name="close" size={19} />
             </IconButton>
           </span>
@@ -119,7 +119,7 @@ export function ProfileDialog({ onClose }: { onClose: () => void }): React.JSX.E
         ))}
       </ul>
       <div className="flex gap-2">
-        <Input className="h-9" value={name} placeholder="new profile name" aria-label="New profile name" onChange={(e) => setName(e.target.value)} />
+        <Input value={name} placeholder="new profile name" aria-label="New profile name" onChange={(e) => setName(e.target.value)} />
         <Button size="sm" disabled={name.trim() === ""} onClick={() => go(name)}>Create</Button>
       </div>
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}

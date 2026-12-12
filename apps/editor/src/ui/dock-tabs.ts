@@ -23,11 +23,8 @@
  * streams (`ui/console-log.ts`), so nothing is lost by the fold.
  *
  * Kept as data, away from the shell, so the regrouping is testable and
- * so a saved layout naming a tab from the other theme still opens
- * something.
+ * so a layout saved before the fold still opens something.
  */
-
-import type { ThemeId } from "../theme.js";
 
 export interface DockTab {
   id: string;
@@ -42,14 +39,7 @@ const problemsTab = (count: number): DockTab => ({
   icon: "error",
 });
 
-export function dockTabs(input: { theme: ThemeId; problems: number }): DockTab[] {
-  if (input.theme !== "forge") {
-    return [
-      { id: "output", label: "Output", icon: "terminal" },
-      problemsTab(input.problems),
-      { id: "bakes", label: "Bakes", icon: "history" },
-    ];
-  }
+export function dockTabs(input: { problems: number }): DockTab[] {
   return [
     { id: "console", label: "Console", icon: "terminal" },
     problemsTab(input.problems),
@@ -59,19 +49,18 @@ export function dockTabs(input: { theme: ThemeId; problems: number }): DockTab[]
 }
 
 /**
- * Where a tab id from the other theme lands. Switching theme must not
- * leave the dock on a tab that is not there — and the fold is the
- * mapping: Output and Bakes are both inside Console now, and Console
- * read in Material 3 is the Output tab it grew out of.
+ * Where a tab id from before the fold lands. A layout saved then still
+ * names `output` or `bakes`, and a saved layout that opens nothing is
+ * worse than one that opens the wrong tab — both are inside Console
+ * now, which is the fold itself written down.
+ *
+ * It used to map the other way too, for someone switching to the
+ * Material 3 dock. EU16 deleted that dock, so there is nowhere to come
+ * back from.
  */
 const ACROSS: Readonly<Record<string, string>> = {
   output: "console",
   bakes: "console",
-  console: "output",
-  // Source Control and Integrations have no Material 3 dock tab; they are
-  // the Changes workspace and the Debug workspace's panel respectively.
-  changes: "output",
-  integrations: "output",
 };
 
 /** The tab to show: the current one when it exists here, else its counterpart, else the first. */

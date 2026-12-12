@@ -204,11 +204,11 @@ function PreviewCard({ content }: { content: unknown }): React.JSX.Element {
         <div className="grid grid-cols-3 gap-2">
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">People</span>
-            <Input type="number" min={1} max={20000} value={population} onChange={(e) => setPopulation(e.target.valueAsNumber || 1)} aria-label="Preview population" className="h-8 text-xs" />
+            <Input type="number" min={1} max={20000} value={population} onChange={(e) => setPopulation(e.target.valueAsNumber || 1)} aria-label="Preview population" className="text-xs" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">Seed</span>
-            <Input type="number" min={0} value={seed} onChange={(e) => setSeed(e.target.valueAsNumber || 0)} aria-label="Preview seed" className="h-8 text-xs" />
+            <Input type="number" min={0} value={seed} onChange={(e) => setSeed(e.target.valueAsNumber || 0)} aria-label="Preview seed" className="text-xs" />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">Land</span>

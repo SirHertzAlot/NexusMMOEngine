@@ -123,7 +123,7 @@ export function DatabaseGridPanel(): React.JSX.Element {
         ) : (
           <>
             <div className="flex items-center gap-2 border-b border-border p-2">
-              <Input className="h-8 max-w-xs" placeholder="Search rows" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search rows" />
+              <Input className="max-w-xs" placeholder="Search rows" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search rows" />
               <span className="text-xs text-muted-foreground">
                 {rows.length} of {table.rowCount} rows{data.truncated ? " (first 500 loaded)" : ""}
               </span>

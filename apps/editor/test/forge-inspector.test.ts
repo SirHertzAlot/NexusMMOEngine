@@ -17,7 +17,7 @@ import {
   liveness,
   type ForgeInspectorSession,
 } from "../src/ui/forge-inspector.js";
-import { DEFAULT_THEME, resolveTheme, themeFromSearch } from "../src/theme.js";
+import { DEFAULT_THEME, applyStoredTheme, currentTheme, setTheme } from "../src/theme.js";
 
 function snapshot(over: { vx?: number; hp?: number } = {}): EntitySnapshot {
   return {
@@ -106,19 +106,35 @@ describe("forge inspector", () => {
   });
 });
 
-describe("editor theme selection", () => {
-  it("takes the theme from the URL when it names a real one", () => {
-    assert.equal(themeFromSearch("?theme=forge"), "forge");
-    assert.equal(themeFromSearch("?theme=m3"), "m3");
+describe("the editor's design language (EU16)", () => {
+  it("has exactly one, and it is forge", () => {
+    // EU16 deleted `m3`: its token values, the `?theme=m3` escape hatch
+    // EU12 left for comparing a regression, and the stored-theme rules
+    // with the special case that refused a stored `m3`. What is left is
+    // a name the stylesheet reads.
+    assert.equal(DEFAULT_THEME, "forge");
+    assert.equal(setTheme(), "forge");
+    assert.equal(currentTheme(), "forge");
   });
 
-  it("ignores a theme it does not know", () => {
-    assert.equal(themeFromSearch("?theme=chartreuse"), null);
-    assert.equal(themeFromSearch(""), null);
-  });
-
-  it("falls back to the Material 3 scheme", () => {
-    assert.equal(resolveTheme(""), DEFAULT_THEME);
-    assert.equal(DEFAULT_THEME, "m3");
+  it("does not write the language into storage, which is what stranded people before", () => {
+    // The old code stored the RESOLVED theme on every load, so `m3` sat
+    // in localStorage on practically every install without anyone
+    // having chosen it, and honouring it would have handed the old
+    // chrome back to the people the port is for. Nothing here writes
+    // storage, so there is nothing to strand anyone on.
+    const writes: string[] = [];
+    const g = globalThis as { window?: { localStorage?: { setItem(k: string, v: string): void } } };
+    const had = "window" in g;
+    const before = g.window;
+    g.window = { ...(before ?? {}), localStorage: { setItem: (_k, v) => writes.push(v) } };
+    try {
+      setTheme();
+      applyStoredTheme();
+    } finally {
+      if (had) g.window = before;
+      else delete g.window;
+    }
+    assert.deepEqual(writes, []);
   });
 });

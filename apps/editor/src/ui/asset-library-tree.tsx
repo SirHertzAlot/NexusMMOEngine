@@ -40,7 +40,7 @@ export function AssetLibraryTree(): React.JSX.Element {
           onChange={(e) => React.startTransition(() => setAssetFilter(e.target.value))}
           placeholder="Filter models…"
           aria-label="Filter asset models"
-          className="m3-focus h-8 min-w-0 flex-1 rounded-lg border bg-transparent px-2 font-mono text-xs"
+          className="m3-focus h-[24px] min-w-0 flex-1 rounded-lg border bg-transparent px-2 font-mono text-xs"
           style={{ borderColor: "var(--m3-outline-variant)", color: "var(--m3-on-surface)" }}
         />
       </div>
@@ -51,7 +51,7 @@ export function AssetLibraryTree(): React.JSX.Element {
           </p>
           <button
             onClick={() => void refresh()}
-            className="m3-focus ml-11 flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+            className="m3-focus ml-11 flex h-[24px] items-center gap-1.5 rounded-[var(--fg-radius)] px-3 text-xs font-medium"
             style={{ background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }}
           >
             <MIcon name="refresh" size={15} />{loading ? "Scanning…" : "Rescan"}

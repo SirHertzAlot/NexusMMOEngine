@@ -79,7 +79,6 @@ export function MakePrefabDialog(props: MakePrefabDialogProps): React.JSX.Elemen
           <Label htmlFor="make-prefab-name">Name</Label>
           <Input
             id="make-prefab-name"
-            className="h-9"
             value={name}
             data-testid="make-prefab-name"
             placeholder="lowercase, digits, dashes"

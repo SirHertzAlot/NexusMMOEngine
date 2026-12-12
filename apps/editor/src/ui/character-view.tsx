@@ -198,7 +198,7 @@ export function CharacterRecordPanel(): React.JSX.Element {
                       {view.look.colours.map((c) => (
                         <span
                           key={c.slot}
-                          className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
+                          className="inline-flex items-center gap-1 rounded-[var(--fg-radius)] bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
                         >
                           <span
                             className="inline-block h-3 w-3 rounded-full border border-input"

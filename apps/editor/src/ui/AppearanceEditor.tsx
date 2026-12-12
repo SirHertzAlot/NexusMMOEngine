@@ -117,7 +117,7 @@ export function AppearanceEditor(): React.JSX.Element {
                   type="color"
                   value={appearance.skinTone}
                   onChange={(e) => setAppearance({ ...appearance, skinTone: e.target.value })}
-                  className="h-8 w-12 rounded border border-outline cursor-pointer"
+                  className="h-[24px] w-12 rounded border border-outline cursor-pointer"
                   aria-label="Skin Tone"
                 />
                 <input
@@ -152,7 +152,7 @@ export function AppearanceEditor(): React.JSX.Element {
                   type="color"
                   value={appearance.hairColor}
                   onChange={(e) => setAppearance({ ...appearance, hairColor: e.target.value })}
-                  className="h-8 w-12 rounded border border-outline cursor-pointer"
+                  className="h-[24px] w-12 rounded border border-outline cursor-pointer"
                   aria-label="Hair Color"
                 />
                 <input
@@ -171,7 +171,7 @@ export function AppearanceEditor(): React.JSX.Element {
                   type="color"
                   value={appearance.eyeColor}
                   onChange={(e) => setAppearance({ ...appearance, eyeColor: e.target.value })}
-                  className="h-8 w-12 rounded border border-outline cursor-pointer"
+                  className="h-[24px] w-12 rounded border border-outline cursor-pointer"
                   aria-label="Eye Color"
                 />
                 <input

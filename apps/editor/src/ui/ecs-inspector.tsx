@@ -277,7 +277,7 @@ export function EcsInspectorPanel({
                       key={k}
                       onClick={() => toggleComponent(k)}
                       className={
-                        "rounded-full border px-2.5 py-1 text-xs " +
+                        "rounded-[var(--fg-radius)] border px-2.5 py-1 text-xs " +
                         (compFilter.includes(k)
                           ? "border-primary bg-primary/20 text-primary-foreground"
                           : "border-input text-muted-foreground hover:bg-accent")
@@ -289,7 +289,7 @@ export function EcsInspectorPanel({
                   {compFilter.length > 0 && (
                     <button
                       onClick={() => setCompFilter([])}
-                      className="rounded-full px-2.5 py-1 text-xs text-muted-foreground underline"
+                      className="rounded-[var(--fg-radius)] px-2.5 py-1 text-xs text-muted-foreground underline"
                     >
                       clear
                     </button>

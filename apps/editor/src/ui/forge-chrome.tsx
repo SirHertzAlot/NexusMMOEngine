@@ -24,9 +24,11 @@
  *     Control panel makes;
  *   - the problem count is the shell's own total, passed in.
  *
- * It mounts only under `[data-theme="forge"]`: there is no Material 3
- * counterpart to restyle, so rather than draw a second bar in the old
- * language the shell leaves it out (see `useTheme()` in theme.ts).
+ * Since `EU12` it is the editor's chrome rather than a bar that mounts
+ * only under `[data-theme="forge"]`: the shell draws it whatever the
+ * tokens resolve to, because there is one chrome now and not two. The
+ * toolbar's own server chip went at the same time — this bar already
+ * says what the server is doing.
  */
 
 import * as React from "react";

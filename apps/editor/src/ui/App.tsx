@@ -1,8 +1,11 @@
 /**
- * Editor shell — Material Design 3 workspace layout (UI-ONLY).
+ * Editor shell — the 2026 workspace layout (UI-ONLY).
  *
- * EDITOR-ARCHITECTURE.md §3: menu bar + workspace tabs, toolbar with the
- * play cluster, dockable left/center/right/bottom panels, status bar.
+ * EDITOR-ARCHITECTURE.md §3: the top row (product mark, search,
+ * profile), mode tabs over the active mode's workspaces, the toolbar
+ * with the transport, dockable left/center/right/bottom panels, status
+ * bar. The menu bar and the 17-tab workspace strip were removed in the
+ * port (EU13, EU15); ui/menu-map.ts says where each menu item went.
  * Every inspector panel below is mounted unchanged — the shell only
  * decides which existing panel is visible and wraps it in dock chrome.
  * T2: WHICH of those surfaces mount at all is decided by the shell slot's
@@ -17,8 +20,7 @@ import * as React from "react";
 import { playUiStore, requestPlayStart, requestPlayStop, requestPlayTick, setPlayAutoRefresh, setPlayEntityId } from "./play-mode.js";
 import { onGoPlayRequest } from "./go-play.js";
 import { moduleRegistry, useModuleRegistry } from "./modules-panel.js";
-import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, StatusChip, TreeItem, notify, useLocalStorage } from "./components.js";
-import { clipboardVersion, subscribeClipboard } from "./clipboard.js";
+import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, TreeItem, notify, useLocalStorage } from "./components.js";
 import { flagBlocked, getViewportActions, screenshotBlocked, subscribeViewportActions, toggleViewportFlag, viewportFlags } from "./viewport-actions.js";
 import { getTool, setTool, subscribeTool } from "./tool-store.js";
 import { getDocActions, subscribeDocActions } from "./doc-actions.js";
@@ -34,13 +36,14 @@ import { StoryTree } from "./story-tree.js";
 import { PreferencesDialog, ProfileDialog, ShellDialog } from "./shell-dialogs.js";
 import { anyUnsaved, canExport, canImport, exportActive, importActive, popOutPanel, revertActive, screenshotViewport } from "./shell-actions.js";
 import { SHELL } from "./shell-composition.js";
-import { useTheme } from "../theme.js";
+import { WORKSPACE_GROUPS, groupOf, landingOf } from "./workspace-groups.js";
+import { ForgeTransport, type RunMode } from "./forge-transport.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
 import { ForgeConsolePanel } from "./forge-console.js";
 import { ForgeIntegrationsPanel } from "./forge-integrations.js";
 import { ChangesPanel } from "./vcs-panel.js";
 import { ForgeContextBar } from "./forge-chrome.js";
-import { ForgeProfilerPanel, useTickTimings } from "./forge-profiler.js";
+import { ForgeProfilerPanel } from "./forge-profiler.js";
 import { useShellComposition } from "./use-shell.js";
 import { browserStorage, currentProfile, loadPrefs, recallView, rememberView, signOut } from "./editor-prefs.js";
 import { requestNewScene } from "../open-scene.js";
@@ -236,7 +239,6 @@ const PREVIEW_WS: ReadonlySet<WorkspaceId> = new Set([]);
 /** Edit / Simulate / Play (§3.2): a shortcut for where the shell looks.
  *  Edit opens the Scene workspace over documents; Simulate and Play open
  *  Play mode, which owns the server lifecycle. */
-type RunMode = "edit" | "simulate" | "play";
 
 export function App(): React.JSX.Element {
   useModuleRegistry();
@@ -264,15 +266,15 @@ export function App(): React.JSX.Element {
   const problems = useDocProblems();
   const diskProblems = useDiskProblems();
   const problemTotal = problemCount(diskProblems, problems);
-  // Which design language the shell is drawn in (docs/EDITOR-UI-2026.md).
-  const theme = useTheme();
-  // The bottom dock's tabs are the one place the two languages group the
-  // same capability differently (EU5): three tabs in Material 3, the
-  // styling reference's four under forge. A saved layout naming the other
-  // theme's tab opens its counterpart rather than nothing.
-  const bottomTabs = React.useMemo(() => dockTabs({ theme, problems: problemTotal }), [theme, problemTotal]);
+  // The bottom dock's four tabs (EU5). A layout saved before the fold
+  // names Output or Bakes; resolveTab lands it on the Console both are
+  // inside now, rather than on nothing.
+  const bottomTabs = React.useMemo(() => dockTabs({ problems: problemTotal }), [problemTotal]);
   const activeBottomTab = resolveTab(bottomTabs, bottomTab);
-  const [dialog, setDialog] = React.useState<"prefs" | "profile" | null>(null);
+  // EU15: the shortcuts and about dialogs moved up here from the menu
+  // bar with the Help menu that used to open them. The palette opens
+  // them now, so the state has to live where the palette is built.
+  const [dialog, setDialog] = React.useState<ShellDialogId | null>(null);
   const playing = pmState === "running" || pmState === "starting";
 
   // T2: which shell surfaces mount comes from the shell slot's pinned
@@ -365,6 +367,35 @@ export function App(): React.JSX.Element {
     if (doc?.canSave) cmds.push({ id: "cmd:save", label: `Save ${doc.label}`, group: "Command", hint: "Ctrl S", icon: "save", run: close(() => doc.save()) });
     if (doc?.canUndo) cmds.push({ id: "cmd:undo", label: `Undo ${doc.label}`, group: "Command", hint: "Ctrl Z", icon: "undo", run: close(() => doc.undo()) });
     if (doc?.canRedo) cmds.push({ id: "cmd:redo", label: `Redo ${doc.label}`, group: "Command", hint: "Ctrl Y", icon: "redo", run: close(() => doc.redo()) });
+    // EU15: the File, Edit and Help menus' items, which have no menu bar
+    // to live on any more. ui/menu-map.ts is the list and the test reads
+    // it, so an item cannot be dropped here without the test naming it.
+    // Document commands appear only when the open document supports
+    // them, which is the palette's own convention: the menus greyed them
+    // out with a reason instead, and that reason is now the empty-result
+    // line rather than a row nobody can press.
+    cmds.push(
+      { id: "cmd:new-scene", label: "New scene", group: "Command", icon: "add_box", run: close(() => { requestNewScene(); go("scenes"); }) },
+      { id: "cmd:open-scene", label: "Open scene", group: "Command", icon: "folder_open", run: close(() => go("scenes")) },
+    );
+    if (doc?.canSaveAll ?? doc?.canSave) {
+      cmds.push({ id: "cmd:save-all", label: "Save all", group: "Command", icon: "save_as", run: close(() => (doc?.saveAll ?? doc?.save)?.()) });
+    }
+    if (doc?.canRevert ?? (!!doc?.revert && doc.canSave)) {
+      cmds.push({ id: "cmd:revert", label: `Revert ${doc?.label ?? "document"}`, group: "Command", icon: "history", run: close(() => void revertActive()) });
+    }
+    if (canImport(doc)) cmds.push({ id: "cmd:import", label: "Import…", group: "Command", icon: "file_upload", run: close(() => void importActive()) });
+    if (canExport(doc)) cmds.push({ id: "cmd:export", label: "Export…", group: "Command", icon: "file_download", run: close(() => exportActive()) });
+    if (doc?.canDuplicate && doc.duplicate) {
+      cmds.push({ id: "cmd:duplicate", label: "Duplicate", group: "Command", hint: "Ctrl D", icon: "content_copy", run: close(() => doc.duplicate?.()) });
+    }
+    if (screenshotBlocked() === null) {
+      cmds.push({ id: "cmd:screenshot", label: "Screenshot the viewport", group: "Command", icon: "photo_camera", run: close(() => void screenshotViewport()) });
+    }
+    cmds.push(
+      { id: "cmd:shortcuts", label: "Keyboard shortcuts", group: "Command", hint: "?", icon: "keyboard", run: close(() => setDialog("shortcuts")) },
+      { id: "cmd:about", label: "About the editor", group: "Command", icon: "info", run: close(() => setDialog("about")) },
+    );
     cmds.push(
       { id: "cmd:tool-select", label: "Tool: Select", group: "Command", hint: "V", icon: "nearby", run: close(() => setTool("select")) },
       { id: "cmd:tool-move", label: "Tool: Move", group: "Command", hint: "W", icon: "open_with", run: close(() => setTool("move")) },
@@ -491,7 +522,7 @@ export function App(): React.JSX.Element {
   }
 
   // Ctrl K opens the command palette (§3.5); Ctrl Shift S opens layout save; Esc closes menus.
-  // F5 plays, Shift+F5 stops (same goPlay the play cluster uses); V/W/E/R
+  // F5 plays, Shift+F5 stops (same goPlay the transport uses); V/W/E/R
   // click the toolbar's transform buttons so one handler owns each tool.
   // Play/tool keys carry a typing guard and preventDefault (F5 must not reload).
   React.useEffect(() => {
@@ -649,10 +680,6 @@ export function App(): React.JSX.Element {
         workspace={workspace}
         onPick={pickWorkspace}
         onSearch={() => setPalette(true)}
-        docks={docks}
-        onToggleDock={toggleDock}
-        onResetLayout={() => applyLayout(defaultLayout())}
-        onGo={go}
         onDialog={setDialog}
         showWorkspaces={shell.has(SHELL.workspaceNav)}
         />
@@ -683,8 +710,11 @@ export function App(): React.JSX.Element {
         currentSnapshot={snapshot()}
         />
       )}
-      {/* EU2: the forge context bar. Forge-only — see ui/forge-chrome.tsx. */}
-      {theme === "forge" && shell.has(SHELL.toolBar) && (
+      {/* The context bar (EU2). Since EU12 it is the editor's chrome, not
+          a second one drawn beside the old: it is where the path, the
+          selection, the branch, the server and the problem count live,
+          and the toolbar above no longer repeats any of them. */}
+      {shell.has(SHELL.toolBar) && (
         <ForgeContextBar
           workspaceLabel={ws.label}
           viewLabel={ws.views.find((v) => v.id === view)?.label}
@@ -735,7 +765,7 @@ export function App(): React.JSX.Element {
             actions={
               <OverflowMenu
                 label="Left dock options"
-                size={36}
+                size="sm"
                 items={[
                   { label: "Save layout as…", kbd: "Ctrl Shift S", run: () => setLayoutMenu(true) },
                   { label: "Pop panel into a window", run: popOutPanel },
@@ -832,7 +862,7 @@ export function App(): React.JSX.Element {
               actions={
                 <OverflowMenu
                   label="Bottom dock options"
-                  size={36}
+                  size="sm"
                   items={[
                     { label: "Clear output", run: output.clear },
                     { label: "Check problems again", run: diskProblems.refresh },
@@ -871,7 +901,7 @@ export function App(): React.JSX.Element {
             actions={
               <OverflowMenu
                 label="Right dock options"
-                size={36}
+                size="sm"
                 items={[
                   { label: "Pop panel into a window", run: popOutPanel },
                   { label: "Hide right dock", run: () => toggleDock("right") },
@@ -905,6 +935,8 @@ export function App(): React.JSX.Element {
       )}
       {dialog === "prefs" && <PreferencesDialog onClose={() => setDialog(null)} />}
       {dialog === "profile" && <ProfileDialog onClose={() => setDialog(null)} />}
+      {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
+      {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}
       <SnackbarHost />
     </div>
   );
@@ -996,7 +1028,7 @@ function ViewportOptions(): React.JSX.Element {
   return (
     <OverflowMenu
       label="Viewport options"
-      size={36}
+      size="sm"
       items={[
         toggle("Grid", "grid"),
         toggle("Gizmos", "gizmos"),
@@ -1011,104 +1043,65 @@ function ViewportOptions(): React.JSX.Element {
 
 // ---------------------------------------------------------------- menu bar
 
-function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayout, onGo, onDialog, showWorkspaces = true }: {
+/** The dialogs the Help menu used to open (EU15). The palette opens them now. */
+export type ShellDialogId = "prefs" | "profile" | "shortcuts" | "about";
+
+function ShortcutsDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
+  return (
+    <ShellDialog title="Keyboard Shortcuts" onClose={onClose}>
+              
+            <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]">
+                {[
+                  ["Ctrl K", "Command search"],
+                  ["Ctrl Shift S", "Save layout as…"],
+                  ["F5", "Play with the last settings"],
+                  ["Shift F5", "Stop play mode"],
+                  ["V / W / E / R", "Select / Move / Rotate / Scale"],
+                  ["Esc", "Close menus and dialogs"],
+                ].map(([kbd, what]) => (
+                  <React.Fragment key={kbd}>
+                    <kbd className="rounded border px-1.5 py-0.5 font-mono text-[11px]" style={{ borderColor: "var(--m3-outline-variant)" }}>{kbd}</kbd>
+                    <span style={{ color: "var(--m3-on-surface-variant)" }}>{what}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            </ShellDialog>
+  );
+}
+
+function AboutDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
+  return (
+    <ShellDialog title="MMO Engine — Editor" onClose={onClose}>
+              <p className="text-[13px] leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>
+                Standalone developer companion to the authoritative simulation. The editor edits validated
+                documents (scenes, flows, rules, terrain, modules) and inspects live state — it never writes
+                a running simulation's ECS state.
+              </p>
+              <p className="mt-2 font-mono text-[11px]" style={{ color: "var(--m3-outline)" }}>
+                docs/EDITOR.md · docs/internals/EDITOR-ARCHITECTURE.md
+              </p>
+            </ShellDialog>
+  );
+}
+
+/**
+ * The top row and the mode tabs. Since EU15 it is no longer a menu bar:
+ * the five product menus are gone and what is left is what the mockups
+ * have — the product mark, the search and the profile — with the mode
+ * tabs and workspaces beneath. Where each menu item went is
+ * ui/menu-map.ts, which a test holds against the list of what the menus
+ * used to carry.
+ */
+function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true }: {
   workspace: WorkspaceId;
   onPick: (id: WorkspaceId) => void;
   onSearch: () => void;
-  docks: { left: boolean; right: boolean; bottom: boolean };
-  onToggleDock: (d: "left" | "right" | "bottom") => void;
-  onResetLayout: () => void;
-  onGo: (ws: WorkspaceId, view?: string) => void;
-  onDialog: (d: "prefs" | "profile") => void;
+  onDialog: (d: ShellDialogId) => void;
   /** T2: the workspace tab strip mounts only when the shell template includes workspace navigation. */
   showWorkspaces?: boolean;
 }): React.JSX.Element {
   const [open, setOpen] = React.useState<string | null>(null);
-  const [dialog, setDialog] = React.useState<"shortcuts" | "about" | null>(null);
   const profile = currentProfile(browserStorage());
-
-  function fullscreen(): void {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void document.documentElement.requestFullscreen().catch(() => notify("Fullscreen was blocked by the browser"));
-  }
-
-  const doc = React.useSyncExternalStore(subscribeDocActions, getDocActions);
-  // Re-render the menus when the clipboard changes (Paste enables after Copy).
-  React.useSyncExternalStore(subscribeClipboard, () => clipboardVersion());
-  // The View menu's viewport items follow the mounted 3D viewport.
-  const viewport = React.useSyncExternalStore(subscribeViewportActions, getViewportActions);
-  // A menu item is enabled when there's an open document that supports it.
-  // Unsupported operations disable with a reason — no "soon" placeholders.
-  const docItem = (
-    label: string,
-    kbd: string | undefined,
-    can: boolean | undefined,
-    run: (() => void) | undefined,
-    noDocReason = "no open document to act on",
-  ): { label: string; kbd?: string; run?: () => void; disabled?: boolean; disabledReason?: string } => {
-    if (!doc) return { label, kbd, disabled: true, disabledReason: noDocReason };
-    if (!can || !run) return { label, kbd, disabled: true, disabledReason: `${doc.label} doesn't support ${label.toLowerCase()}` };
-    return { label, kbd, run };
-  };
-  // The View menu's viewport items act on the mounted 3D viewport.
-  const viewportItem = (
-    label: string,
-    kbd: string | undefined,
-    can: boolean | undefined,
-    run: (() => void) | undefined,
-  ): { label: string; kbd?: string; run?: () => void; disabled?: boolean; disabledReason?: string } => {
-    if (!viewport) return { label, kbd, disabled: true, disabledReason: "no viewport open" };
-    if (!can || !run) return { label, kbd, disabled: true, disabledReason: `${viewport.label} doesn't support ${label.toLowerCase()}` };
-    return { label, kbd, run };
-  };
-  const menus: Record<string, Array<{ label: string; kbd?: string; run?: () => void; disabled?: boolean; disabledReason?: string } | "sep">> = {
-    File: [
-      { label: "New Scene…", run: () => { requestNewScene(); onGo("scenes"); } },
-      { label: "Open Scene…", run: () => onGo("scenes") },
-      "sep",
-      { label: doc ? `Save ${doc.label}` : "Save", kbd: "Ctrl S", disabled: !doc?.canSave, disabledReason: !doc ? "no open document to act on" : undefined, run: () => doc?.save() },
-      // Save All saves the open document (panels hold one document at a time) unless the panel has its own.
-      docItem("Save All", undefined, doc?.canSaveAll ?? doc?.canSave, doc?.saveAll ?? doc?.save),
-      docItem("Revert", undefined, doc?.canRevert ?? (!!doc?.revert && doc.canSave), () => void revertActive()),
-      "sep",
-      docItem("Import…", undefined, canImport(doc), () => void importActive()),
-      docItem("Export…", undefined, canExport(doc), exportActive),
-    ],
-    Edit: [
-      { label: "Undo", kbd: "Ctrl Z", disabled: !doc?.canUndo, disabledReason: !doc ? "no open document to act on" : undefined, run: () => doc?.undo() },
-      { label: "Redo", kbd: "Ctrl Y", disabled: !doc?.canRedo, disabledReason: !doc ? "no open document to act on" : undefined, run: () => doc?.redo() },
-      "sep",
-      docItem("Cut", "Ctrl X", doc?.canCut, doc?.cut),
-      docItem("Copy", "Ctrl C", doc?.canCopy, doc?.copy),
-      docItem("Paste", "Ctrl V", doc?.canPaste, doc?.paste),
-      docItem("Duplicate", "Ctrl D", doc?.canDuplicate, doc?.duplicate),
-      docItem("Delete", "Del", doc?.canDelete, doc?.deleteSelection),
-      "sep",
-      docItem("Select All", "Ctrl A", doc?.canSelectAll, doc?.selectAll),
-    ],
-    View: [
-      { label: `${docks.left ? "✓ " : ""}Left dock`, run: () => onToggleDock("left") },
-      { label: `${docks.right ? "✓ " : ""}Right dock`, run: () => onToggleDock("right") },
-      { label: `${docks.bottom ? "✓ " : ""}Bottom dock`, run: () => onToggleDock("bottom") },
-      "sep",
-      viewportItem("Zoom In", "Ctrl +", viewport?.canZoomIn, viewport?.zoomIn),
-      viewportItem("Zoom Out", "Ctrl -", viewport?.canZoomOut, viewport?.zoomOut),
-      viewportItem("Reset Viewport", "Ctrl 0", viewport?.canReset, viewport?.reset),
-      "sep",
-      { label: "Screenshot Viewport", run: () => void screenshotViewport(), disabled: screenshotBlocked() !== null, disabledReason: screenshotBlocked() ?? undefined },
-      { label: "Fullscreen", kbd: "F11", run: fullscreen },
-    ],
-    Window: [
-      ...WORKSPACES.map((w) => ({ label: `Workspace: ${w.label}`, run: () => onGo(w.id) })),
-      "sep",
-      { label: "Pop panel into a window", run: popOutPanel },
-      { label: "Reset layout", run: onResetLayout },
-    ],
-    Help: [
-      { label: "Keyboard Shortcuts", kbd: "?", run: () => setDialog("shortcuts") },
-      { label: "About MMO Engine Editor", run: () => setDialog("about") },
-    ],
-  };
 
   return (
     <>
@@ -1130,68 +1123,15 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
       >
         NEXUS
       </span>
-      {(Object.keys(menus) as Array<keyof typeof menus>).map((m) => (
-        <span key={m} className="relative hidden sm:inline">
-          <button
-            onClick={() => setOpen((v) => (v === m ? null : m))}
-            onMouseEnter={() => {
-              if (open !== null) setOpen(m);
-            }}
-            aria-expanded={open === m}
-            aria-haspopup="menu"
-            className="m3-focus hidden rounded-md px-2 py-1.5 text-[13px] sm:inline"
-            style={{
-              color: "var(--m3-on-surface-variant)",
-              background: open === m ? "var(--m3-surface-2)" : undefined,
-            }}
-          >
-            {m}
-          </button>
-          {open === m && (
-            <>
-              <span className="fixed inset-0 z-40" onClick={() => setOpen(null)} aria-hidden="true" />
-              <menu
-                className="absolute left-0 top-9 z-50 min-w-60 rounded-xl p-1.5"
-                style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
-                aria-label={`${m} menu`}
-              >
-                {menus[m].map((it, i) => {
-                  if (it === "sep") {
-                    return <li key={`sep-${i}`} className="list-none" style={{ borderTop: "1px solid var(--m3-outline-variant)", margin: "4px 2px" }} />;
-                  }
-                  const run = it.run ?? (() => undefined);
-                  const off = it.disabled === true;
-                  const tip = it.disabled ? `${it.label} — ${it.disabledReason ?? "not available"}` : undefined;
-                  return (
-                    <li key={it.label} className="list-none">
-                      <button
-                        disabled={off}
-                        title={tip}
-                        onClick={() => {
-                          setOpen(null);
-                          run();
-                        }}
-                        className="m3-focus flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px]"
-                        style={{ color: "var(--m3-on-surface)", opacity: off ? 0.55 : undefined }}
-                      >
-                        {it.label}
-                        {it.kbd && (
-                          <kbd className="ml-auto rounded border px-1 font-mono text-[11px]" style={{ borderColor: "var(--m3-outline-variant)", color: "var(--m3-on-surface-variant)" }}>
-                            {it.kbd}
-                          </kbd>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </menu>
-            </>
-          )}
-        </span>
-      ))}
+      {/* EU15: the File / Edit / View / Window / Help menus are gone.
+          The mockups have no menu bar, and every one of their items has a
+          place in the new chrome instead — ui/menu-map.ts names it, and
+          a test fails if an item is in the menus' list with nowhere to
+          be. What stays on this row is what the mockups do have: the
+          product mark, the search, and the profile. */}
       <button
         onClick={onSearch}
-        className="m3-focus ml-auto flex h-8 flex-none items-center gap-2 rounded-full px-3 text-[13px]"
+        className="m3-focus ml-auto flex h-8 flex-none items-center gap-2 rounded-[var(--fg-radius)] px-3 text-[13px]"
         style={{ background: "var(--m3-surface-2)", color: "var(--m3-on-surface-variant)" }}
         title="Command search — finds any command, panel, asset or setting (Ctrl K)"
       >
@@ -1211,7 +1151,7 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
           aria-haspopup="menu"
           aria-label={`Profile: ${profile}`}
           title={`Profile ${profile} — preferences are kept per profile`}
-          className="m3-focus grid h-9 w-9 place-items-center rounded-full text-sm font-semibold"
+          className="m3-focus grid h-9 w-9 place-items-center rounded-[var(--fg-radius)] text-sm font-semibold"
           style={{ background: "var(--m3-primary-container)", color: "var(--m3-on-primary-container)" }}
         >
           {profile.slice(0, 1).toUpperCase()}
@@ -1260,38 +1200,6 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
           </>
         )}
       </span>
-      {dialog === "shortcuts" && (
-        <ShellDialog title="Keyboard Shortcuts" onClose={() => setDialog(null)}>
-          
-        <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]">
-            {[
-              ["Ctrl K", "Command search"],
-              ["Ctrl Shift S", "Save layout as…"],
-              ["F5", "Play with the last settings"],
-              ["Shift F5", "Stop play mode"],
-              ["V / W / E / R", "Select / Move / Rotate / Scale"],
-              ["Esc", "Close menus and dialogs"],
-            ].map(([kbd, what]) => (
-              <React.Fragment key={kbd}>
-                <kbd className="rounded border px-1.5 py-0.5 font-mono text-[11px]" style={{ borderColor: "var(--m3-outline-variant)" }}>{kbd}</kbd>
-                <span style={{ color: "var(--m3-on-surface-variant)" }}>{what}</span>
-              </React.Fragment>
-            ))}
-          </div>
-        </ShellDialog>
-      )}
-      {dialog === "about" && (
-        <ShellDialog title="MMO Engine — Editor" onClose={() => setDialog(null)}>
-          <p className="text-[13px] leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>
-            Standalone developer companion to the authoritative simulation. The editor edits validated
-            documents (scenes, flows, rules, terrain, modules) and inspects live state — it never writes
-            a running simulation's ECS state.
-          </p>
-          <p className="mt-2 font-mono text-[11px]" style={{ color: "var(--m3-outline)" }}>
-            docs/EDITOR.md · docs/internals/EDITOR-ARCHITECTURE.md
-          </p>
-        </ShellDialog>
-      )}
     </div>
     
         {showWorkspaces && (
@@ -1299,12 +1207,52 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
       className="flex h-10 flex-none items-center px-3"
       style={{ background: "var(--m3-surface-0)", borderTop: "1px solid var(--m3-surface-2)" }}
     >
+      {/* EU13: the mockups' mode tabs. Seventeen workspaces in one strip
+          is a list, and a list is read rather than recognised, so the
+          strip is two levels now — four groups here, and the group's own
+          workspaces beside them. The grouping is data, in
+          ui/workspace-groups.ts, and `groupingProblems` fails a test the
+          day a workspace falls out of it. */}
       <nav
-        className="m3-scroll flex min-w-0 flex-1 items-center justify-center gap-px overflow-x-auto px-2"
+        className="flex flex-none items-center gap-px"
+        aria-label="Modes"
+      >
+        {WORKSPACE_GROUPS.map((g) => {
+          const on = g.id === (groupOf(workspace)?.id ?? "");
+          return (
+            <button
+              key={g.id}
+              aria-current={on ? "page" : undefined}
+              onClick={() => {
+                const landing = landingOf(g.id);
+                if (landing) onPick(landing as WorkspaceId);
+              }}
+              title={g.hint}
+              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius)] px-3 py-[5px] text-[13px] font-semibold"
+              style={
+                on
+                  ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
+                  : { background: "transparent", color: "var(--m3-on-surface-variant)" }
+              }
+            >
+              <MIcon name={g.icon} size={16} />
+              {g.label}
+            </button>
+          );
+        })}
+      </nav>
+      <span
+        className="mx-3 flex-none"
+        style={{ width: 1, height: 18, background: "var(--m3-surface-2)" }}
+      />
+      <nav
+        className="m3-scroll flex min-w-0 flex-1 items-center gap-px overflow-x-auto px-1"
         aria-label="Workspaces"
         style={{ contentVisibility: "auto" }}
       >
-        {WORKSPACES.map((w) => {
+        {(groupOf(workspace)?.workspaces ?? []).map((id) => {
+          const w = WORKSPACES.find((x) => x.id === id);
+          if (!w) return null;
           const on = w.id === workspace;
           return (
             <button
@@ -1312,7 +1260,7 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
               aria-current={on ? "page" : undefined}
               onClick={() => onPick(w.id)}
               title={SOON_WS.has(w.id) ? `${w.label} — module slot (EA slice)` : PREVIEW_WS.has(w.id) ? `${w.label} — preview over sample data` : w.label}
-              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[5px] text-[13px] font-medium"
+              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius)] px-2.5 py-[5px] text-[13px] font-medium"
               style={
                 on
                   ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
@@ -1394,9 +1342,9 @@ function Toolbar(props: {
   // The toolbar's document target: panels register while they hold an
   // open document; with none the buttons disable with a tooltip.
   const doc = React.useSyncExternalStore(subscribeDocActions, getDocActions);
+  // Which transport buttons are live is decided in forge-transport.ts,
+  // from this state, rather than recomputed here (EU14).
   const { pmState, paused } = playUiStore.useValue();
-  const stopping = pmState === "stopping";
-  const canStop = pmState === "running" || pmState === "starting" || pmState === "error";
   const [cfg, setCfg] = React.useState<ToolbarConfig>(() => loadToolbar());
   const [customize, setCustomize] = React.useState<{ x: number; y: number } | null>(null);
   const change = (next: ToolbarConfig): void => {
@@ -1445,7 +1393,7 @@ function Toolbar(props: {
         <IconButton
           label={doc ? (doc.canSave ? `Save ${doc.label} (Ctrl S)` : `${doc.label} — no unsaved changes`) : "Save — no open document"}
           title={doc ? (doc.canSave ? `Save ${doc.label}` : `${doc.label} — no unsaved changes`) : "Save — no open document"}
-          size={36}
+          size="sm"
           disabled={!doc?.canSave}
           onClick={() => doc?.save()}
         >
@@ -1454,7 +1402,7 @@ function Toolbar(props: {
         <IconButton
           label={doc && doc.canUndo ? `Undo ${doc.label} (Ctrl Z)` : "Undo — nothing to undo"}
           title={doc && doc.canUndo ? `Undo ${doc.label}` : "Undo — nothing to undo"}
-          size={36}
+          size="sm"
           disabled={!doc?.canUndo}
           onClick={() => doc?.undo()}
         >
@@ -1463,7 +1411,7 @@ function Toolbar(props: {
         <IconButton
           label={doc && doc.canRedo ? `Redo ${doc.label} (Ctrl Y)` : "Redo — nothing to redo"}
           title={doc && doc.canRedo ? `Redo ${doc.label}` : "Redo — nothing to redo"}
-          size={36}
+          size="sm"
           disabled={!doc?.canRedo}
           onClick={() => doc?.redo()}
         >
@@ -1476,110 +1424,46 @@ function Toolbar(props: {
         aria-label="Transform tools"
         style={{ borderLeft: "1px solid var(--m3-outline-variant)", paddingLeft: 8 }}
       >
-        <IconButton label="Select (V)" active={tool === "select"} onClick={() => setTool("select")} size={36}><MIcon name="nearby" size={20} /></IconButton>
-        <IconButton label="Move (W)" active={tool === "move"} onClick={() => setTool("move")} size={36}><MIcon name="open_with" size={20} /></IconButton>
-        <IconButton label="Rotate (E)" active={tool === "rotate"} onClick={() => setTool("rotate")} size={36}><MIcon name="rotate_right" size={20} /></IconButton>
-        <IconButton label="Scale (R)" active={tool === "scale"} onClick={() => setTool("scale")} size={36}><MIcon name="expand" size={20} /></IconButton>
-        <IconButton label="Snap" active={tool === "snap"} onClick={() => setTool(tool === "snap" ? "select" : "snap")} size={36}><MIcon name="grid_on" size={20} /></IconButton>
+        <IconButton label="Select (V)" active={tool === "select"} onClick={() => setTool("select")} size="sm"><MIcon name="nearby" size={20} /></IconButton>
+        <IconButton label="Move (W)" active={tool === "move"} onClick={() => setTool("move")} size="sm"><MIcon name="open_with" size={20} /></IconButton>
+        <IconButton label="Rotate (E)" active={tool === "rotate"} onClick={() => setTool("rotate")} size="sm"><MIcon name="rotate_right" size={20} /></IconButton>
+        <IconButton label="Scale (R)" active={tool === "scale"} onClick={() => setTool("scale")} size="sm"><MIcon name="expand" size={20} /></IconButton>
+        <IconButton label="Snap" active={tool === "snap"} onClick={() => setTool(tool === "snap" ? "select" : "snap")} size="sm"><MIcon name="grid_on" size={20} /></IconButton>
       </div>}
 
-      {/* play cluster — segmented mode + split Play, always centered.
-          Tertiary so play state reads at a glance (§3.2, §3.5). */}
-      
-        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1.5 md:flex">
-        
-        <div
-          className="flex h-10 items-center overflow-hidden rounded-full text-sm font-medium"
-          role="group"
-          aria-label="Edit, Simulate, or Play"
-          title="Edit documents, Simulate the world with no player, or Play in the viewport"
-          style={{ border: "1px solid var(--m3-outline-variant)" }}
-        >
-          {([["edit", "Edit"], ["simulate", "Simulate"], ["play", "Play"]] as Array<[RunMode, string]>).map(([m, label]) => {
-            const on = props.mode === m;
-            return (
-              <button
-                key={m}
-                onClick={() => props.onMode(m)}
-                aria-pressed={on}
-                className="m3-focus flex h-full items-center px-3.5"
-                style={on ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" } : { color: "var(--m3-on-surface)" }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        
-        <div
-          className="flex h-10 items-center overflow-hidden rounded-full text-sm font-semibold"
-          style={{ background: "var(--m3-tertiary-container)", color: "var(--m3-on-tertiary-container)" }}
-          role="group"
-          aria-label="Play controls"
-        >
-          <button
-            onClick={props.onPlay}
-            title="Play with the last settings (F5)"
-            className="m3-focus flex h-full items-center gap-1.5 pl-4 pr-3"
-          >
-            <MIcon name="play_arrow" size={20} />
-            {!cfg.iconsOnly && "Play"}
-          </button>
-          <button
-            onClick={props.onTogglePlayMenu}
-            aria-expanded={props.playMenu}
-            aria-haspopup="menu"
-            title="Play menu — every way to run the game"
-            className="m3-focus flex h-full items-center px-2.5"
-            style={{ borderLeft: "1px solid rgba(161,80,48,0.35)" }}
-          >
-            <MIcon name="expand_more" size={20} />
-          </button>
-        </div>
-        {show("tick") && <IconButton
-          label={pmState !== "running" ? "Pause — play mode is not running" : paused ? "Resume the server's tick loop" : "Pause the server's tick loop"}
-          title={pmState !== "running" ? "Pause — play mode is not running" : paused ? "Resume the server's tick loop" : "Pause the server's tick loop"}
-          size={36}
-          disabled={pmState !== "running"}
-          onClick={() => void requestPlayTick(paused ? "resume" : "pause")}
-        >
-          <MIcon name={paused ? "play_arrow" : "pause"} size={20} />
-        </IconButton>}
-        {show("tick") && <IconButton
-          label={paused ? "Step one tick" : "Step — pause the server first"}
-          title={paused ? "Step one tick" : "Step — pause the server first"}
-          size={36}
-          disabled={pmState !== "running" || !paused}
-          onClick={() => void requestPlayTick("step")}
-        >
-          <MIcon name="skip_next" size={20} />
-        </IconButton>}
-        <IconButton
-          label={pmState === "idle" ? "Stop — play mode is not running" : stopping ? "Stopping…" : "Stop (Shift F5) — stops the owned server, even while starting"}
-          title={pmState === "idle" ? "Stop — play mode is not running" : stopping ? "Stopping…" : "Stop — stops the owned server, even while starting"}
-          size={36}
-          disabled={!canStop || stopping}
-          onClick={() => {
-            void requestPlayStop();
-            props.onShowPlay();
+      {/* The transport (EU14). It was a segmented mode control, a split
+          Play button with a dropdown and three loose icon buttons spread
+          across the centre of the toolbar — the same capabilities in
+          three shapes, with nothing saying which was in charge. It is one
+          transport with a mode label now, as the mockups draw it, and
+          what it says and offers is decided in ui/forge-transport.tsx so
+          a test can ask without mounting an editor. */}
+      <div className="absolute left-1/2 hidden -translate-x-1/2 items-center md:flex">
+        <ForgeTransport
+          mode={props.mode}
+          state={pmState}
+          paused={paused}
+          setupSummary={setupSummary(props.playSetup)}
+          onMode={props.onMode}
+          onControl={(id) => {
+            if (id === "play") props.onPlay();
+            else if (id === "pause") void requestPlayTick(paused ? "resume" : "pause");
+            else if (id === "step") void requestPlayTick("step");
+            else {
+              void requestPlayStop();
+              props.onShowPlay();
+            }
           }}
-        >
-          <MIcon name="stop" size={20} />
-        </IconButton>
-        {show("setup") && !cfg.iconsOnly && <span
-          className="hidden h-7 items-center whitespace-nowrap rounded-full px-2.5 text-xs xl:inline-flex"
-          style={{ background: "var(--m3-surface-1)", color: "var(--m3-on-surface-variant)" }}
-          title="Current play setup — the Play menu changes it"
-        >
-          {setupSummary(props.playSetup)}
-        </span>}
+          onMenu={props.onTogglePlayMenu}
+          menuOpen={props.playMenu}
+          iconsOnly={cfg.iconsOnly}
+        />
       </div>
 
       
         <div className="ml-auto flex items-center gap-2">
-        <StatusChip live={pmState === "running"}>{pmState === "running" ? "Playing" : pmState === "starting" ? "Starting…" : "Server idle"}</StatusChip>
         {show("modules") && <span
-          className="hidden h-7 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs lg:inline-flex"
+          className="hidden h-7 items-center gap-1 whitespace-nowrap rounded-[var(--fg-radius)] px-2.5 text-xs lg:inline-flex"
           style={{ background: "var(--m3-surface-1)", color: "var(--m3-on-surface-variant)" }}
           title="Enabled modules (content/modules.json)"
         >
@@ -1588,7 +1472,7 @@ function Toolbar(props: {
         {show("layout") && <span className="relative">
           <IconButton
             label="Layout menu (Ctrl Shift S saves)"
-            size={36}
+            size="sm"
             onClick={props.onToggleLayoutMenu}
             title="Layouts are saved per workspace; popped-out panels stay in sync"
           >
@@ -1708,7 +1592,7 @@ function LayoutMenuBody({ saved, onApply, onSave, onDelete, onReset, onClose }: 
               onClick={() => onDelete(n)}
               aria-label={`Delete layout ${n}`}
               title={`Delete layout ${n}`}
-              className="m3-focus rounded-full p-1 opacity-0 group-hover:opacity-100"
+              className="m3-focus rounded-[var(--fg-radius)] p-1 opacity-0 group-hover:opacity-100"
             >
               <MIcon name="delete" size={16} />
             </button>
@@ -1741,7 +1625,7 @@ function LayoutMenuBody({ saved, onApply, onSave, onDelete, onReset, onClose }: 
                   setNaming(false);
                 }
               }}
-              className="m3-focus h-9 rounded-full px-3 text-sm font-medium"
+              className="m3-focus h-9 rounded-[var(--fg-radius)] px-3 text-sm font-medium"
               style={{ background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }}
             >
               Save
@@ -1990,60 +1874,20 @@ function DebugTree(): React.JSX.Element {
       <button
         onClick={() => setPlayAutoRefresh(!autoRefresh)}
         aria-pressed={autoRefresh}
-        className="m3-focus flex h-9 items-center gap-3 rounded-full px-3 text-left text-sm"
+        className="m3-focus flex h-9 items-center gap-3 rounded-[var(--fg-radius)] px-3 text-left text-sm"
         style={{ color: "var(--m3-on-surface)" }}
       >
         <MIcon name={autoRefresh ? "check_box" : "check_box_outline_blank"} size={19} />
         Auto-refresh overlays
         <span className="ml-auto font-mono text-[11px]" style={{ color: "var(--m3-on-surface-variant)" }}>2 s</span>
       </button>
-      {/* EU7: under forge, the budget view replaces the top-five list. */}
-      {useTheme() === "forge" ? <ForgeProfilerPanel /> : <TickTimingsPanel />}
+      {/* EU7's budget view. It replaced a top-five list under forge and
+          stood beside it until EU16; there is one design language now,
+          so there is one profiler. */}
+      <ForgeProfilerPanel />
       <p className="mt-2 px-3 text-xs leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>
         Timings come from the running play server via the debug API.
       </p>
-    </div>
-  );
-}
-
-/** Live tick timings from the play server (debug API).
- *
- *  The poll lives in ui/forge-profiler.tsx (`useTickTimings`), which the
- *  forge profiler mounts too, so the two presentations cannot drift on
- *  what they are showing or how often they ask for it. */
-function TickTimingsPanel(): React.JSX.Element {
-  const state = useTickTimings();
-  if (state.kind === "unavailable") {
-    return <p className="px-3 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>{state.reason}</p>;
-  }
-  if (state.kind === "idle") {
-    return (
-      <p className="px-3 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        Start play mode to see live tick timings.
-      </p>
-    );
-  }
-  const timings = state.timings;
-  return (
-    <div className="px-3">
-      <p className="text-xs font-medium">Tick timings ({timings.ticks} ticks)</p>
-      <p className="font-mono text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        p50 {timings.p50.toFixed(1)}ms · p99 {timings.p99.toFixed(1)}ms · worst{" "}
-        {timings.max.toFixed(1)}ms
-      </p>
-      <p className="text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        Over the last {timings.ticks.toLocaleString()} ticks, every figure.
-      </p>
-      {timings.systems.length > 0 && (
-        <ul className="mt-1">
-          {timings.systems.slice(0, 5).map((s) => (
-            <li key={s.name} className="flex justify-between font-mono text-xs">
-              <span>{s.name}</span>
-              <span style={{ color: "var(--m3-on-surface-variant)" }}>{s.avg.toFixed(2)}ms avg · {s.max.toFixed(1)} max</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -2264,8 +2108,9 @@ function BottomPane({ tab, output, problems, disk }: { tab: string; output: Serv
 // ---------------------------------------------------------------- status bar
 
 function StatusBar({ problems, onOpenProblems }: { problems: number; onOpenProblems: () => void }): React.JSX.Element {
-  // fg-statusbar is a no-op outside [data-theme="forge"]: under forge it swaps
-  // the tonal step for the dock ground and a 1px hairline.
+  // fg-statusbar swaps the tonal step for the dock ground and a 1px
+  // hairline. It used to apply only under [data-theme="forge"]; since
+  // EU16 there is one language, so it simply applies.
   return (
     <footer
       className="fg-statusbar flex h-7 flex-none items-center gap-3 px-3 text-[11px]"

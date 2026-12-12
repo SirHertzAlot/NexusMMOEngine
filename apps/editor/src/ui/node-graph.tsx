@@ -226,9 +226,9 @@ export function NodeGraph<N, E>(props: NodeGraphProps<N, E>): React.JSX.Element 
         </g>
       </svg>
       <div className="absolute right-2 top-2 flex gap-1" role="toolbar" aria-label="Graph view">
-        <IconButton label="Zoom in" size={36} onClick={() => zoomBy(ZOOM_STEP * ZOOM_STEP)}><MIcon name="add" size={16} /></IconButton>
-        <IconButton label="Zoom out" size={36} onClick={() => zoomBy(1 / (ZOOM_STEP * ZOOM_STEP))}><MIcon name="remove" size={16} /></IconButton>
-        <IconButton label="Fit the graph" size={36} onClick={fit}><MIcon name="fit_screen" size={16} /></IconButton>
+        <IconButton label="Zoom in" size="sm" onClick={() => zoomBy(ZOOM_STEP * ZOOM_STEP)}><MIcon name="add" size={16} /></IconButton>
+        <IconButton label="Zoom out" size="sm" onClick={() => zoomBy(1 / (ZOOM_STEP * ZOOM_STEP))}><MIcon name="remove" size={16} /></IconButton>
+        <IconButton label="Fit the graph" size="sm" onClick={fit}><MIcon name="fit_screen" size={16} /></IconButton>
       </div>
     </div>
   );

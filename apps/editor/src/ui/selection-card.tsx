@@ -85,7 +85,7 @@ function EntityActions({ entity, admin, onResult }: { entity: SelectedEntity; ad
   const run = (label: string, call: AdminCall | { error: string }): void => {
     void sendAdmin(admin, call).then((out) => onResult(label, out));
   };
-  const btn = "h-7 px-2 text-xs";
+  const btn = "px-2";
   return (
     <div className="flex flex-wrap gap-1.5" data-testid="selection-actions">
       <Button size="sm" className={btn} variant="secondary" onClick={() => run("inspect", inspectCommand(wireId))}>

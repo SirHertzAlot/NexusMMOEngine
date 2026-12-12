@@ -49,7 +49,7 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 950 }, dev
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 
-await page.goto(`${base}/?theme=forge`, { waitUntil: "networkidle" });
+await page.goto(`${base}/`, { waitUntil: "networkidle" });
 await page.waitForTimeout(3000);
 // The workspace strip is buttons in a nav, the view strip is a tablist.
 await page.getByRole("navigation", { name: "Workspaces" }).getByRole("button", { name: /Art & audio/i }).click();

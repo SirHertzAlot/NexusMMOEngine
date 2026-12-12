@@ -55,76 +55,21 @@
 }
 
 /*
- * Material Design 3 dark scheme for the editor shell.
- * UI-ONLY: token values taken from the concept mockups
- * (sources/m3b.html, sources/m3c.html, ux-05..ux-19).
- * Seed-generated roles; panels sit on tonal surfaces, never on
- * borders and shadows (EDITOR-ARCHITECTURE.md §3.2).
- * Tertiary (#FFB59A / #7A2E12) is reserved for play state.
+ * The editor's tokens live in forge.css (EU16).
+ *
+ * This file used to open with the Material 3 dark scheme — 31 `--m3-*`
+ * roles and the shadcn aliases beneath them — and forge.css redefined
+ * every one of them on top. Two definitions of the same name, one of
+ * which never won, is not a choice between two looks; it is one look and
+ * a decoy. The editor has one design language now, so the definitions
+ * are in the file that names it, and this file is what it always
+ * actually was: Tailwind plus the shell's own rules.
+ *
+ * The role names themselves (`--m3-surface`, `--m3-on-surface` and the
+ * rest) are still what 617 places in the editor spell, and renaming
+ * those is its own job, not this one. They are names; there is nothing
+ * Material 3 left behind them.
  */
-
-:root {
-  /* M3 seed roles — primary */
-  --m3-primary: #b9c3ff;
-  --m3-on-primary: #1f2d82;
-  --m3-primary-container: #36449a;
-  --m3-on-primary-container: #dee0ff;
-  /* secondary */
-  --m3-secondary: #c3c5dd;
-  --m3-secondary-container: #434659;
-  --m3-on-secondary-container: #dfe1f9;
-  /* tertiary — play only */
-  --m3-tertiary: #ffb59a;
-  --m3-tertiary-container: #7a2e12;
-  --m3-on-tertiary-container: #ffdbce;
-  /* error */
-  --m3-error: #ffb4ab;
-  --m3-error-container: #93000a;
-  --m3-on-error-container: #ffdad6;
-  /* success (editor extension, same tone logic) */
-  --m3-success: #9cd67d;
-  --m3-success-container: #1f5110;
-  --m3-on-success-container: #d7f8c3;
-  /* warning (editor extension): needs attention, short of an error.
-     Panels wrote this amber out by hand in eight places before EU11. */
-  --m3-warning: #e8a33d;
-  --m3-warning-container: #4a3209;
-  /* inverse pair: a light chip on the dark app (tooltips, keycaps) */
-  --m3-inverse-on-surface: #2f3036;
-  /* the bright middle of the brand gradient */
-  --m3-primary-bright: #7f8cff;
-  /* surface-container ladder */
-  --m3-surface: #121318;
-  --m3-surface-0: #0d0e13;
-  --m3-surface-1: #1a1b21;
-  --m3-surface-2: #1e1f25;
-  --m3-surface-3: #292a2f;
-  --m3-surface-4: #34343a;
-  --m3-on-surface: #e3e1e9;
-  --m3-on-surface-variant: #c6c5d0;
-  --m3-outline: #90909a;
-  --m3-outline-variant: #46464f;
-
-  /* Legacy shadcn-style aliases — kept so existing inspector
-     panels render unchanged on the new tonal surfaces. */
-  --background: 18 19 24;
-  --foreground: 227 225 233;
-  --card: 26 27 33;
-  --card-foreground: 227 225 233;
-  --primary: 185 195 255;
-  --primary-foreground: 31 45 130;
-  --secondary: 67 70 89;
-  --secondary-foreground: 223 225 249;
-  --muted-foreground: 198 197 208;
-  --accent: 67 70 89;
-  --accent-foreground: 223 225 249;
-  --border: 70 70 79;
-  --input: 144 144 154;
-  --ring: 185 195 255;
-
-  --m3-font-ui: "Roboto Flex", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --m3-font-mono: "Roboto Mono", ui-monospace, "JetBrains Mono", monospace;
-}
 
 * {
   border-color: hsl(var(--border));

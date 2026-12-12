@@ -52,7 +52,7 @@ export function AnimationPanel(): React.JSX.Element {
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Animation views" className="flex h-9 w-fit items-center overflow-hidden rounded-full text-sm" style={{ border: "1px solid var(--m3-outline-variant)" }}>
+        <div role="tablist" aria-label="Animation views" className="flex h-[26px] w-fit items-center overflow-hidden rounded-[var(--fg-radius)] text-sm" style={{ border: "1px solid var(--m3-outline-variant)" }}>
           {TABS.map(([id, text]) => (
             <button
               key={id} role="tab" aria-selected={id === tab} onClick={() => animationStore.set((p) => ({ ...p, tab: id }))}
