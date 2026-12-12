@@ -7,8 +7,9 @@ It started as three inspectors (an ECS inspector, play mode and the art pipeline
 below) and is now an editor in the mould of Unreal and Unity, fitted to this engine. What you can do in it
 today (roadmap section 1c, EA1 to EA31):
 
-- **Dock and arrange.** Panels you move, resize, fade and hide, workspaces for each job, a toolbar, a play
-  menu, and layouts saved per browser.
+- **Dock and arrange.** Panels you move, resize, fade and hide, workspaces for each job, a toolbar, a
+  transport that says what the editor is doing (play, pause, step, stop, with the play setups behind its
+  caret), and layouts saved per browser.
 - **Edit scenes and the game's flow.** Scene documents with viewport editing, playing a scene, and a flow
   editor that can play from any node; a quest and dialog editor.
 - **Edit the data the game runs on.** Rules and gameplay tables (items, creatures, loot, death rules) with

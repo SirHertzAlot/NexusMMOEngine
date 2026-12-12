@@ -37,7 +37,7 @@ Read as: **what the functionality mockup shows** → **where we stand**.
 | Mockup element | Today | Verdict |
 |---|---|---|
 | Product mark + mode tabs (Scene Editor / UI SDK) | Four mode tabs over the 17 workspaces (`ui/workspace-groups.ts`, `EU13`); it was one strip of 17 until then | **Matches in shape** — we still have strictly more workspaces, and they sit under the mode that owns them rather than beside it. Four tabs, not five: the UI SDK one is the client's kit (§5.1) |
-| Transport: play / pause / step / stop + EDIT MODE label | play menu, play setups, play mode and debugger (`play-menu.tsx`, `play-mode.tsx`, `play-setup.ts`) | **Differs** — ours is a menu, theirs is a transport; adopt the transport |
+| Transport: play / pause / step / stop + EDIT MODE label | The transport, `ui/forge-transport.tsx` (`EU14`); it was a segmented control, a split Play button and three loose icons until then | **Matches** — the setups keep their menu behind the caret, because the reference has no equivalent and dropping them would lose capability |
 | Branch chip `main ↓0 ↑0` | `/api/editor/vcs` status returns branch and per-file state (`vcs-host.ts`) | **Differs** — data exists, chip does not |
 | Blender / server / VS Code status chips | server link exists (`server-gate.ts`); Blender and VS Code do not | **Partly missing** |
 | Breadcrumb `SCENES / ARENA_SANCTUM / WORLD_ROOT` (styling ref) | deep links `#/workspace/view/selection` already encode exactly this path | **Differs** — the data is already in the URL, it is simply not drawn |
@@ -294,12 +294,25 @@ list, not a blocker.
   the client's kit and out of the editor on purpose (§5.1). A mode opens
   its group's **first** workspace, not the last one visited — a tab that
   leads somewhere different each time is not a place.
-- **EU14**–**EU16** — the rest of the port: the transport in place of the
-  play menu; every `File / Edit / View / Window / Help` item mapped to a
-  place in the new chrome, a dock tab or a modal, with a test that says
-  where; then the old chrome, its tokens and the remaining hand-written
-  hex values deleted. See `docs/ROADMAP.md` section 1h for what each one
-  owes.
+- **EU14** — the transport, `apps/editor/src/ui/forge-transport.tsx`.
+  One transport with a mode label, in place of a segmented
+  Edit/Simulate/Play control, a split Play button with a dropdown and
+  three loose icon buttons. `transportLabel` and `transportControls` are
+  pure and are the only place that decides what it says and what it
+  offers, so the question can be asked without mounting an editor — and
+  the toolbar stopped keeping its own `canStop`. Two rules came out of
+  it: the server's own state outranks the mode someone picked (a failed
+  start said `Play` before), and every disabled button carries its
+  reason, which the test and the capture both enforce. Starting,
+  stopping, pausing and stepping did not move: `play-mode.ts` stays the
+  only thing that touches the owned server. The play setups keep their
+  menu behind the caret, because the reference has nothing equivalent
+  and dropping them would lose capability.
+- **EU15**–**EU16** — the rest of the port: every `File / Edit / View /
+  Window / Help` item mapped to a place in the new chrome, a dock tab or
+  a modal, with a test that says where; then the old chrome, its tokens
+  and the remaining hand-written hex values deleted. See
+  `docs/ROADMAP.md` section 1h for what each one owes.
 - **EU2** — shell chrome: breadcrumb and context chips, in
   `apps/editor/src/ui/forge-chrome.tsx`. The transport stays on the
   toolbar: it is a control, and duplicating it would give the editor two

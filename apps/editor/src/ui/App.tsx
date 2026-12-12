@@ -35,6 +35,7 @@ import { PreferencesDialog, ProfileDialog, ShellDialog } from "./shell-dialogs.j
 import { anyUnsaved, canExport, canImport, exportActive, importActive, popOutPanel, revertActive, screenshotViewport } from "./shell-actions.js";
 import { SHELL } from "./shell-composition.js";
 import { WORKSPACE_GROUPS, groupOf, landingOf } from "./workspace-groups.js";
+import { ForgeTransport, type RunMode } from "./forge-transport.js";
 import { useTheme } from "../theme.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
 import { ForgeConsolePanel } from "./forge-console.js";
@@ -237,7 +238,6 @@ const PREVIEW_WS: ReadonlySet<WorkspaceId> = new Set([]);
 /** Edit / Simulate / Play (§3.2): a shortcut for where the shell looks.
  *  Edit opens the Scene workspace over documents; Simulate and Play open
  *  Play mode, which owns the server lifecycle. */
-type RunMode = "edit" | "simulate" | "play";
 
 export function App(): React.JSX.Element {
   useModuleRegistry();
@@ -1438,9 +1438,9 @@ function Toolbar(props: {
   // The toolbar's document target: panels register while they hold an
   // open document; with none the buttons disable with a tooltip.
   const doc = React.useSyncExternalStore(subscribeDocActions, getDocActions);
+  // Which transport buttons are live is decided in forge-transport.ts,
+  // from this state, rather than recomputed here (EU14).
   const { pmState, paused } = playUiStore.useValue();
-  const stopping = pmState === "stopping";
-  const canStop = pmState === "running" || pmState === "starting" || pmState === "error";
   const [cfg, setCfg] = React.useState<ToolbarConfig>(() => loadToolbar());
   const [customize, setCustomize] = React.useState<{ x: number; y: number } | null>(null);
   const change = (next: ToolbarConfig): void => {
@@ -1527,96 +1527,33 @@ function Toolbar(props: {
         <IconButton label="Snap" active={tool === "snap"} onClick={() => setTool(tool === "snap" ? "select" : "snap")} size={36}><MIcon name="grid_on" size={20} /></IconButton>
       </div>}
 
-      {/* play cluster — segmented mode + split Play, always centered.
-          Tertiary so play state reads at a glance (§3.2, §3.5). */}
-      
-        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1.5 md:flex">
-        
-        <div
-          className="flex h-10 items-center overflow-hidden rounded-full text-sm font-medium"
-          role="group"
-          aria-label="Edit, Simulate, or Play"
-          title="Edit documents, Simulate the world with no player, or Play in the viewport"
-          style={{ border: "1px solid var(--m3-outline-variant)" }}
-        >
-          {([["edit", "Edit"], ["simulate", "Simulate"], ["play", "Play"]] as Array<[RunMode, string]>).map(([m, label]) => {
-            const on = props.mode === m;
-            return (
-              <button
-                key={m}
-                onClick={() => props.onMode(m)}
-                aria-pressed={on}
-                className="m3-focus flex h-full items-center px-3.5"
-                style={on ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" } : { color: "var(--m3-on-surface)" }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        
-        <div
-          className="flex h-10 items-center overflow-hidden rounded-full text-sm font-semibold"
-          style={{ background: "var(--m3-tertiary-container)", color: "var(--m3-on-tertiary-container)" }}
-          role="group"
-          aria-label="Play controls"
-        >
-          <button
-            onClick={props.onPlay}
-            title="Play with the last settings (F5)"
-            className="m3-focus flex h-full items-center gap-1.5 pl-4 pr-3"
-          >
-            <MIcon name="play_arrow" size={20} />
-            {!cfg.iconsOnly && "Play"}
-          </button>
-          <button
-            onClick={props.onTogglePlayMenu}
-            aria-expanded={props.playMenu}
-            aria-haspopup="menu"
-            title="Play menu — every way to run the game"
-            className="m3-focus flex h-full items-center px-2.5"
-            style={{ borderLeft: "1px solid rgba(161,80,48,0.35)" }}
-          >
-            <MIcon name="expand_more" size={20} />
-          </button>
-        </div>
-        {show("tick") && <IconButton
-          label={pmState !== "running" ? "Pause — play mode is not running" : paused ? "Resume the server's tick loop" : "Pause the server's tick loop"}
-          title={pmState !== "running" ? "Pause — play mode is not running" : paused ? "Resume the server's tick loop" : "Pause the server's tick loop"}
-          size={36}
-          disabled={pmState !== "running"}
-          onClick={() => void requestPlayTick(paused ? "resume" : "pause")}
-        >
-          <MIcon name={paused ? "play_arrow" : "pause"} size={20} />
-        </IconButton>}
-        {show("tick") && <IconButton
-          label={paused ? "Step one tick" : "Step — pause the server first"}
-          title={paused ? "Step one tick" : "Step — pause the server first"}
-          size={36}
-          disabled={pmState !== "running" || !paused}
-          onClick={() => void requestPlayTick("step")}
-        >
-          <MIcon name="skip_next" size={20} />
-        </IconButton>}
-        <IconButton
-          label={pmState === "idle" ? "Stop — play mode is not running" : stopping ? "Stopping…" : "Stop (Shift F5) — stops the owned server, even while starting"}
-          title={pmState === "idle" ? "Stop — play mode is not running" : stopping ? "Stopping…" : "Stop — stops the owned server, even while starting"}
-          size={36}
-          disabled={!canStop || stopping}
-          onClick={() => {
-            void requestPlayStop();
-            props.onShowPlay();
+      {/* The transport (EU14). It was a segmented mode control, a split
+          Play button with a dropdown and three loose icon buttons spread
+          across the centre of the toolbar — the same capabilities in
+          three shapes, with nothing saying which was in charge. It is one
+          transport with a mode label now, as the mockups draw it, and
+          what it says and offers is decided in ui/forge-transport.tsx so
+          a test can ask without mounting an editor. */}
+      <div className="absolute left-1/2 hidden -translate-x-1/2 items-center md:flex">
+        <ForgeTransport
+          mode={props.mode}
+          state={pmState}
+          paused={paused}
+          setupSummary={setupSummary(props.playSetup)}
+          onMode={props.onMode}
+          onControl={(id) => {
+            if (id === "play") props.onPlay();
+            else if (id === "pause") void requestPlayTick(paused ? "resume" : "pause");
+            else if (id === "step") void requestPlayTick("step");
+            else {
+              void requestPlayStop();
+              props.onShowPlay();
+            }
           }}
-        >
-          <MIcon name="stop" size={20} />
-        </IconButton>
-        {show("setup") && !cfg.iconsOnly && <span
-          className="hidden h-7 items-center whitespace-nowrap rounded-full px-2.5 text-xs xl:inline-flex"
-          style={{ background: "var(--m3-surface-1)", color: "var(--m3-on-surface-variant)" }}
-          title="Current play setup — the Play menu changes it"
-        >
-          {setupSummary(props.playSetup)}
-        </span>}
+          onMenu={props.onTogglePlayMenu}
+          menuOpen={props.playMenu}
+          iconsOnly={cfg.iconsOnly}
+        />
       </div>
 
       
