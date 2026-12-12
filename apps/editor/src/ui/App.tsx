@@ -34,6 +34,7 @@ import { StoryTree } from "./story-tree.js";
 import { PreferencesDialog, ProfileDialog, ShellDialog } from "./shell-dialogs.js";
 import { anyUnsaved, canExport, canImport, exportActive, importActive, popOutPanel, revertActive, screenshotViewport } from "./shell-actions.js";
 import { SHELL } from "./shell-composition.js";
+import { WORKSPACE_GROUPS, groupOf, landingOf } from "./workspace-groups.js";
 import { useTheme } from "../theme.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
 import { ForgeConsolePanel } from "./forge-console.js";
@@ -1302,12 +1303,52 @@ function MenuBar({ workspace, onPick, onSearch, docks, onToggleDock, onResetLayo
       className="flex h-10 flex-none items-center px-3"
       style={{ background: "var(--m3-surface-0)", borderTop: "1px solid var(--m3-surface-2)" }}
     >
+      {/* EU13: the mockups' mode tabs. Seventeen workspaces in one strip
+          is a list, and a list is read rather than recognised, so the
+          strip is two levels now — four groups here, and the group's own
+          workspaces beside them. The grouping is data, in
+          ui/workspace-groups.ts, and `groupingProblems` fails a test the
+          day a workspace falls out of it. */}
       <nav
-        className="m3-scroll flex min-w-0 flex-1 items-center justify-center gap-px overflow-x-auto px-2"
+        className="flex flex-none items-center gap-px"
+        aria-label="Modes"
+      >
+        {WORKSPACE_GROUPS.map((g) => {
+          const on = g.id === (groupOf(workspace)?.id ?? "");
+          return (
+            <button
+              key={g.id}
+              aria-current={on ? "page" : undefined}
+              onClick={() => {
+                const landing = landingOf(g.id);
+                if (landing) onPick(landing as WorkspaceId);
+              }}
+              title={g.hint}
+              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-[5px] text-[13px] font-semibold"
+              style={
+                on
+                  ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
+                  : { background: "transparent", color: "var(--m3-on-surface-variant)" }
+              }
+            >
+              <MIcon name={g.icon} size={16} />
+              {g.label}
+            </button>
+          );
+        })}
+      </nav>
+      <span
+        className="mx-3 flex-none"
+        style={{ width: 1, height: 18, background: "var(--m3-surface-2)" }}
+      />
+      <nav
+        className="m3-scroll flex min-w-0 flex-1 items-center gap-px overflow-x-auto px-1"
         aria-label="Workspaces"
         style={{ contentVisibility: "auto" }}
       >
-        {WORKSPACES.map((w) => {
+        {(groupOf(workspace)?.workspaces ?? []).map((id) => {
+          const w = WORKSPACES.find((x) => x.id === id);
+          if (!w) return null;
           const on = w.id === workspace;
           return (
             <button

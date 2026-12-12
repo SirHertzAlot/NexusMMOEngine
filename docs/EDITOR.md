@@ -22,6 +22,15 @@ today (roadmap section 1c, EA1 to EA31):
 - **Build and ship.** Build and deploy profiles with a stage cache and health check (EA19), and the
   Modules workspace, where you enable modules and press **Apply modules** to restart the play server.
 
+**Where they are.** The workspaces sit under four mode tabs — **Build**
+(the world itself), **Content** (what the game is made of), **Run** (the
+game running) and **Project** (the project around the game) — and
+choosing a mode shows only its own workspaces. The grouping lives in
+`apps/editor/src/ui/workspace-groups.ts`, which is also what a test reads
+to check every workspace has exactly one home; add a workspace without
+putting it in a group and that test names it. A mode opens its group's
+first workspace every time, rather than wherever you were last.
+
 Each workspace is a module with an `editor` entry. The ones that ship:
 
 | Module | What its workspace is |
