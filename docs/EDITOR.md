@@ -128,14 +128,15 @@ hues, 1px hairlines instead of tonal elevation, and labels that read by
 tracking and case rather than by size. It is what you get with no URL
 and nothing in storage.
 
-`m3`, the Material 3 dark scheme in `src/app.css`, is on its way out
-(roadmap `EU16`). It is still a token set on `[data-theme]` and
-`?theme=m3` still loads it, which is there for one purpose: holding a
-suspected regression against the old look. A stored `m3` is **not**
-honoured — before the port the editor wrote the resolved theme back on
-every load, so `m3` sits in local storage on nearly every existing
-install without anyone having chosen it, and treating that as a
-preference would hand the old chrome back to everyone.
+There is no other one. `m3`, the Material 3 dark scheme, is gone
+(roadmap `EU16`): its 31 token values, which `forge.css` redefined on
+top of anyway, the `?theme=m3` escape hatch that existed only to hold a
+suspected regression against the old look, and the branches that asked
+which theme was on. Nothing reads a stored theme either — before the
+port the editor wrote the resolved theme back on every load, so `m3`
+sits in local storage on nearly every existing install without anyone
+having chosen it, and nothing should ever have treated that as a
+preference.
 
 There is one chrome, not two. The context bar under the toolbar owns
 where you are, what is selected, the branch, the server's state and the

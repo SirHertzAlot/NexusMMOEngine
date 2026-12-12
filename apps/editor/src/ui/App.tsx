@@ -38,13 +38,12 @@ import { anyUnsaved, canExport, canImport, exportActive, importActive, popOutPan
 import { SHELL } from "./shell-composition.js";
 import { WORKSPACE_GROUPS, groupOf, landingOf } from "./workspace-groups.js";
 import { ForgeTransport, type RunMode } from "./forge-transport.js";
-import { useTheme } from "../theme.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
 import { ForgeConsolePanel } from "./forge-console.js";
 import { ForgeIntegrationsPanel } from "./forge-integrations.js";
 import { ChangesPanel } from "./vcs-panel.js";
 import { ForgeContextBar } from "./forge-chrome.js";
-import { ForgeProfilerPanel, useTickTimings } from "./forge-profiler.js";
+import { ForgeProfilerPanel } from "./forge-profiler.js";
 import { useShellComposition } from "./use-shell.js";
 import { browserStorage, currentProfile, loadPrefs, recallView, rememberView, signOut } from "./editor-prefs.js";
 import { requestNewScene } from "../open-scene.js";
@@ -267,13 +266,10 @@ export function App(): React.JSX.Element {
   const problems = useDocProblems();
   const diskProblems = useDiskProblems();
   const problemTotal = problemCount(diskProblems, problems);
-  // Which design language the shell is drawn in (docs/EDITOR-UI-2026.md).
-  const theme = useTheme();
-  // The bottom dock's tabs are the one place the two languages group the
-  // same capability differently (EU5): three tabs in Material 3, the
-  // styling reference's four under forge. A saved layout naming the other
-  // theme's tab opens its counterpart rather than nothing.
-  const bottomTabs = React.useMemo(() => dockTabs({ theme, problems: problemTotal }), [theme, problemTotal]);
+  // The bottom dock's four tabs (EU5). A layout saved before the fold
+  // names Output or Bakes; resolveTab lands it on the Console both are
+  // inside now, rather than on nothing.
+  const bottomTabs = React.useMemo(() => dockTabs({ problems: problemTotal }), [problemTotal]);
   const activeBottomTab = resolveTab(bottomTabs, bottomTab);
   // EU15: the shortcuts and about dialogs moved up here from the menu
   // bar with the Help menu that used to open them. The palette opens
@@ -1885,53 +1881,13 @@ function DebugTree(): React.JSX.Element {
         Auto-refresh overlays
         <span className="ml-auto font-mono text-[11px]" style={{ color: "var(--m3-on-surface-variant)" }}>2 s</span>
       </button>
-      {/* EU7: under forge, the budget view replaces the top-five list. */}
-      {useTheme() === "forge" ? <ForgeProfilerPanel /> : <TickTimingsPanel />}
+      {/* EU7's budget view. It replaced a top-five list under forge and
+          stood beside it until EU16; there is one design language now,
+          so there is one profiler. */}
+      <ForgeProfilerPanel />
       <p className="mt-2 px-3 text-xs leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>
         Timings come from the running play server via the debug API.
       </p>
-    </div>
-  );
-}
-
-/** Live tick timings from the play server (debug API).
- *
- *  The poll lives in ui/forge-profiler.tsx (`useTickTimings`), which the
- *  forge profiler mounts too, so the two presentations cannot drift on
- *  what they are showing or how often they ask for it. */
-function TickTimingsPanel(): React.JSX.Element {
-  const state = useTickTimings();
-  if (state.kind === "unavailable") {
-    return <p className="px-3 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>{state.reason}</p>;
-  }
-  if (state.kind === "idle") {
-    return (
-      <p className="px-3 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        Start play mode to see live tick timings.
-      </p>
-    );
-  }
-  const timings = state.timings;
-  return (
-    <div className="px-3">
-      <p className="text-xs font-medium">Tick timings ({timings.ticks} ticks)</p>
-      <p className="font-mono text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        p50 {timings.p50.toFixed(1)}ms · p99 {timings.p99.toFixed(1)}ms · worst{" "}
-        {timings.max.toFixed(1)}ms
-      </p>
-      <p className="text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        Over the last {timings.ticks.toLocaleString()} ticks, every figure.
-      </p>
-      {timings.systems.length > 0 && (
-        <ul className="mt-1">
-          {timings.systems.slice(0, 5).map((s) => (
-            <li key={s.name} className="flex justify-between font-mono text-xs">
-              <span>{s.name}</span>
-              <span style={{ color: "var(--m3-on-surface-variant)" }}>{s.avg.toFixed(2)}ms avg · {s.max.toFixed(1)} max</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -2152,8 +2108,9 @@ function BottomPane({ tab, output, problems, disk }: { tab: string; output: Serv
 // ---------------------------------------------------------------- status bar
 
 function StatusBar({ problems, onOpenProblems }: { problems: number; onOpenProblems: () => void }): React.JSX.Element {
-  // fg-statusbar is a no-op outside [data-theme="forge"]: under forge it swaps
-  // the tonal step for the dock ground and a 1px hairline.
+  // fg-statusbar swaps the tonal step for the dock ground and a 1px
+  // hairline. It used to apply only under [data-theme="forge"]; since
+  // EU16 there is one language, so it simply applies.
   return (
     <footer
       className="fg-statusbar flex h-7 flex-none items-center gap-3 px-3 text-[11px]"

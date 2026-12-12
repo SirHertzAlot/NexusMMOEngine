@@ -85,21 +85,16 @@ const load = async (at, stored) => {
   }, SERVER_STATE);
 };
 
-// ------------------------------- the old token set, still pinnable by URL
-// This is the comparison escape hatch, not a picture of the editor as it
-// was: the duplicated chrome EU12 removed is gone from both token sets,
-// because it was removed from the components rather than hidden under a
-// theme. The "before" of that duplication is the shot taken on the
-// commit before this one; EU16 removes this load path entirely.
-const before = await load(`${url}?theme=m3`, "m3");
-if (before.theme !== "m3") throw new Error(`?theme=m3 did not pin the old look: ${before.theme}`);
-await tab.screenshot({ path: resolve(outDir, "port-m3-tokens.png") });
-console.log(`wrote port-m3-tokens.png (server state on ${before.serverChips} chip(s): ${before.chipText.join(", ")})`);
-
 // ------------------------------------------------ what the editor is now
+// Until EU16 this harness also loaded `?theme=m3` to hold the port
+// against the old token set. There is no old token set to hold it
+// against any more — that was the point of EU16 — so what is left is
+// the check that outlives it: a stale stored `m3`, which practically
+// every pre-EU12 install carries, must not change anything, and the
+// server's state must have exactly one home on screen.
 const after = await load(url, "m3");
 if (after.theme !== "forge") {
-  throw new Error(`a stale stored m3 still won the default: data-theme=${after.theme}`);
+  throw new Error(`the editor did not come up in its own language: data-theme=${after.theme}`);
 }
 if (after.serverChips !== 1) {
   throw new Error(

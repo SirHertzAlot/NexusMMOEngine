@@ -280,8 +280,8 @@ list, not a blocker.
   every install without anyone having chosen it), the context bar stops
   asking which theme is on because it is the chrome, and the toolbar's
   server chip is gone because that bar already says what the server is
-  doing. `?theme=m3` still resolves so a regression can be compared
-  against the old look; `EU16` removes it.
+  doing. `?theme=m3` resolved for one slice longer, so a regression
+  could be compared against the old look; `EU16` removed it.
 - **EU13** — the mockup's mode tabs in place of the 17-tab workspace
   bar. Seventeen tabs in one strip showed a person everything the editor
   can do and nothing about what they are doing; it is two levels now,
@@ -321,10 +321,35 @@ list, not a blocker.
   moved up to the shell with them. The capture opens the real palette and
   types what the map says to type, because the unit test proves the map
   is complete and only the running editor proves it is true.
-- **EU16** — the last row: `m3` out of `theme.ts`, the
-  `theme !== "forge"` branch out of `dock-tabs.ts`, the Material 3 token
-  block out of `app.css`, and the hand-written hex values behind the
-  tokens. See `docs/ROADMAP.md` section 1h.
+- **EU16** — the old language deleted, which finishes the port. Its 31
+  token values go out of `app.css`; `?theme=m3` and the stored-theme
+  rules out of `theme.ts`, which is now a one-value type and the line
+  that writes `data-theme`; the `theme !== "forge"` branch out of
+  `dock-tabs.ts` with the half of `ACROSS` that pointed back at a dock
+  that no longer exists; both `useTheme()` callers in the shell, one of
+  which was choosing between two profiler panels; and the theme split in
+  the before/after preview, which had been comparing a reskin.
+
+  The deletion revealed what it was hiding: `app.css` defined every
+  `--m3-*` role and `forge.css` redefined every one of them, so since
+  `EU12` the editor had carried **two definitions of each name with one
+  unable to win**. That is not a choice between two looks, it is one
+  look and a decoy, and a decoy is what the next person to read the file
+  mistakes for an alternative.
+
+  `forge.css`'s 38 attribute selectors became plain ones. The running
+  editor was shot before and after: 2,611 of 1,440,000 pixels differ,
+  all of them inside the branch chip, which reports the working tree and
+  so read `clean` in one shot and `13 changed` in the other. Nothing
+  else moved, which is the only proof worth having that no rule
+  depended on the old specificity.
+
+  One correction while here: the "126 hand-written hex values" this plan
+  has carried since `EU1` is not what remains. `EU11` took the 96 chrome
+  ones. The 38 left are canvas and category colours — zone fills, map
+  markers, axis colours — which a `var()` cannot reach from a 2D
+  context; they need a named palette read through `getComputedStyle`,
+  booked as `EU17`.
 - **EU2** — shell chrome: breadcrumb and context chips, in
   `apps/editor/src/ui/forge-chrome.tsx`. The transport stays on the
   toolbar: it is a control, and duplicating it would give the editor two
