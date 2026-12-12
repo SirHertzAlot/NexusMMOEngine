@@ -1,5 +1,6 @@
 /** Chat-box slash commands (U6/U7): party ops, `/p`, `/w`, `/r`. Pure, so the box and tests share it. */
 
+import { GUILD_RANK_WIRE_MAX } from "@mmo-engine/protocol";
 import type { ChatBroadcast, ChatChannel, GuildMessage, GuildRank, PartyMessage } from "@mmo-engine/protocol";
 import { t } from "../i18n.js";
 
@@ -12,7 +13,13 @@ export type ChatCommand =
   | { kind: "block"; name: string; on: boolean }
   | { kind: "error"; text: string };
 
-const RANKS = new Set(["recruit", "member", "officer", "leader"]);
+/**
+ * Which ranks exist is the running game's answer (ES8a), and this parser is
+ * pure, so it checks the shape the wire affords and nothing else: the server's
+ * social kit refuses a rank it does not know and the refusal is shown as
+ * sent. Same bargain as the console's `set` (ES5q).
+ */
+const looksLikeRank = (r: string): boolean => r.length > 0 && r.length <= GUILD_RANK_WIRE_MAX;
 
 /** Guild ops (S4): `/gcreate name tag` (the last word is the tag), `/ginvite`, `/gkick`, `/grank name rank`, `/gmotd`, `/gaccept`, `/gleave`. */
 function parseGuildOp(op: string, words: string[], arg: string): ChatCommand | null {
@@ -26,10 +33,10 @@ function parseGuildOp(op: string, words: string[], arg: string): ChatCommand | n
     case "gkick":
       return arg ? { kind: "guild", op: op === "ginvite" ? "invite" : "kick", name: arg } : { kind: "error", text: t("chat.error.needsName", { op }) };
     case "grank": {
+      // As typed: spelling a rank is the server kit's business, not ours.
       const [name, rank] = words;
-      const r = rank?.toLowerCase();
-      return name && r && RANKS.has(r)
-        ? { kind: "guild", op: "setRank", name, rank: r as GuildRank }
+      return name && rank && looksLikeRank(rank)
+        ? { kind: "guild", op: "setRank", name, rank }
         : { kind: "error", text: t("chat.error.grank") };
     }
     case "gmotd":

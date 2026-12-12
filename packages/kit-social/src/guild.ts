@@ -10,13 +10,15 @@
  * calls a `GuildBookApi`, which this answers. Every change writes through to
  * a `GuildStore` (SQLite in the server).
  *
- * The numbers below are this kit's, not the engine's. A guild of 500 with
- * four ranks and a 60-second invite is a design, and a game that wants a
- * guild of 20 edits them here or writes another book.
+ * The numbers below are this kit's, not the engine's, and since `ES8a` so are
+ * the rank names: the wire carries a rank as a plain short string, this file
+ * says which strings mean something, and `setRank` refuses the rest. A guild
+ * of 500 with four ranks, a 200-character message of the day and a
+ * 60-second invite is a design, and a game that wants a guild of 20 with
+ * `knight` and `squire` edits them here or writes another book.
  */
 
 import {
-  GUILD_MOTD_MAX,
   type GuildLogEntry,
   type GuildMemberInfo,
   type GuildRank,
@@ -28,9 +30,33 @@ import {
 export const GUILD_MAX = 500;
 export const GUILD_INVITE_TTL_MS = 60_000;
 export const GUILD_LOG_KEEP = 200;
+/** This game's message-of-the-day cap. The wire affords more; `social.json` moves this. */
+export const GUILD_MOTD_MAX = 200;
 
-/** Higher outranks lower. */
-const POWER: Record<GuildRank, number> = { leader: 3, officer: 2, member: 1, recruit: 0 };
+/**
+ * This kit's ranks, lowest first (`ES8a`). The list is the hierarchy: a rank's
+ * place in it is its authority, so adding one is an edit here and nothing in
+ * the engine has to hear about it. `ranks()` hands the order to the client,
+ * which needs it to offer a promotion.
+ */
+export const GUILD_RANKS = ["recruit", "member", "officer", "leader"] as const;
+export type SocialGuildRank = (typeof GUILD_RANKS)[number];
+
+const LADDER = new Map<GuildRank, number>(GUILD_RANKS.map((r, i) => [r, i]));
+/**
+ * Higher outranks lower. A rank this kit does not know outranks nobody
+ * rather than throwing: `setRank` is the only way in and it refuses one, so
+ * the case left is a row stored by a game that had other ranks.
+ */
+const power = (r: GuildRank): number => LADDER.get(r) ?? -1;
+/**
+ * The rank this kit means by what the client typed, or null for one it does
+ * not have. Spelling is this vocabulary's business, so the match is
+ * case-insensitive here rather than in a client that lower-cases a game's
+ * words before the kit has seen them (`ES8a`).
+ */
+const canon = (r: GuildRank): SocialGuildRank | null =>
+  GUILD_RANKS.find((x) => x === r.trim().toLowerCase()) ?? null;
 
 const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u;
 const TAG_RE = /^\p{L}{2,5}$/u;
@@ -154,6 +180,11 @@ export class GuildBook {
     return this.guildFor(name)?.name ?? null;
   }
 
+  /** This game's ladder, lowest first — what the gateway forwards to the client (`ES8a`). */
+  ranks(): readonly GuildRank[] {
+    return GUILD_RANKS;
+  }
+
   rankOf(name: string): GuildRank | null {
     const g = this.guildFor(name);
     return g ? (this.memberOf(g, name)?.rank ?? null) : null;
@@ -179,7 +210,7 @@ export class GuildBook {
   logFor(name: string): GuildLogEntry[] {
     const g = this.guildFor(name);
     const me = g && this.memberOf(g, name);
-    return g && me && POWER[me.rank] >= POWER.officer ? [...g.log] : [];
+    return g && me && power(me.rank) >= power("officer") ? [...g.log] : [];
   }
 
   pendingInvite(name: string): { from: string; guild: string } | null {
@@ -222,7 +253,7 @@ export class GuildBook {
     const g = this.guildFor(from);
     if (!g) return { ok: false, reason: "not in a guild" };
     const me = this.memberOf(g, from)!;
-    if (POWER[me.rank] < POWER.officer) return { ok: false, reason: "officers and above can invite" };
+    if (power(me.rank) < power("officer")) return { ok: false, reason: "officers and above can invite" };
     if (key(from) === key(to)) return { ok: false, reason: "cannot invite yourself" };
     if (this.byMember.has(key(to))) return { ok: false, reason: "already in a guild" };
     if (g.members.length >= this.limits.max) return { ok: false, reason: "guild is full" };
@@ -265,10 +296,10 @@ export class GuildBook {
     const g = this.guildFor(actor);
     if (!g) return { ok: false, reason: "not in a guild" };
     const me = this.memberOf(g, actor)!;
-    if (POWER[me.rank] < POWER.officer) return { ok: false, reason: "officers and above can kick" };
+    if (power(me.rank) < power("officer")) return { ok: false, reason: "officers and above can kick" };
     const t = this.memberOf(g, target);
     if (!t) return { ok: false, reason: "not in your guild" };
-    if (POWER[t.rank] >= POWER[me.rank]) return { ok: false, reason: "you can only kick lower ranks" };
+    if (power(t.rank) >= power(me.rank)) return { ok: false, reason: "you can only kick lower ranks" };
     this.note(g, `${me.name} kicked ${t.name}`);
     return { ok: true, notify: [t.name, ...this.remove(g, t.key)] };
   }
@@ -279,25 +310,30 @@ export class GuildBook {
    * (the old leader becomes an officer).
    */
   setRank(actor: string, target: string, rank: GuildRank): GuildResult {
+    // The wire lets any short string through (`ES8a`), so this is where a rank
+    // this game does not have is turned down. The reason says no more than
+    // that, because what came in is a stranger's text.
+    const want = canon(rank);
+    if (want === null) return { ok: false, reason: "no such rank" };
     const g = this.guildFor(actor);
     if (!g) return { ok: false, reason: "not in a guild" };
     const me = this.memberOf(g, actor)!;
-    if (POWER[me.rank] < POWER.officer) return { ok: false, reason: "officers and above can change ranks" };
+    if (power(me.rank) < power("officer")) return { ok: false, reason: "officers and above can change ranks" };
     const t = this.memberOf(g, target);
     if (!t) return { ok: false, reason: "not in your guild" };
     if (t === me) return { ok: false, reason: "cannot change your own rank" };
-    if (POWER[t.rank] >= POWER[me.rank]) return { ok: false, reason: "you can only change lower ranks" };
-    if (rank === t.rank) return { ok: false, reason: `already ${rank}` };
-    if (rank === "leader") {
+    if (power(t.rank) >= power(me.rank)) return { ok: false, reason: "you can only change lower ranks" };
+    if (want === t.rank) return { ok: false, reason: `already ${want}` };
+    if (want === "leader") {
       if (me.rank !== "leader") return { ok: false, reason: "only the leader can hand over leadership" };
       me.rank = "officer";
       t.rank = "leader";
       this.note(g, `${me.name} handed leadership to ${t.name}`);
     } else {
-      if (POWER[rank] >= POWER[me.rank]) return { ok: false, reason: "you can only set ranks below your own" };
-      const up = POWER[rank] > POWER[t.rank];
-      t.rank = rank;
-      this.note(g, `${me.name} ${up ? "promoted" : "demoted"} ${t.name} to ${rank}`);
+      if (power(want) >= power(me.rank)) return { ok: false, reason: "you can only set ranks below your own" };
+      const up = power(want) > power(t.rank);
+      t.rank = want;
+      this.note(g, `${me.name} ${up ? "promoted" : "demoted"} ${t.name} to ${want}`);
     }
     this.save(g);
     return { ok: true, notify: this.everyone(g) };
@@ -311,7 +347,7 @@ export class GuildBook {
     const g = this.guildFor(actor);
     if (!g) return { ok: false, reason: "not in a guild" };
     const me = this.memberOf(g, actor)!;
-    if (POWER[me.rank] < POWER.officer) return { ok: false, reason: "officers and above can edit the message of the day" };
+    if (power(me.rank) < power("officer")) return { ok: false, reason: "officers and above can edit the message of the day" };
     g.motd = text.trim().slice(0, this.limits.motdMax);
     this.save(g);
     this.note(g, `${me.name} set the message of the day`);
@@ -342,7 +378,7 @@ export class GuildBook {
     if (was?.rank === "leader") {
       // Longest-standing officer, else member, else recruit (join order breaks ties).
       let heir = g.members[0] as Member;
-      for (const m of g.members) if (POWER[m.rank] > POWER[heir.rank]) heir = m;
+      for (const m of g.members) if (power(m.rank) > power(heir.rank)) heir = m;
       heir.rank = "leader";
       this.note(g, `${heir.name} became leader`);
     }

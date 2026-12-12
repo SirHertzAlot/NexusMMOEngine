@@ -4474,6 +4474,7 @@ export class Gateway {
       tag: this.guilds.tagOf(name),
       motd: this.guilds.motd(name),
       rank: this.guilds.rankOf(name),
+      ranks: [...this.guilds.ranks()],
       members: this.guilds.members(name),
       log: this.guilds.logFor(name),
       ...(invite ? { invite } : {}),

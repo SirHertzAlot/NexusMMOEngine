@@ -43,6 +43,13 @@ export interface GuildBookApi {
   tagOf(name: string): string;
   guildName(name: string): string | null;
   rankOf(name: string): GuildRank | null;
+  /**
+   * This game's rank ladder, lowest first (ES8a). The gateway only forwards
+   * it to the client, which needs the order to offer a promotion; the engine
+   * reads nothing into the names. A book with no notion of ranks answers
+   * with an empty list.
+   */
+  ranks(): readonly GuildRank[];
   /** Everyone in this player's guild, by display name (empty: none). */
   guildOf(name: string): string[];
   members(name: string): GuildMemberInfo[];
@@ -107,6 +114,7 @@ export const NO_GUILDS: GuildBookApi = {
   tagOf: () => "",
   guildName: () => null,
   rankOf: () => null,
+  ranks: () => [],
   guildOf: () => [],
   members: () => [],
   motd: () => "",

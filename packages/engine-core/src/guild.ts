@@ -9,18 +9,22 @@
  * client message with, the result shape it replies from, and the record its
  * world store syncs between regions (`world/social-sync.ts`).
  *
- * Four rank names and a 200-character MOTD cap are here rather than in the
- * kit because the wire schema is built from them, so they are the protocol's
- * limits rather than a game's rules. A kit with other ranks is a protocol
- * change, not a swap; see the roadmap's `ES5v` note.
+ * `ES5v` left four rank names and a 200-character MOTD cap behind here,
+ * because the wire schema was built from them — which made a fifth rank a
+ * protocol change rather than a swap. `ES8a` took the list out. What the wire
+ * states now is a *format*: a rank is a short non-empty string and the
+ * engine has no opinion on which ones exist, so an unknown rank parses, the
+ * kit refuses it in its own words, and the engine passes that refusal on.
+ * The caps below are what the wire can afford, not what a guild should
+ * allow; `@mmo-engine/kit-social` keeps this game's 200 as its own rule and
+ * `social.json` moves it.
  */
 
 import { z } from "zod";
+import { GUILD_MOTD_WIRE_MAX, GUILD_RANK_WIRE_MAX, type GuildRank } from "@mmo-engine/protocol";
 
-export const GUILD_MOTD_MAX = 200;
-
-export const GUILD_RANKS = ["leader", "officer", "member", "recruit"] as const;
-export type GuildRank = (typeof GUILD_RANKS)[number];
+export { GUILD_MOTD_WIRE_MAX, GUILD_RANK_WIRE_MAX };
+export type { GuildRank };
 
 export const GuildOpSchema = z
   .object({
@@ -29,8 +33,8 @@ export const GuildOpSchema = z
     /** create: the guild name; invite, kick, setRank: the character. */
     name: z.string().trim().min(1).max(32).optional(),
     tag: z.string().trim().min(1).max(8).optional(),
-    rank: z.enum(GUILD_RANKS).optional(),
-    text: z.string().max(GUILD_MOTD_MAX).optional(),
+    rank: z.string().trim().min(1).max(GUILD_RANK_WIRE_MAX).optional(),
+    text: z.string().max(GUILD_MOTD_WIRE_MAX).optional(),
   })
   .strict()
   .refine(

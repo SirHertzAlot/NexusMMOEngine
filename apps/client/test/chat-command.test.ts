@@ -42,8 +42,13 @@ describe("parseChatCommand", () => {
     assert.deepEqual(parseChatCommand("/ginvite Bob", "say"), { kind: "guild", op: "invite", name: "Bob" });
     assert.deepEqual(parseChatCommand("/gkick Bob", "say"), { kind: "guild", op: "kick", name: "Bob" });
     assert.equal(parseChatCommand("/gkick", "say").kind, "error");
-    assert.deepEqual(parseChatCommand("/grank Bob Officer", "say"), { kind: "guild", op: "setRank", name: "Bob", rank: "officer" });
-    assert.equal(parseChatCommand("/grank Bob king", "say").kind, "error");
+    // ES8a: a rank goes up as typed, and an unknown one is the server's to
+    // refuse — which ranks exist is the running game's answer, so the only
+    // local error left is the shape.
+    assert.deepEqual(parseChatCommand("/grank Bob Officer", "say"), { kind: "guild", op: "setRank", name: "Bob", rank: "Officer" });
+    assert.deepEqual(parseChatCommand("/grank Bob king", "say"), { kind: "guild", op: "setRank", name: "Bob", rank: "king" });
+    assert.equal(parseChatCommand("/grank Bob", "say").kind, "error", "no rank given");
+    assert.equal(parseChatCommand(`/grank Bob ${"x".repeat(25)}`, "say").kind, "error", "longer than the wire carries");
     assert.deepEqual(parseChatCommand("/gmotd raid at 8", "say"), { kind: "guild", op: "motd", text: "raid at 8" });
     assert.deepEqual(parseChatCommand("/gmotd", "say"), { kind: "guild", op: "motd", text: "" });
     assert.deepEqual(parseChatCommand("/gaccept", "say"), { kind: "guild", op: "accept" });
