@@ -2071,7 +2071,11 @@ function TickTimingsPanel(): React.JSX.Element {
     <div className="px-3">
       <p className="text-xs font-medium">Tick timings ({timings.ticks} ticks)</p>
       <p className="font-mono text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
-        p50 {timings.p50.toFixed(1)}ms · p99 {timings.p99.toFixed(1)}ms
+        p50 {timings.p50.toFixed(1)}ms · p99 {timings.p99.toFixed(1)}ms · worst{" "}
+        {timings.max.toFixed(1)}ms
+      </p>
+      <p className="text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
+        Over the last {timings.ticks.toLocaleString()} ticks, every figure.
       </p>
       {timings.systems.length > 0 && (
         <ul className="mt-1">

@@ -1,8 +1,8 @@
 /** GuildBook rules (roadmap S4): create, invites, ranks, leadership succession, MOTD, log, persistence. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GuildBook, memoryGuildStore } from "../src/guild.js";
-import { GUILD_MOTD_MAX, GuildOpSchema, type GuildStore } from "@mmo-engine/engine-core";
+import { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GUILD_MOTD_MAX, GUILD_RANKS, GuildBook, memoryGuildStore } from "../src/guild.js";
+import { GUILD_MOTD_WIRE_MAX, GUILD_RANK_WIRE_MAX, GuildOpSchema, type GuildStore } from "@mmo-engine/engine-core";
 
 function make(store?: GuildStore, max?: number): { book: GuildBook; tick: (ms: number) => void } {
   let now = 1000;
@@ -193,6 +193,35 @@ describe("GuildBook", () => {
   });
 });
 
+describe("ES8a: the kit owns the ladder", () => {
+  it("ranks() answers this kit's ranks, lowest first", () => {
+    const { book } = make();
+    assert.deepEqual([...book.ranks()], ["recruit", "member", "officer", "leader"]);
+    assert.deepEqual([...book.ranks()], [...GUILD_RANKS], "one list, not two");
+  });
+
+  it("a rank is matched however the client spelt it", () => {
+    const { book } = make();
+    book.create("Ann", "Owls", "OWL");
+    join(book, "Ann", "Bob");
+    assert.ok(book.setRank("Ann", "Bob", "  Officer  ").ok, "as the chat box sends it");
+    assert.equal(book.rankOf("Bob"), "officer", "stored the way this kit spells it");
+    assert.equal(book.setRank("Ann", "Bob", "0fficer").ok, false, "a near miss is still no such rank");
+  });
+
+  it("the ladder is the hierarchy: its order decides who may act", () => {
+    const { book } = make();
+    book.create("Ann", "Owls", "OWL");
+    for (const who of ["Bob", "Cy"]) join(book, "Ann", who);
+    const ladder = book.ranks();
+    assert.ok(book.setRank("Ann", "Bob", "officer").ok);
+    // Bob now outranks Cy, by nothing but their places in the list.
+    assert.ok(ladder.indexOf("officer") > ladder.indexOf("recruit"));
+    assert.ok(book.kick("Bob", "Cy").ok);
+    assert.equal(book.kick("Bob", "Ann").ok, false, "and not the rank above him");
+  });
+});
+
 describe("GuildOpSchema", () => {
   const ok = (m: unknown): boolean => GuildOpSchema.safeParse(m).success;
   it("accepts each op with exactly its fields", () => {
@@ -204,12 +233,39 @@ describe("GuildOpSchema", () => {
     assert.ok(ok({ kind: "guild", op: "accept" }));
     assert.ok(ok({ kind: "guild", op: "leave" }));
   });
+  it("ES8a: a rank the engine has never heard of parses, and this kit refuses it", () => {
+    // The point of ES8a: the wire states a format, not a list, so a game with
+    // other ranks needs no protocol change. The engine passes the rank
+    // through and the kit is the one that says no.
+    assert.ok(ok({ kind: "guild", op: "setRank", name: "Bob", rank: "king" }));
+    assert.ok(ok({ kind: "guild", op: "setRank", name: "Bob", rank: "squire" }));
+    const { book } = make();
+    book.create("Ann", "Owls", "OWL");
+    join(book, "Ann", "Bob");
+    const r = book.setRank("Ann", "Bob", "king");
+    assert.equal(r.ok, false);
+    assert.equal(r.ok === false && r.reason, "no such rank");
+    assert.equal(book.rankOf("Bob"), "recruit", "the refusal moved nobody");
+    assert.ok(book.setRank("Ann", "Bob", "officer").ok, "its own ranks still work");
+  });
+
+  it("ES8a: a MOTD between this game's cap and the wire's parses and is capped by the kit", () => {
+    const text = "x".repeat(GUILD_MOTD_MAX + 50);
+    assert.ok(GUILD_MOTD_MAX < GUILD_MOTD_WIRE_MAX, "the wire affords more than this game allows");
+    assert.ok(ok({ kind: "guild", op: "motd", text }), "the engine carries it");
+    const { book } = make();
+    book.create("Ann", "Owls", "OWL");
+    assert.ok(book.setMotd("Ann", text).ok);
+    assert.equal(book.motd("Ann").length, GUILD_MOTD_MAX, "the kit's rule, not the engine's");
+  });
+
   it("rejects missing, extra and oversized fields", () => {
     assert.equal(ok({ kind: "guild", op: "create", name: "Owls" }), false);
     assert.equal(ok({ kind: "guild", op: "invite", name: "Bob", tag: "X" }), false);
-    assert.equal(ok({ kind: "guild", op: "setRank", name: "Bob", rank: "king" }), false);
+    assert.equal(ok({ kind: "guild", op: "setRank", name: "Bob", rank: "" }), false);
+    assert.equal(ok({ kind: "guild", op: "setRank", name: "Bob", rank: "x".repeat(GUILD_RANK_WIRE_MAX + 1) }), false);
     assert.equal(ok({ kind: "guild", op: "leave", name: "Bob" }), false);
-    assert.equal(ok({ kind: "guild", op: "motd", text: "x".repeat(GUILD_MOTD_MAX + 1) }), false);
+    assert.equal(ok({ kind: "guild", op: "motd", text: "x".repeat(GUILD_MOTD_WIRE_MAX + 1) }), false);
     assert.equal(ok({ kind: "guild", op: "accept", extra: 1 }), false);
   });
 });

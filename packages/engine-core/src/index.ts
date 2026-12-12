@@ -450,8 +450,8 @@ export type {
  * gateway's own rather than a game's.
  */
 export {
-  GUILD_MOTD_MAX,
-  GUILD_RANKS,
+  GUILD_MOTD_WIRE_MAX,
+  GUILD_RANK_WIRE_MAX,
   type GuildLogEntry,
   type GuildMemberInfo,
   GuildOpSchema,

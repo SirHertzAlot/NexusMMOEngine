@@ -1,5 +1,5 @@
 export { decodeControl, decodeEnvelope, encodeControl, encodeEnvelope } from "./envelope.js";
-export { CHARACTER_NAME_RE, MessageType, PROTOCOL_VERSION } from "./types.js";
+export { CHARACTER_NAME_RE, GUILD_MOTD_WIRE_MAX, GUILD_RANK_WIRE_MAX, MessageType, PROTOCOL_VERSION } from "./types.js";
 export { formatTimeOfDay, timeOfDayAt } from "./day-clock.js";
 export type { DayClock } from "./day-clock.js";
 export type {

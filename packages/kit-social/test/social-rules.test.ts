@@ -10,8 +10,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { SocialSchema } from "@mmo-engine/rules";
-import { GUILD_MOTD_MAX } from "@mmo-engine/engine-core";
-import { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GUILD_MAX, GuildBook } from "../src/guild.js";
+import { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GUILD_MAX, GUILD_MOTD_MAX, GuildBook } from "../src/guild.js";
 import { INVITE_TTL_MS, OFFLINE_TTL_MS, PARTY_MAX, PartyBook } from "../src/party.js";
 
 const social = (over: object = {}) => SocialSchema.parse(over);
