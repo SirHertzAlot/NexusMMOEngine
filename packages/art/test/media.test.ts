@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import {
   DEFAULT_LOCOMOTION,
   MEDIA_DOCS,
@@ -16,10 +16,9 @@ import {
   type MaterialsDoc,
 } from "../src/media/index.js";
 
-const contentDir = fileURLToPath(new URL("../../../../content/", import.meta.url));
-const load = (name: (typeof MEDIA_DOC_NAMES)[number]): unknown => JSON.parse(readFileSync(contentDir + MEDIA_DOCS[name].file, "utf8"));
+const load = (name: (typeof MEDIA_DOC_NAMES)[number]): unknown => JSON.parse(readFileSync(contentPath(MEDIA_DOCS[name].file), "utf8"));
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-const audioEvents = (): Set<string> => new Set((JSON.parse(readFileSync(contentDir + "audio/events.json", "utf8")) as { events: Array<{ name: string }> }).events.map((e) => e.name));
+const audioEvents = (): Set<string> => new Set((JSON.parse(readFileSync(contentPath("audio", "events.json"), "utf8")) as { events: Array<{ name: string }> }).events.map((e) => e.name));
 
 describe("shipped content", () => {
   for (const name of MEDIA_DOC_NAMES) {

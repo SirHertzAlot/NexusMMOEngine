@@ -22,14 +22,14 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { loadRules } from "@mmo-engine/rules";
 import { PORTS } from "@mmo-engine/sdk";
 import { type MasteryPort, type MasteryService, parseWorldCharacterState } from "@mmo-engine/engine-core";
 import { MasterySystem } from "../src/mastery-system.js";
 import { skillRowsOf } from "../src/mastery.js";
 
-const rules = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url)));
+const rules = loadRules(contentPath("rules"));
 const system = (): MasterySystem => new MasterySystem(rules.skills, () => 1000, rules.disciplines.disciplines);
 
 /**

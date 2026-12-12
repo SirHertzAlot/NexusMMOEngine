@@ -1,0 +1,15 @@
+{
+  "description": "Test-only path helper: where the checkout is and where the game's content is, asked instead of counted (ES7b)",
+  "name": "@mmo-engine/test-paths",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "main": "index.mjs",
+  "types": "index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    }
+  }
+}

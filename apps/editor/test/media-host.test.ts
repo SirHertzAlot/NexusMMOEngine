@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import type { GameContent } from "@mmo-engine/art";
 import { handleMediaRoute } from "../src/media-host.js";
 
-const repoContent = fileURLToPath(new URL("../../../../content", import.meta.url));
+const repoContent = contentPath();
 /** A scratch repo with a copy of the real content. */
 function fakeRepo(): string {
   const root = mkdtempSync(join(tmpdir(), "mmo-media-test-"));

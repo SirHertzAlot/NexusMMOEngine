@@ -1,10 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import { flowStep, validateFlow, type FlowDoc } from "@mmo-engine/scene";
 import { screenOf, startNode } from "../src/flow.js";
 
-const doc = JSON.parse(readFileSync(new URL("../../../../content/flow/game.flow.json", import.meta.url), "utf8")) as FlowDoc;
+const doc = JSON.parse(readFileSync(contentPath("flow", "game.flow.json"), "utf8")) as FlowDoc;
 
 describe("client flow", () => {
   it("the shipped document is valid", () => {

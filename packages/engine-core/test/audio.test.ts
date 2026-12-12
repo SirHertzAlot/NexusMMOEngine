@@ -7,6 +7,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { contentPath } from "@mmo-engine/test-paths";
 import { loadAudioEvent } from "../src/audio.js";
 
 describe("loadAudioEvent", () => {
@@ -89,7 +90,7 @@ describe("loadAudioBank", () => {
 
   it("accepts the repository's content/audio/events.json", async () => {
     const { readFileSync } = await import("node:fs");
-    const raw = JSON.parse(readFileSync(new URL("../../../../content/audio/events.json", import.meta.url), "utf8")) as unknown;
+    const raw = JSON.parse(readFileSync(contentPath("audio", "events.json"), "utf8")) as unknown;
     assert.ok(loadAudioBank(raw).events.length >= 3);
   });
 });

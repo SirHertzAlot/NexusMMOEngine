@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { addComponent, hasComponent } from "bitecs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { engineDefaults } from "@mmo-engine/rules";
 import { AssetRef, BodyConfig, Breakable, Health, Transform } from "@mmo-engine/engine-core/dist/src/components.js";
 import { SimWorld } from "@mmo-engine/engine-core/dist/src/world.js";
@@ -134,7 +134,7 @@ describe("content/structures.json", () => {
   // The parts a modular building is made of (DE4): they break away for good, and the building falls round the gap.
   const PARTS = new Set(["wall", "pillar", "floor", "ceiling", "stairs", "railing", "structure", "prop"]);
   it("parses, and every building kind stays broken until mended, every part kind breaks away", () => {
-    const kinds = loadStructureBreakables(fileURLToPath(new URL("../../../../../content/structures.json", import.meta.url)));
+    const kinds = loadStructureBreakables(contentPath("structures.json"));
     assert.ok(kinds.size > 20);
     for (const [kind, def] of kinds) {
       assert.equal(def.respawnS, null, kind);
@@ -155,7 +155,7 @@ describe("content/structures.json", () => {
 
   it("collects custom damage stages by assetHash:health without colliding across structure sizes (DE1)", () => {
     const sim = world();
-    const kinds = loadStructureBreakables(fileURLToPath(new URL("../../../../../content/structures.json", import.meta.url)));
+    const kinds = loadStructureBreakables(contentPath("structures.json"));
     const breaks = new BreakSystem(new Map());
     const h = building(sim, 0, 0);
     const c = building(sim, 20, 0); // same AssetRef.assetHash (5), different structure max health
@@ -170,7 +170,7 @@ describe("content/structures.json", () => {
 describe("content/vendors.json", () => {
   it("parses, and every stock line names an item base with a price", async () => {
     const { loadVendorTemplates } = await import("@mmo-engine/engine-core/dist/src/interact/index.js");
-    const vendors = loadVendorTemplates(fileURLToPath(new URL("../../../../../content/vendors.json", import.meta.url)));
+    const vendors = loadVendorTemplates(contentPath("vendors.json"));
     assert.ok(vendors.has("general-store"));
     for (const [id, v] of vendors) {
       assert.ok(v.stock.length > 0, id);

@@ -9,8 +9,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { contentPath } from "@mmo-engine/test-paths";
 import { MAX_PLAN_CELLS } from "@mmo-engine/synthesis";
 import {
   BUILTIN_DRESSING, BUILTIN_THEMES, CELL, DUNGEON_CELL, SHELL_DEFAULTS, bakeDungeons, decodeDungeon, dressDungeon,
@@ -19,7 +19,7 @@ import {
 } from "../src/index.js";
 import { readOptions } from "../src/cli.js";
 
-const CONTENT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../content/synthesis");
+const CONTENT = contentPath("synthesis");
 const content = loadInteriorContent(CONTENT);
 const TOL = 1e-3;
 /** The four sides of a cell, as the step each takes in (x, y). */

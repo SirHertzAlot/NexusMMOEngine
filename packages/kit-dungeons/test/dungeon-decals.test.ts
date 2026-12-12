@@ -8,13 +8,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { propMesh } from "../src/prop-mesh.js";
 
 // The decal kinds dungeon/src/generate.ts pushes as surface dressing (cracks, moss, roots, bones, icicles).
 const DECAL_KINDS = ["crack", "moss", "roots", "bones", "icicle"] as const;
 
-const props = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/dungeons/props.json", import.meta.url)), "utf8")) as {
+const props = JSON.parse(readFileSync(contentPath("dungeons", "props.json"), "utf8")) as {
   archetypes: Record<string, { asset: string; collision?: { shape?: string } }>;
 };
 

@@ -7,7 +7,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { loadEcologyPlan, parseEcologyPlan, planChunk, type EcologyContext, type EcologyPlan } from "../../src/procgen/ecology.js";
 
 const SIDE = 16; // samples per chunk side
@@ -38,7 +38,7 @@ const A = (asset: string) => [{ asset, weight: 1 }];
 
 describe("ecology placement", () => {
   it("the shipped plan parses, and planning is deterministic", () => {
-    const file = fileURLToPath(new URL("../../../content/ecology/wilds.ecology.json", import.meta.url));
+    const file = contentPath("ecology", "wilds.ecology.json");
     const { plan: wilds } = loadEcologyPlan(file);
     const hilly = (x: number, z: number): number => 5 + Math.sin(x / 7) * 2 + Math.cos(z / 5) * 1.5;
     // Its formation layers read neighbouring chunks through heightsOf.
@@ -142,7 +142,7 @@ describe("ecology categories (global scale)", () => {
   });
 
   it("the shipped plan's trees, rocks and plants are categorised", () => {
-    const file = fileURLToPath(new URL("../../../content/ecology/wilds.ecology.json", import.meta.url));
+    const file = contentPath("ecology", "wilds.ecology.json");
     const { plan: wilds } = loadEcologyPlan(file);
     const cat = (id: string) => wilds.layers.find((l) => l.id === id)?.category;
     assert.equal(cat("trees"), "tree");

@@ -6,14 +6,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { AbilitySystem } from "../src/abilities.js";
 import type { SimWorld } from "@mmo-engine/engine-core";
 
 const HZ = 30;
 const ticks = (ms: number): number => Math.round((ms / 1000) * HZ);
 const simAt = (tick: number): SimWorld => ({ currentTick: tick }) as SimWorld;
-const file = fileURLToPath(new URL("../../../../content/combat/abilities.json", import.meta.url));
+const file = contentPath("combat", "abilities.json");
 
 type Def = { id: string; gcdMs: number; cooldownMs: number; castMs: number };
 const defs: Def[] = (JSON.parse(readFileSync(file, "utf8")) as { abilities: Def[] }).abilities;
@@ -61,7 +61,7 @@ describe("content/combat/abilities.json (M5 starter set)", () => {
 });
 
 describe("the starter effects match the existing balance", () => {
-  const rule = (f: string): unknown => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../../content/rules/${f}`, import.meta.url)), "utf8"));
+  const rule = (f: string): unknown => JSON.parse(readFileSync(contentPath("rules", f), "utf8"));
   const effectOf = (id: string): { kind: string; amount: number; reachM?: number } | undefined =>
     (defs as Array<Def & { effect?: { kind: string; amount: number; reachM?: number } }>).find((d) => d.id === id)?.effect;
 
@@ -77,10 +77,10 @@ describe("the starter effects match the existing balance", () => {
   });
 
   it("guard lasts the Guard move and takes the share of a blow a failed block lets through", () => {
-    const moves = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/combat/moves.json", import.meta.url)), "utf8")) as { moves: Array<{ name: string; duration: number }> };
+    const moves = JSON.parse(readFileSync(contentPath("combat", "moves.json"), "utf8")) as { moves: Array<{ name: string; duration: number }> };
     const guardMove = moves.moves.find((m) => m.name === "guard")!;
     const combat = rule("combat.json") as { defence: { failedLetsThrough: number } };
-    const statusFile = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/combat/abilities.json", import.meta.url)), "utf8")) as { statuses: Array<{ id: string; durationMs: number; mods: Array<{ stat: string; mode: string; value: number }> }> };
+    const statusFile = JSON.parse(readFileSync(contentPath("combat", "abilities.json"), "utf8")) as { statuses: Array<{ id: string; durationMs: number; mods: Array<{ stat: string; mode: string; value: number }> }> };
     const guarded = statusFile.statuses.find((x) => x.id === "guarded")!;
     assert.equal(guarded.durationMs, guardMove.duration * 1000);
     const armour = guarded.mods.find((m) => m.stat === "armour" && m.mode === "mul")!;

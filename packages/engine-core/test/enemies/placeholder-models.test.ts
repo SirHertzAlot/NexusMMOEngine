@@ -3,11 +3,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import { loadEnemyModels } from "../../src/enemy-models.js";
 
 describe("placeholder enemy models", () => {
   it("gives the stand-in quadrupeds a model id that the placeholder catalog lists", () => {
-    const map = new URL("../../../content/enemies/models.placeholder.json", import.meta.url);
+    const map = contentPath("enemies", "models.placeholder.json");
     const catalogFile = new URL("../../../../../apps/client/public/placeholder-art/catalog.json", import.meta.url);
     const warnings: string[] = [];
     const models = loadEnemyModels(map, (m) => warnings.push(m), (kind) => ["wolf", "bear", "boar"].includes(kind));
