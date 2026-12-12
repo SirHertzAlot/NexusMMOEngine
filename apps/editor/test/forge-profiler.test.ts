@@ -5,8 +5,13 @@
  * per-system cost since the gateway was written and the debug API has
  * served it all along. What the panel adds is the budget — 33.33 ms at
  * 30 Hz — so these tests pin the arithmetic that turns milliseconds into
- * a share of a tick, and pin the honest label about the two windows the
- * server's snapshot mixes.
+ * a share of a tick.
+ *
+ * The server used to mix two windows -- windowed percentiles, since-boot
+ * per-system totals -- and the panel's job was to say so. PERF-TT1 made the
+ * whole snapshot one window, so the cases below pin the opposite: one stated
+ * window, a sparkline over those same ticks, and nothing claiming a full
+ * window while the history is still filling.
  */
 
 import { describe, it } from "node:test";
@@ -19,17 +24,22 @@ import {
   budgetRows,
   budgetTone,
   headroomMs,
+  sparkline,
   type Timings,
 } from "../src/ui/forge-profiler.js";
 
 const TIMINGS: Timings = {
   ticks: 1000,
+  window: 1000,
   p50: 8.4,
   p99: 21.7,
+  avg: 9.1,
+  max: 21.7,
+  recent: [8, 9, 12, 8.5, 21.7, 9, 8.2],
   systems: [
-    { name: "movement", avg: 2.5, max: 9.1 },
-    { name: "combat", avg: 0.8, max: 3.4 },
-    { name: "interest", avg: 4.1, max: 18.2 },
+    { name: "movement", avg: 2.5, max: 9.1, ran: 1000 },
+    { name: "combat", avg: 0.8, max: 3.4, ran: 412 },
+    { name: "interest", avg: 4.1, max: 18.2, ran: 1000 },
   ],
 };
 
@@ -43,7 +53,9 @@ describe("tick budget arithmetic", () => {
   });
 
   it("turns milliseconds into a share of the tick", () => {
-    const rows = budgetRows([{ name: "a", avg: TICK_BUDGET_MS / 4, max: TICK_BUDGET_MS / 2 }]);
+    const rows = budgetRows([
+      { name: "a", avg: TICK_BUDGET_MS / 4, max: TICK_BUDGET_MS / 2, ran: 1000 },
+    ]);
     assert.equal(rows[0]?.share, 0.25);
     assert.equal(rows[0]?.peakShare, 0.5);
   });
@@ -71,9 +83,34 @@ describe("tick budget arithmetic", () => {
   });
 });
 
+describe("tick sparkline", () => {
+  it("puts the oldest tick on the left and the newest on the right", () => {
+    const { points } = sparkline([0, TICK_BUDGET_MS], 100, 24);
+    assert.equal(points, "0.00,24.00 100.00,0.00");
+  });
+
+  it("scales to the budget, so a quiet server does not look busy", () => {
+    const { top, budgetY } = sparkline([1, 2, 3], 100, 24);
+    assert.equal(top, TICK_BUDGET_MS);
+    assert.equal(budgetY, 0);
+  });
+
+  it("scales to the worst tick once the budget is blown, keeping the budget line in view", () => {
+    const over = TICK_BUDGET_MS * 2;
+    const { top, budgetY } = sparkline([5, over], 100, 24);
+    assert.equal(top, over);
+    assert.equal(budgetY, 12);
+  });
+});
+
 describe("profiler panel", () => {
   it("shows every system, not the first five", () => {
-    const many = Array.from({ length: 9 }, (_, i) => ({ name: `sys${i}`, avg: i * 0.1, max: i }));
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      name: `sys${i}`,
+      avg: i * 0.1,
+      max: i,
+      ran: 1000,
+    }));
     const html = render({ kind: "timings", timings: { ...TIMINGS, systems: many } });
     assert.match(html, /Systems \(9\)/);
     assert.match(html, /sys8/);
@@ -86,10 +123,34 @@ describe("profiler panel", () => {
     assert.match(html, /11\.63 ms of headroom/);
   });
 
-  it("says the two windows are not the same, because they are not", () => {
+  it("states the one window every figure is measured over", () => {
     const html = render({ kind: "timings", timings: TIMINGS });
-    assert.match(html, /running\s+totals since the server started/);
-    assert.match(html, /not the same window/);
+    assert.match(html, /last 1,000 ticks/);
+    assert.match(html, /over the same window/);
+    assert.doesNotMatch(html, /since the server started/);
+  });
+
+  it("says a window is still filling rather than claiming a full one", () => {
+    const html = render({ kind: "timings", timings: { ...TIMINGS, ticks: 140 } });
+    assert.match(html, /last 140 ticks, filling to 1,000/);
+  });
+
+  it("draws the tick trace over those same ticks", () => {
+    const html = render({ kind: "timings", timings: TIMINGS });
+    assert.match(html, /data-testid="tick-spark"/);
+    assert.match(html, /Last 7 ticks/);
+    assert.match(html, /worst 21\.70 ms in the window/);
+  });
+
+  it("leaves the trace out rather than drawing a line through one point", () => {
+    const html = render({ kind: "timings", timings: { ...TIMINGS, recent: [8] } });
+    assert.doesNotMatch(html, /data-testid="tick-spark"/);
+  });
+
+  it("says how much of the window a system actually ran in", () => {
+    const html = render({ kind: "timings", timings: TIMINGS });
+    assert.match(html, /combat — ran in 412 of 1,?000 ticks/);
+    assert.match(html, /movement — ran in every tick/);
   });
 
   it("asks for play mode rather than drawing an empty chart", () => {

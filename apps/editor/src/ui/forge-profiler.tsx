@@ -14,14 +14,14 @@
  * Material 3 panel reads, through `useTickTimings()` below, which both
  * mount — the anti-drift rule the inspector slice set.
  *
- * One honest label. The server's snapshot mixes two windows and always
- * has: `p50`/`p99` come from a 1,000-tick ring, while each system's
- * `avg` and `max` are running totals since the process started, so a
- * spike never decays out of `max` and a regression starting now is
- * diluted by all the history before it. The panel says which number is
- * which rather than implying one window. Making the per-system figures
- * windowed is a change to the tick path, so it belongs in its own PR
- * behind a `valgrind:perf` run, not in a UI slice.
+ * One window. The server's snapshot used to mix two: `p50`/`p99` came
+ * from a 1,000-tick ring while each system's `avg` and `max` were
+ * running totals since the process started, so a spike never decayed
+ * out of `max` and a regression starting now was diluted by all the
+ * history before it. The panel said which number was which, because
+ * fixing it meant changing the tick path. That fix has landed
+ * (ROADMAP PERF-TT1): every figure here, the sparkline included, is
+ * measured over the same `timings.window` ticks.
  */
 
 import * as React from "react";
@@ -32,14 +32,26 @@ export const TICK_BUDGET_MS = 1000 / 30;
 
 export interface SystemCost {
   name: string;
+  /** Mean ms per tick of the window, counting ticks the system skipped as 0. */
   avg: number;
   max: number;
+  /** Ticks of the window the system ran in. */
+  ran: number;
 }
 
 export interface Timings {
+  /** Ticks measured. Every figure below is over these ticks and no others. */
   ticks: number;
+  /** The window the server keeps, so a filling history reads as one. */
+  window: number;
   p50: number;
   p99: number;
+  /** Mean tick duration over the window, ms. */
+  avg: number;
+  /** Longest tick in the window, ms. */
+  max: number;
+  /** Recent tick durations, oldest first. */
+  recent: number[];
   systems: SystemCost[];
 }
 
@@ -66,7 +78,16 @@ export function useTickTimings(
         if (!c || c.getState() !== "running") return null;
         const res = await c.debugTimings();
         if (res.query !== "timings") return null;
-        return { ticks: res.ticks, p50: res.p50, p99: res.p99, systems: res.systems };
+        return {
+          ticks: res.ticks,
+          window: res.window,
+          p50: res.p50,
+          p99: res.p99,
+          avg: res.avg,
+          max: res.max,
+          recent: res.recent,
+          systems: res.systems,
+        };
       }),
     [read],
   );
@@ -131,6 +152,27 @@ export function budgetTone(share: number): "ok" | "warn" | "bad" {
   return "ok";
 }
 
+/**
+ * The tick sparkline's geometry: a polyline over `values` in a `w` x `h` box,
+ * oldest tick on the left. The top of the scale is the budget or the worst
+ * tick in the window, whichever is higher, so the budget line is always in
+ * the picture and a tick that blows the budget visibly leaves the band.
+ */
+export function sparkline(
+  values: readonly number[],
+  w = 100,
+  h = 24,
+  budgetMs = TICK_BUDGET_MS,
+): { points: string; top: number; budgetY: number } {
+  const top = Math.max(budgetMs, ...values);
+  const y = (ms: number): number => h - (Math.min(ms, top) / top) * h;
+  const span = values.length - 1;
+  const points = values
+    .map((ms, i) => `${(span <= 0 ? w : (i / span) * w).toFixed(2)},${y(ms).toFixed(2)}`)
+    .join(" ");
+  return { points, top, budgetY: y(budgetMs) };
+}
+
 /** Measured cost, and what is left of the tick. Never below zero. */
 export function headroomMs(p99: number, budgetMs = TICK_BUDGET_MS): number {
   return Math.max(0, budgetMs - p99);
@@ -150,6 +192,50 @@ function Bar({ share, tone }: { share: number; tone: "ok" | "warn" | "bad" }): R
         style={{ width: `${Math.min(100, share * 100)}%`, background: TONE[tone] }}
       />
     </span>
+  );
+}
+
+/** Tick duration over the window, with the budget drawn across it. */
+function Spark({
+  values,
+  budgetMs,
+}: {
+  values: readonly number[];
+  budgetMs: number;
+}): React.JSX.Element | null {
+  if (values.length < 2) return null;
+  // Tall enough that the tick's own variation is legible under a budget line
+  // that usually sits well above it.
+  const h = 36;
+  const { points, budgetY } = sparkline(values, 100, h, budgetMs);
+  const worst = Math.max(...values);
+  return (
+    <svg
+      data-testid="tick-spark"
+      viewBox={`0 0 100 ${h}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={`Tick duration over the last ${values.length} ticks, worst ${worst.toFixed(2)} ms against a ${budgetMs.toFixed(1)} ms budget`}
+      style={{ width: "100%", height: h, display: "block" }}
+    >
+      <line
+        x1={0}
+        x2={100}
+        y1={budgetY}
+        y2={budgetY}
+        stroke="var(--fg-bad)"
+        strokeWidth={0.5}
+        strokeDasharray="2 2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <polyline
+        points={points}
+        fill="none"
+        stroke={TONE[budgetTone(worst / budgetMs)]}
+        strokeWidth={1}
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 
@@ -181,6 +267,12 @@ export function ForgeProfilerView({
   const rows = budgetRows(timings.systems, budgetMs);
   const measured = rows.reduce((sum, r) => sum + r.avg, 0);
   const left = headroomMs(timings.p99, budgetMs);
+  // The window is what every figure in here is measured over. Say it once,
+  // and say when it is still filling rather than implying a full one.
+  const window =
+    timings.ticks < timings.window
+      ? `last ${timings.ticks} ticks, filling to ${timings.window.toLocaleString()}`
+      : `last ${timings.window.toLocaleString()} ticks`;
 
   return (
     <section className="fg-panel flex min-h-0 flex-col">
@@ -216,7 +308,14 @@ export function ForgeProfilerView({
           );
         })}
         <p className="fg-data fg-dim">
-          {left.toFixed(2)} ms of headroom at p99 · last 1,000 ticks
+          {left.toFixed(2)} ms of headroom at p99 · {window}
+        </p>
+
+        {/* EU7/PERF-TT1: the same window again, tick by tick. */}
+        <Spark values={timings.recent} budgetMs={budgetMs} />
+        <p className="fg-data fg-dim">
+          Last {timings.recent.length} ticks · mean {timings.avg.toFixed(2)} ms · worst{" "}
+          {timings.max.toFixed(2)} ms in the window
         </p>
       </div>
 
@@ -232,7 +331,11 @@ export function ForgeProfilerView({
             <span
               className="fg-data min-w-0 flex-1 truncate"
               style={{ color: "var(--fg-text)" }}
-              title={r.name}
+              title={
+                r.ran < timings.ticks
+                  ? `${r.name} — ran in ${r.ran} of ${timings.ticks} ticks`
+                  : `${r.name} — ran in every tick of the window`
+              }
             >
               {r.name}
             </span>
@@ -249,8 +352,10 @@ export function ForgeProfilerView({
           </div>
         ))}
         <p className="fg-data fg-dim mt-2 leading-relaxed">
-          p50 and p99 are over the last 1,000 ticks. Each system&apos;s mean and peak are running
-          totals since the server started, so a peak never decays — they are not the same window.
+          Every figure here is over the same window, the {window.replace(/^last /, "")}: a spike
+          leaves the percentiles, the sparkline and a system&apos;s peak together. A system&apos;s
+          mean is per tick of the window, counting the ticks it skipped as nothing, so the systems
+          add up to the tick.
         </p>
       </div>
     </section>
