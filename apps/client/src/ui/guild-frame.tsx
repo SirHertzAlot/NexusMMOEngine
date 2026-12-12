@@ -1,8 +1,9 @@
 /**
  * GuildFrame (S4): the player's guild. Name and tag, MOTD, roster with rank
  * and presence, and a pending invite to accept. Data is the server's
- * GuildState, pushed on every change. Rank actions follow the server's rules
- * (act on ranks below your own; only the leader hands over leadership); the
+ * GuildState, pushed on every change, including the rank ladder itself —
+ * this frame knows no rank by name (ES8a). Rank actions follow the server's
+ * rules (act on ranks below your own; only the top rank hands it over); the
  * server stays the judge and refuses the rest.
  */
 
@@ -13,16 +14,33 @@ import { t, tName } from "../i18n.js";
 /** The server lapses an invite after 60 s and does not tell the invitee. */
 export const GUILD_INVITE_SHOWN_MS = 60_000;
 
-const LADDER: GuildRank[] = ["recruit", "member", "officer", "leader"];
-export const rankLevel = (r: GuildRank | null): number => (r === null ? -1 : LADDER.indexOf(r));
+/**
+ * The ladder comes from the server (`GuildState.ranks`, lowest first, ES8a):
+ * this file names no rank, because which ranks exist is the running game's
+ * answer and a game with `knight` and `squire` renders through the same
+ * code. A rank the ladder does not list sits below everything, which is what
+ * an old roster row from another game's ranks looks like.
+ */
+export const rankLevel = (ladder: readonly GuildRank[], r: GuildRank | null): number =>
+  r === null ? -1 : ladder.indexOf(r);
 
 /** One step up or down from `r` that `actor` may grant, or null. */
-export function nextRank(r: GuildRank, dir: 1 | -1, actor: GuildRank | null): GuildRank | null {
-  const to = LADDER[rankLevel(r) + dir];
+export function nextRank(ladder: readonly GuildRank[], r: GuildRank, dir: 1 | -1, actor: GuildRank | null): GuildRank | null {
+  const to = ladder[rankLevel(ladder, r) + dir];
   if (to === undefined || actor === null) return null;
-  if (to === "leader") return actor === "leader" ? to : null;
-  return rankLevel(to) < rankLevel(actor) ? to : null;
+  const actorLevel = rankLevel(ladder, actor);
+  // The top rank is the one in charge, so handing it over takes holding it.
+  if (rankLevel(ladder, to) === ladder.length - 1) return actorLevel === ladder.length - 1 ? to : null;
+  return rankLevel(ladder, to) < actorLevel ? to : null;
 }
+
+/**
+ * Whether to offer this player the kick button. The client cannot know a
+ * game's rules — ours lets the top two ranks kick — so this is a hint and
+ * the server is still the judge: it refuses a kick it does not allow and
+ * says why.
+ */
+const mayKick = (ladder: readonly GuildRank[], level: number): boolean => level >= ladder.length - 2;
 
 export interface GuildFrameProps {
   guild: GuildState | null;
@@ -46,7 +64,8 @@ export function GuildFrame({ guild, self, onAccept, onLeave, onKick, onRank, onI
   const inGuild = !!guild && guild.name !== "";
   if (!invite && !inGuild) return null;
   const mine = guild?.rank ?? null;
-  const myLevel = rankLevel(mine);
+  const ladder = guild?.ranks ?? [];
+  const myLevel = rankLevel(ladder, mine);
   return (
     <div className="absolute right-4 top-24 z-10 w-56 space-y-2 text-sm">
       {invite && (
@@ -67,9 +86,9 @@ export function GuildFrame({ guild, self, onAccept, onLeave, onKick, onRank, onI
           {guild.motd && <div className="mb-1 break-words text-xs text-muted-foreground">{guild.motd}</div>}
           <ul className="max-h-48 space-y-1 overflow-y-auto">
             {guild.members.map((m) => {
-              const up = nextRank(m.rank, 1, mine);
-              const down = nextRank(m.rank, -1, mine);
-              const canAct = m.name !== self && rankLevel(m.rank) < myLevel;
+              const up = nextRank(ladder, m.rank, 1, mine);
+              const down = nextRank(ladder, m.rank, -1, mine);
+              const canAct = m.name !== self && rankLevel(ladder, m.rank) < myLevel;
               return (
                 <li key={m.name} className="flex items-center gap-1.5">
                   <span
@@ -78,7 +97,7 @@ export function GuildFrame({ guild, self, onAccept, onLeave, onKick, onRank, onI
                   />
                   <span className={`truncate ${m.online ? "" : "text-muted-foreground"}`}>{m.name}</span>
                   <span className="text-xs text-muted-foreground" title={tName("rank", m.rank)}>
-                    {m.rank === "leader" ? "★" : m.rank === "officer" ? "◆" : ""}
+                    {rankLevel(ladder, m.rank) === ladder.length - 1 ? "★" : rankLevel(ladder, m.rank) === ladder.length - 2 ? "◆" : ""}
                   </span>
                   {canAct && (
                     <span className="ml-auto flex gap-1">
@@ -92,7 +111,7 @@ export function GuildFrame({ guild, self, onAccept, onLeave, onKick, onRank, onI
                           {t("guild.down")}
                         </button>
                       )}
-                      {myLevel >= rankLevel("officer") && (
+                      {mayKick(ladder, myLevel) && (
                         <button type="button" className="text-xs underline" onClick={() => onKick(m.name)} title={t("guild.kickTitle")}>
                           {t("guild.kick")}
                         </button>

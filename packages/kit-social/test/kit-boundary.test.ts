@@ -82,8 +82,8 @@ describe("kit boundary (ES5v)", () => {
   it("asks the engine for the social vocabulary and nothing more", () => {
     // Named, not counted: this list is the kit's half of the contract and
     // should be read in a review rather than inferred from a number. Every
-    // one of them is a word the engine still has to know — the wire schema's
-    // rank names and MOTD cap, the result shape the gateway replies from,
+    // one of them is a word the engine still has to know — the result shape
+    // the gateway replies from,
     // the records its world store syncs, the store interfaces a book writes
     // through, and the social store the chat rules' block lists share.
     const imported = new Set<string>();
@@ -96,11 +96,13 @@ describe("kit boundary (ES5v)", () => {
         }
       }
     }
+    // `ES8a` took `GUILD_MOTD_MAX` off this list and added nothing: the rank
+    // names and this game's MOTD cap are in `src/guild.ts` now, and the
+    // bounds the wire affords are the schema's business, not this kit's.
     assert.deepEqual(
       [...imported].sort(),
       [
         "FriendResult",
-        "GUILD_MOTD_MAX",
         "GuildLogEntry",
         "GuildMemberInfo",
         "GuildRank",

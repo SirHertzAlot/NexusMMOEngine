@@ -35,10 +35,13 @@
  * replacement owns them:
  *
  * - **The wire schemas** — `GuildOpSchema`, `PartyOpSchema`, `FriendSchema`,
- *   with `GUILD_RANKS` and `GUILD_MOTD_MAX`, which the schema is built from.
- *   The gateway parses a client's message before anything here sees it, so
- *   those are the protocol's limits rather than a game's rules. A kit with
- *   other rank names is a protocol change, not a swap.
+ *   with the bounds the wire itself affords (`GUILD_RANK_WIRE_MAX`,
+ *   `GUILD_MOTD_WIRE_MAX`). The gateway parses a client's message before
+ *   anything here sees it, so those are the protocol's limits rather than a
+ *   game's rules. Since `ES8a` they are a *format* and not a list: the rank
+ *   names and the 200-character MOTD are this kit's (`guild.ts`), an unknown
+ *   rank parses and `setRank` refuses it, so a kit with other rank names is
+ *   a swap and not a protocol change.
  * - **The records and stores** — `GuildRecord`, `GuildStore`, `PartyRecord`,
  *   `PartyStore`. `world/social-sync.ts` stays in the engine, because a
  *   region's guilds are a hot cache of the world server's copy and that
@@ -52,7 +55,7 @@
  * A game that replaces this kit writes against those four and nothing else.
  */
 
-export { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GUILD_MAX, GuildBook, memoryGuildStore } from "./guild.js";
+export { GUILD_INVITE_TTL_MS, GUILD_LOG_KEEP, GUILD_MAX, GUILD_MOTD_MAX, GUILD_RANKS, GuildBook, type SocialGuildRank, memoryGuildStore } from "./guild.js";
 export { INVITE_TTL_MS, OFFLINE_TTL_MS, PARTY_MAX, PartyBook, memoryPartyStore } from "./party.js";
 export { FRIEND_LIMIT, FriendBook, type FriendStore, memoryFriendStore } from "./friends.js";
 export { SqliteGuildStore } from "./guild-store.js";
