@@ -112,17 +112,25 @@ them.
 
 ## 1b. Appearance
 
-The editor ships two themes. `m3` is the Material 3 dark scheme in
-`src/app.css` and stays the default. `forge` is the 2026 design
-language in `src/forge.css`: near-black grounds, one cyan accent, three
-semantic hues, 1px hairlines instead of tonal elevation, and labels that
-read by tracking and case rather than by size. Both are token sets on
-`[data-theme]`, so switching costs nothing at runtime.
+`forge`, the 2026 design language in `src/forge.css`, **is** the
+editor's appearance: near-black grounds, one cyan accent, three semantic
+hues, 1px hairlines instead of tonal elevation, and labels that read by
+tracking and case rather than by size. It is what you get with no URL
+and nothing in storage.
 
-Pick one with `?theme=forge` (or `?theme=m3`) in the URL for a single
-load, or set it for good with `setTheme()` in `src/theme.ts`, which
-remembers the choice in local storage. The design note behind the forge
-theme, and the plan for the rest of the rebuild, is
+`m3`, the Material 3 dark scheme in `src/app.css`, is on its way out
+(roadmap `EU16`). It is still a token set on `[data-theme]` and
+`?theme=m3` still loads it, which is there for one purpose: holding a
+suspected regression against the old look. A stored `m3` is **not**
+honoured — before the port the editor wrote the resolved theme back on
+every load, so `m3` sits in local storage on nearly every existing
+install without anyone having chosen it, and treating that as a
+preference would hand the old chrome back to everyone.
+
+There is one chrome, not two. The context bar under the toolbar owns
+where you are, what is selected, the branch, the server's state and the
+problem count; nothing above it repeats any of those. The design note
+behind the language, and the rest of the port, is
 [`EDITOR-UI-2026.md`](EDITOR-UI-2026.md).
 
 ## 2. Play Mode

@@ -487,32 +487,6 @@ export function EmptyState({
   );
 }
 
-/** Live/idle status dot + label (play server, module set). */
-function StatusChipImpl({
-  live,
-  children,
-}: {
-  live: boolean;
-  children: React.ReactNode;
-}): React.JSX.Element {
-  return (
-    <span
-      className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs"
-      style={{ background: "var(--m3-surface-1)", color: "var(--m3-on-surface-variant)" }}
-    >
-      <span
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          background: live ? "var(--m3-success)" : "var(--m3-outline)",
-        }}
-      />
-      {children}
-    </span>
-  );
-}
-
 // ================================================================ UI behavior
 // UI-ONLY shell behavior: transient feedback, placeholder command menus,
 // drill-down tree rows, persisted local prefs. Staged commands never fake
@@ -824,8 +798,6 @@ export const MIcon = React.memo(MIconImpl);
 MIcon.displayName = "MIcon";
 export const IconButton = React.memo(IconButtonImpl);
 IconButton.displayName = "IconButton";
-export const StatusChip = React.memo(StatusChipImpl);
-StatusChip.displayName = "StatusChip";
 export const OverflowMenu = React.memo(OverflowMenuImpl);
 OverflowMenu.displayName = "OverflowMenu";
 export const TreeItem = React.memo(TreeItemImpl);

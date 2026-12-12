@@ -106,6 +106,20 @@ describe("forge inspector", () => {
   });
 });
 
+/** Run `fn` with localStorage answering `value` for the theme key. */
+function withStored<T>(value: string | null, fn: () => T): T {
+  const g = globalThis as { window?: { localStorage?: { getItem(k: string): string | null } } };
+  const had = "window" in g;
+  const before = g.window;
+  g.window = { ...(before ?? {}), localStorage: { getItem: () => value } };
+  try {
+    return fn();
+  } finally {
+    if (had) g.window = before;
+    else delete g.window;
+  }
+}
+
 describe("editor theme selection", () => {
   it("takes the theme from the URL when it names a real one", () => {
     assert.equal(themeFromSearch("?theme=forge"), "forge");
@@ -117,8 +131,20 @@ describe("editor theme selection", () => {
     assert.equal(themeFromSearch(""), null);
   });
 
-  it("falls back to the Material 3 scheme", () => {
+  it("falls back to the forge language, which is the editor now (EU12)", () => {
     assert.equal(resolveTheme(""), DEFAULT_THEME);
-    assert.equal(DEFAULT_THEME, "m3");
+    assert.equal(DEFAULT_THEME, "forge");
+  });
+
+  it("ignores a stored m3, which almost nobody chose on purpose", () => {
+    // Before EU12 every load wrote the resolved theme back, so `m3` sits
+    // in storage on practically every existing install. Honouring it
+    // would hand the old chrome back to the people the port is for.
+    assert.equal(withStored("m3", () => resolveTheme("")), "forge");
+    assert.equal(withStored("forge", () => resolveTheme("")), "forge");
+  });
+
+  it("still lets a URL pin the old look, which is how a regression is compared", () => {
+    assert.equal(withStored("m3", () => resolveTheme("?theme=m3")), "m3");
   });
 });

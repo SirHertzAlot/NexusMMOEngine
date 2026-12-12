@@ -1,16 +1,24 @@
 /**
  * Editor theme selection (docs/EDITOR-UI-2026.md §4).
  *
- * Two themes live side by side while the rebuild lands: `m3`, the
- * Material 3 scheme app.css has always defined, and `forge`, the 2026
- * design language in forge.css. Both are plain token sets on
- * `:root[data-theme]`, so switching one costs nothing at runtime and
- * nothing in the component tree.
+ * `forge`, the 2026 design language in forge.css, IS the editor as of
+ * slice EU12. `m3` — the Material 3 scheme app.css has always defined —
+ * is no longer a thing anyone chooses; it stays resolvable by
+ * `?theme=m3` for exactly as long as it takes to compare a regression
+ * against the old look, and EU16 deletes it along with the branches
+ * that still ask which one is on.
+ *
+ * Both are plain token sets on `:root[data-theme]`, so this costs
+ * nothing at runtime and nothing in the component tree.
  *
  * Precedence: `?theme=` in the URL (so a capture or a bug report can
- * pin one), then the stored choice, then `m3`. Storage is wrapped —
+ * pin one), then the stored choice, then `forge`. Storage is wrapped —
  * a blocked or full localStorage leaves the editor on the default
  * rather than failing, the same rule editor-prefs.ts follows.
+ *
+ * A stored `m3` from before EU12 is NOT honoured: the editor moved, and
+ * a preference nobody set on purpose (the old default wrote itself into
+ * storage on first load) must not strand someone on the old chrome.
  */
 
 import { createStore } from "./store.js";
@@ -18,15 +26,15 @@ import { createStore } from "./store.js";
 export type ThemeId = "m3" | "forge";
 
 export const THEME_KEY = "mmo-editor.theme";
-export const DEFAULT_THEME: ThemeId = "m3";
+export const DEFAULT_THEME: ThemeId = "forge";
 
 const THEMES: readonly ThemeId[] = ["m3", "forge"];
 
 /**
- * The theme as state. `data-theme` on the root is what CSS reads, but a
- * few components need to know which language they are drawn in — the
- * forge chrome bar has no Material 3 counterpart, so it mounts only
- * under `forge` rather than being restyled into nothing.
+ * The theme as state. `data-theme` on the root is what CSS reads. Since
+ * EU12 the chrome no longer asks: the context bar is the editor's one
+ * chrome and mounts whichever token set is on. What is left asking is
+ * `dock-tabs.ts`, and EU16 takes that too.
  */
 const themeStore = createStore<ThemeId>(DEFAULT_THEME);
 
@@ -50,11 +58,19 @@ export function themeFromSearch(search: string): ThemeId | null {
   }
 }
 
-/** The stored choice, if there is a readable one. */
+/**
+ * The stored choice, if there is a readable one worth honouring.
+ *
+ * `m3` is deliberately ignored. Before EU12 the editor stored the
+ * resolved theme on every load, so almost every existing install has
+ * `m3` written into localStorage without anyone having chosen it —
+ * honouring that would hand the old chrome back to the very people the
+ * port is for. Someone who really wants the old look pins it in the URL.
+ */
 export function storedTheme(): ThemeId | null {
   try {
     const value = window.localStorage?.getItem(THEME_KEY) ?? null;
-    return isTheme(value) ? value : null;
+    return isTheme(value) && value !== "m3" ? value : null;
   } catch {
     return null;
   }

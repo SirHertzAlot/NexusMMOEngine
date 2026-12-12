@@ -269,6 +269,25 @@ list, not a blocker.
 ## 6. Slices
 
 - **EU1** — token layer and chrome metrics; both themes selectable so the old one stays for comparison.
+- **EU12** — *the port proper starts here.* `EU1`–`EU11` made the new
+  language **available**; they did not make it the editor. `DEFAULT_THEME`
+  stayed `m3`, so what anyone actually loaded was the old Material 3
+  chrome with the context bar added on top of it, and the two bars said
+  the same things one above the other. The default is `forge` now, a
+  stored `m3` is ignored rather than honoured (the old code wrote the
+  resolved theme back on every load, so `m3` sits in storage on almost
+  every install without anyone having chosen it), the context bar stops
+  asking which theme is on because it is the chrome, and the toolbar's
+  server chip is gone because that bar already says what the server is
+  doing. `?theme=m3` still resolves so a regression can be compared
+  against the old look; `EU16` removes it.
+- **EU13**–**EU16** — the rest of the port: the mockup's mode tabs in
+  place of the 17-tab workspace bar and the `File / Edit / View / Window
+  / Help` menus; the transport in place of the play menu; every old menu
+  item mapped to a place in the new chrome, a dock tab or a modal, with
+  a test that says where; then the old chrome, its tokens and the
+  remaining hand-written hex values deleted. See `docs/ROADMAP.md`
+  section 1h for what each one owes.
 - **EU2** — shell chrome: breadcrumb and context chips, in
   `apps/editor/src/ui/forge-chrome.tsx`. The transport stays on the
   toolbar: it is a control, and duplicating it would give the editor two

@@ -17,7 +17,7 @@ import * as React from "react";
 import { playUiStore, requestPlayStart, requestPlayStop, requestPlayTick, setPlayAutoRefresh, setPlayEntityId } from "./play-mode.js";
 import { onGoPlayRequest } from "./go-play.js";
 import { moduleRegistry, useModuleRegistry } from "./modules-panel.js";
-import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, StatusChip, TreeItem, notify, useLocalStorage } from "./components.js";
+import { DockPanel, EmptyState, IconButton, MIcon, OverflowMenu, SnackbarHost, TreeItem, notify, useLocalStorage } from "./components.js";
 import { clipboardVersion, subscribeClipboard } from "./clipboard.js";
 import { flagBlocked, getViewportActions, screenshotBlocked, subscribeViewportActions, toggleViewportFlag, viewportFlags } from "./viewport-actions.js";
 import { getTool, setTool, subscribeTool } from "./tool-store.js";
@@ -683,8 +683,11 @@ export function App(): React.JSX.Element {
         currentSnapshot={snapshot()}
         />
       )}
-      {/* EU2: the forge context bar. Forge-only — see ui/forge-chrome.tsx. */}
-      {theme === "forge" && shell.has(SHELL.toolBar) && (
+      {/* The context bar (EU2). Since EU12 it is the editor's chrome, not
+          a second one drawn beside the old: it is where the path, the
+          selection, the branch, the server and the problem count live,
+          and the toolbar above no longer repeats any of them. */}
+      {shell.has(SHELL.toolBar) && (
         <ForgeContextBar
           workspaceLabel={ws.label}
           viewLabel={ws.views.find((v) => v.id === view)?.label}
@@ -1577,7 +1580,6 @@ function Toolbar(props: {
 
       
         <div className="ml-auto flex items-center gap-2">
-        <StatusChip live={pmState === "running"}>{pmState === "running" ? "Playing" : pmState === "starting" ? "Starting…" : "Server idle"}</StatusChip>
         {show("modules") && <span
           className="hidden h-7 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs lg:inline-flex"
           style={{ background: "var(--m3-surface-1)", color: "var(--m3-on-surface-variant)" }}
