@@ -66,7 +66,7 @@ export function ModalTabs({
     <div
       role="tablist"
       aria-label="Modal sections"
-      className="mb-3 flex w-fit items-center overflow-hidden rounded-full text-sm"
+      className="mb-3 flex w-fit items-center overflow-hidden rounded-[var(--fg-radius)] text-sm"
       style={{ border: "1px solid var(--m3-outline-variant)" }}
     >
       {tabs.map((t) => {
@@ -77,7 +77,7 @@ export function ModalTabs({
             role="tab"
             aria-selected={on}
             onClick={() => onTab(t.id)}
-            className="m3-focus flex h-9 items-center gap-1.5 px-4"
+            className="m3-focus flex h-[26px] items-center gap-1.5 px-4"
             style={
               on
                 ? {

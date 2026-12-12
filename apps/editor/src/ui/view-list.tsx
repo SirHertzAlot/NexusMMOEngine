@@ -17,7 +17,7 @@ export function ViewList({ views, view, onView, hint }: {
             <button
               onClick={() => onView(v.id)}
               aria-current={on ? "page" : undefined}
-              className="m3-focus flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm"
+              className="m3-focus flex h-[28px] w-full items-center gap-3 rounded-[var(--fg-radius)] px-3 text-sm"
               style={on ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" } : { color: "var(--m3-on-surface)" }}
             >
               <MIcon name={v.icon} size={20} />

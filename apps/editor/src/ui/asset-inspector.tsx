@@ -165,7 +165,7 @@ export function AssetInspectorPanel(): React.JSX.Element {
                     value={filter}
                     onChange={(e) => setAssetFilter(e.target.value)}
                     placeholder="filter, e.g. fantasy-kingdom/SM_Prop"
-                    className="h-8 w-72 rounded-md border border-input bg-background px-2 text-xs"
+                    className="h-[24px] w-72 rounded-md border border-input bg-background px-2 text-xs"
                   />
                 </div>
                 {previewFile && (

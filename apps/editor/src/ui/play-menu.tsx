@@ -158,7 +158,7 @@ export function PlayMenu({ setup, onChange, onPlay, onClose }: {
           />
           <button
             onClick={saveCurrent}
-            className="m3-focus h-9 rounded-full px-3 text-sm font-medium"
+            className="m3-focus h-[26px] rounded-[var(--fg-radius)] px-3 text-sm font-medium"
             style={{ background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }}
           >
             Save
@@ -168,7 +168,7 @@ export function PlayMenu({ setup, onChange, onPlay, onClose }: {
 
       <button
         onClick={playNow}
-        className="m3-focus mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold"
+        className="m3-focus mt-3 flex h-[28px] w-full items-center justify-center gap-2 rounded-[var(--fg-radius)] text-sm font-semibold"
         style={{ background: "var(--m3-tertiary-container)", color: "var(--m3-on-tertiary-container)" }}
       >
         <MIcon name="play_arrow" size={20} />
@@ -204,7 +204,7 @@ function SavedRow({ item, onApply }: { item: SavedPlaySetup; onApply: () => void
         onClick={() => deleteSetup(item.name)}
         aria-label={`Delete setup ${item.name}`}
         title={`Delete setup ${item.name}`}
-        className="m3-focus rounded-full p-1 opacity-60 group-hover:opacity-100"
+        className="m3-focus rounded-[var(--fg-radius)] p-1 opacity-60 group-hover:opacity-100"
       >
         <MIcon name="delete" size={16} />
       </button>
@@ -243,7 +243,7 @@ function KeyCapture({ item }: { item: SavedPlaySetup }): React.JSX.Element {
         }}
         aria-label={`Key for ${item.name}`}
         title={listening ? "Press the keys (Backspace clears, Esc cancels)" : "Set the key that starts this setup"}
-        className="m3-focus h-7 flex-none rounded-md border px-2 font-mono text-[11px]"
+        className="m3-focus h-[22px] flex-none rounded-md border px-2 font-mono text-[11px]"
         style={{ borderColor: error ? "var(--m3-error)" : "var(--m3-outline-variant)", color: "var(--m3-on-surface-variant)" }}
       >
         {listening ? "Press keys…" : (item.shortcut ?? "Set key")}

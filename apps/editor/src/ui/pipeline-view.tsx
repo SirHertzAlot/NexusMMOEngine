@@ -167,7 +167,7 @@ export function PipelineView(): React.JSX.Element {
         <button
           onClick={() => void startRun()}
           disabled={running || !profile}
-          className="rounded-full px-4 py-1.5 text-sm font-semibold"
+          className="rounded-[var(--fg-radius)] px-4 py-1.5 text-sm font-semibold"
           style={{ background: running ? "var(--m3-surface-2)" : "var(--m3-primary)", color: running ? "var(--m3-on-surface-variant)" : "var(--m3-on-primary)" }}
         >
           {running ? "Running…" : "▶ Run pipeline"}
@@ -178,15 +178,15 @@ export function PipelineView(): React.JSX.Element {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button onClick={() => void startRun(true)} disabled={running || !profile} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--m3-surface-2)" }} title="Ignore the stage cache: every stage runs">Run all (no cache)</button>
+        <button onClick={() => void startRun(true)} disabled={running || !profile} className="rounded-[var(--fg-radius)] px-3 py-1 text-xs font-semibold" style={{ background: "var(--m3-surface-2)" }} title="Ignore the stage cache: every stage runs">Run all (no cache)</button>
         <button
           onClick={() => { setDraftIssues([]); setDraft(JSON.stringify(builtin ? { ...selected, name: "my-pipeline" } : selected, null, 2)); }}
           disabled={!selected}
-          className="rounded-full px-3 py-1 text-xs font-semibold"
+          className="rounded-[var(--fg-radius)] px-3 py-1 text-xs font-semibold"
           style={{ background: "var(--m3-surface-2)" }}
           title={builtin ? "The built-in pipeline is code: edit a copy" : "Edit this profile"}
         >{builtin ? "Copy to new profile" : "Edit profile"}</button>
-        <button onClick={() => void deleteProfile()} disabled={builtin || !selected || running} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--m3-surface-2)" }}>Delete profile</button>
+        <button onClick={() => void deleteProfile()} disabled={builtin || !selected || running} className="rounded-[var(--fg-radius)] px-3 py-1 text-xs font-semibold" style={{ background: "var(--m3-surface-2)" }}>Delete profile</button>
       </div>
       {draft !== null && (
         <div className="rounded-xl p-3" style={{ background: "var(--m3-surface-2)" }}>
@@ -205,8 +205,8 @@ export function PipelineView(): React.JSX.Element {
             </ul>
           )}
           <div className="mt-2 flex gap-2">
-            <button onClick={() => void saveDraft()} className="rounded-full px-4 py-1 text-sm font-semibold" style={{ background: "var(--m3-primary)", color: "var(--m3-on-primary)" }}>Save profile</button>
-            <button onClick={() => { setDraft(null); setDraftIssues([]); }} className="rounded-full px-4 py-1 text-sm" style={{ background: "var(--m3-surface-0)" }}>Cancel</button>
+            <button onClick={() => void saveDraft()} className="rounded-[var(--fg-radius)] px-4 py-1 text-sm font-semibold" style={{ background: "var(--m3-primary)", color: "var(--m3-on-primary)" }}>Save profile</button>
+            <button onClick={() => { setDraft(null); setDraftIssues([]); }} className="rounded-[var(--fg-radius)] px-4 py-1 text-sm" style={{ background: "var(--m3-surface-0)" }}>Cancel</button>
           </div>
           <p className="mt-1 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>
             Stages run in order from the repo root; a stage whose inputs (files or folders) are unchanged is skipped. Saved to content/build/profiles/&lt;name&gt;.json.
@@ -272,7 +272,7 @@ export function PipelineView(): React.JSX.Element {
           <button
             onClick={() => void startDeploy()}
             disabled={deployRunning}
-            className="rounded-full px-4 py-1.5 text-sm font-semibold"
+            className="rounded-[var(--fg-radius)] px-4 py-1.5 text-sm font-semibold"
             style={{ background: deployRunning ? "var(--m3-surface-0)" : "var(--m3-primary)", color: deployRunning ? "var(--m3-on-surface-variant)" : "var(--m3-on-primary)" }}
           >
             {deployRunning ? "Deploying…" : "🚀 Deploy"}

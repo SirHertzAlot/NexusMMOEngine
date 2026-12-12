@@ -46,7 +46,7 @@ export function ScenePalette(props: ScenePaletteProps): React.JSX.Element {
         placeholder="Search content"
         aria-label="Search content"
         data-testid="palette-search"
-        className="mb-1 h-8 w-full rounded-md border bg-transparent px-2 text-xs"
+        className="mb-1 h-[24px] w-full rounded-md border bg-transparent px-2 text-xs"
         style={{ borderColor: "var(--m3-outline-variant)" }}
       />
       <p className="mb-1 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>

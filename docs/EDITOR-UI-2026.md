@@ -38,6 +38,7 @@ Read as: **what the functionality mockup shows** → **where we stand**.
 |---|---|---|
 | Product mark + mode tabs (Scene Editor / UI SDK) | Four mode tabs over the 17 workspaces (`ui/workspace-groups.ts`, `EU13`); it was one strip of 17 until then | **Matches in shape** — we still have strictly more workspaces, and they sit under the mode that owns them rather than beside it. Four tabs, not five: the UI SDK one is the client's kit (§5.1) |
 | No menu bar | None since `EU15`: the product mark, the search and the profile. Where each of the 28 old items went is `ui/menu-map.ts` | **Matches** — the mapping is kept as data and tested, so the deletion can say what it removed |
+| Panel interiors | The same twelve primitives everywhere, on the language's tokens since `EU18`: 4px radius, 2px on chips and badges, controls 20-26px, 11px body | **Matches** — measured in the running editor, not read off the source |
 | Transport: play / pause / step / stop + EDIT MODE label | The transport, `ui/forge-transport.tsx` (`EU14`); it was a segmented control, a split Play button and three loose icons until then | **Matches** — the setups keep their menu behind the caret, because the reference has no equivalent and dropping them would lose capability |
 | Branch chip `main ↓0 ↑0` | `/api/editor/vcs` status returns branch and per-file state (`vcs-host.ts`) | **Differs** — data exists, chip does not |
 | Blender / server / VS Code status chips | server link exists (`server-gate.ts`); Blender and VS Code do not | **Partly missing** |
@@ -225,12 +226,20 @@ low opacity on the label, not a greyed control.
 
 ### How this lands in our code
 
-`apps/editor/src/app.css` already defines the whole Material 3 palette as
-custom properties and the editor source uses them 453 times. Only 126
-hardcoded hex values remain, across 21 files (chart and 3D colours
-mostly). So the design-language layer is a **token remap plus a chrome
-pass**, not a component rewrite — and the 21 files are a known cleanup
-list, not a blocker.
+This was written as a plan and it was half right. The colour half went
+as described: a token remap plus a chrome pass, no component rewrite,
+finished in `EU12`-`EU16`, with 38 canvas and category colours left that
+a `var()` cannot reach from a 2D context (`EU17`).
+
+The half it got wrong is the geometry. Colour reaches a panel through a
+token; **a shape does not, because a shape is written in the component**
+— `rounded-md`, `h-10`, `text-sm`, spelled by hand in ninety files. So
+the editor could take every new colour and still be the wrong shape, and
+that is exactly what it did until `EU18`, which put all twelve shared
+primitives on the tokens above and redefined Tailwind's own type and
+radius scales (`tailwind.config.js`) so the 780 panel-local spellings
+follow. The rule worth carrying: **a design language that only the
+colours obey is a palette swap.**
 
 ## 5. Conflicts, and how they are resolved
 
@@ -343,6 +352,33 @@ list, not a blocker.
   so read `clean` in one shot and `13 changed` in the other. Nothing
   else moved, which is the only proof worth having that no rule
   depended on the old specificity.
+
+- **EU18** — the panel interiors. `EU16` finished the chrome and the
+  owner said what the shots showed: the chrome was theirs, the panels
+  were not. Everything inside a panel is drawn from twelve primitives in
+  `ui/components.tsx`, scaffolded on shadcn's web defaults — a 40px
+  button, a 6px radius, a 14px body — so they had been taking the new
+  colours and keeping the old shapes for five slices.
+
+  All twelve read the tokens now, and none of them states a number of
+  its own. That alone would not have been enough: ninety panel files
+  spell `text-sm` and `rounded-md` 780 times between them, so the
+  **scales** were redefined in `tailwind.config.js` rather than their
+  spellings edited in ninety places. `text-sm` is the body size now, and
+  what the body size is stays one line in `forge.css`.
+
+  The sweep then turned up the drift in its second form: 46 panels wrote
+  `className="h-8"` on a shared control, every one of them written to
+  shrink a default that was too tall. After this slice each of those
+  makes its control *taller* than the eighty-nine around it — **a
+  workaround outlives the problem it was written for and then becomes
+  one** — so they are deleted, and a test fails the next.
+
+  The gate is deliberately two halves: a source test for what the files
+  say, and the capture harness for what the browser computed (button
+  22px, input 24px, select 20px, radius 4px and 2px, body 11px), with
+  before/after shots of four workspaces. The source half alone would
+  have passed this slice happily on the day it was most wrong.
 
   One correction while here: the "126 hand-written hex values" this plan
   has carried since `EU1` is not what remains. `EU11` took the 96 chrome

@@ -400,13 +400,22 @@ capture phase, which runs ahead of the canvas's own whatever order they
 were added in. The drag then finishes on a window `pointerup`, so releasing
 over the toolbar or off the window still puts the camera back.
 
-The forge theme reaches these controls through variables, not components.
-Every primitive in `ui/components.tsx` reads the legacy shadcn aliases
-(`--primary`, `--background`, `--input` and the rest), so `forge.css`
-redefines all of them alongside the `--m3-*` roles; until it did, every
-Button, Input and Select in the editor stayed Material 3 purple under the
-theme. `test/forge-aliases.test.ts` fails if a variable one theme declares
-is missing from the other.
+The design language reaches these controls two ways, and it needed both.
+Colour arrives through variables: the primitives in `ui/components.tsx`
+read the shadcn aliases (`--primary`, `--background`, `--input` and the
+rest), which `forge.css` declares alongside the role names, and
+`test/forge-aliases.test.ts` fails if one is declared twice or not at
+all. Geometry cannot arrive that way, because a shape is written in the
+component — `rounded-md`, `h-10`, `text-sm` — and no token reaches it.
+That is why the editor could wear every new colour and still be the wrong
+shape until `EU18`, which put all twelve primitives on the tokens
+(`--fg-radius`, `--fg-radius-chip`, `--fg-body-size`, `--fg-label-size`,
+`--fg-data-size`) and redefined Tailwind's own type and radius scales in
+`tailwind.config.js`, so the 780 panel-local spellings follow one line in
+`forge.css` instead of ninety files. `test/primitives-language.test.ts`
+fails a primitive that states a size of its own, and fails a panel that
+writes a height onto a shared control — which is what 46 of them used to
+do, back when the default was too tall.
 
 ## 2g. Turning a module off (ROADMAP EB9)
 
@@ -811,7 +820,7 @@ apps/editor/
   src/ui/play-mode.tsx        Play Mode panel (start/stop, overlays, debug queries)
   src/ui/asset-inspector.tsx  Art panel (scan, validation, browser load test)
   src/ui/mirror-connect.ts    MirrorClient adapter (connect/login/debug/close)
-  src/ui/components.tsx       shared shadcn-style primitives
+  src/ui/components.tsx       the twelve shared primitives, on the language's tokens
 packages/mirror/              shared mirror client (game client + editor)
 packages/art/                 shared art contract (manifest, scanner, provider)
 rogue-packages/sirhertzalot/mmo-editor/

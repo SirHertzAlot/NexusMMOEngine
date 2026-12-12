@@ -765,7 +765,7 @@ export function App(): React.JSX.Element {
             actions={
               <OverflowMenu
                 label="Left dock options"
-                size={36}
+                size="sm"
                 items={[
                   { label: "Save layout as…", kbd: "Ctrl Shift S", run: () => setLayoutMenu(true) },
                   { label: "Pop panel into a window", run: popOutPanel },
@@ -862,7 +862,7 @@ export function App(): React.JSX.Element {
               actions={
                 <OverflowMenu
                   label="Bottom dock options"
-                  size={36}
+                  size="sm"
                   items={[
                     { label: "Clear output", run: output.clear },
                     { label: "Check problems again", run: diskProblems.refresh },
@@ -901,7 +901,7 @@ export function App(): React.JSX.Element {
             actions={
               <OverflowMenu
                 label="Right dock options"
-                size={36}
+                size="sm"
                 items={[
                   { label: "Pop panel into a window", run: popOutPanel },
                   { label: "Hide right dock", run: () => toggleDock("right") },
@@ -1028,7 +1028,7 @@ function ViewportOptions(): React.JSX.Element {
   return (
     <OverflowMenu
       label="Viewport options"
-      size={36}
+      size="sm"
       items={[
         toggle("Grid", "grid"),
         toggle("Gizmos", "gizmos"),
@@ -1131,7 +1131,7 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
           product mark, the search, and the profile. */}
       <button
         onClick={onSearch}
-        className="m3-focus ml-auto flex h-8 flex-none items-center gap-2 rounded-full px-3 text-[13px]"
+        className="m3-focus ml-auto flex h-8 flex-none items-center gap-2 rounded-[var(--fg-radius)] px-3 text-[13px]"
         style={{ background: "var(--m3-surface-2)", color: "var(--m3-on-surface-variant)" }}
         title="Command search — finds any command, panel, asset or setting (Ctrl K)"
       >
@@ -1151,7 +1151,7 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
           aria-haspopup="menu"
           aria-label={`Profile: ${profile}`}
           title={`Profile ${profile} — preferences are kept per profile`}
-          className="m3-focus grid h-9 w-9 place-items-center rounded-full text-sm font-semibold"
+          className="m3-focus grid h-9 w-9 place-items-center rounded-[var(--fg-radius)] text-sm font-semibold"
           style={{ background: "var(--m3-primary-container)", color: "var(--m3-on-primary-container)" }}
         >
           {profile.slice(0, 1).toUpperCase()}
@@ -1228,7 +1228,7 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
                 if (landing) onPick(landing as WorkspaceId);
               }}
               title={g.hint}
-              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-[5px] text-[13px] font-semibold"
+              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius)] px-3 py-[5px] text-[13px] font-semibold"
               style={
                 on
                   ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
@@ -1260,7 +1260,7 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
               aria-current={on ? "page" : undefined}
               onClick={() => onPick(w.id)}
               title={SOON_WS.has(w.id) ? `${w.label} — module slot (EA slice)` : PREVIEW_WS.has(w.id) ? `${w.label} — preview over sample data` : w.label}
-              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[5px] text-[13px] font-medium"
+              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius)] px-2.5 py-[5px] text-[13px] font-medium"
               style={
                 on
                   ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
@@ -1393,7 +1393,7 @@ function Toolbar(props: {
         <IconButton
           label={doc ? (doc.canSave ? `Save ${doc.label} (Ctrl S)` : `${doc.label} — no unsaved changes`) : "Save — no open document"}
           title={doc ? (doc.canSave ? `Save ${doc.label}` : `${doc.label} — no unsaved changes`) : "Save — no open document"}
-          size={36}
+          size="sm"
           disabled={!doc?.canSave}
           onClick={() => doc?.save()}
         >
@@ -1402,7 +1402,7 @@ function Toolbar(props: {
         <IconButton
           label={doc && doc.canUndo ? `Undo ${doc.label} (Ctrl Z)` : "Undo — nothing to undo"}
           title={doc && doc.canUndo ? `Undo ${doc.label}` : "Undo — nothing to undo"}
-          size={36}
+          size="sm"
           disabled={!doc?.canUndo}
           onClick={() => doc?.undo()}
         >
@@ -1411,7 +1411,7 @@ function Toolbar(props: {
         <IconButton
           label={doc && doc.canRedo ? `Redo ${doc.label} (Ctrl Y)` : "Redo — nothing to redo"}
           title={doc && doc.canRedo ? `Redo ${doc.label}` : "Redo — nothing to redo"}
-          size={36}
+          size="sm"
           disabled={!doc?.canRedo}
           onClick={() => doc?.redo()}
         >
@@ -1424,11 +1424,11 @@ function Toolbar(props: {
         aria-label="Transform tools"
         style={{ borderLeft: "1px solid var(--m3-outline-variant)", paddingLeft: 8 }}
       >
-        <IconButton label="Select (V)" active={tool === "select"} onClick={() => setTool("select")} size={36}><MIcon name="nearby" size={20} /></IconButton>
-        <IconButton label="Move (W)" active={tool === "move"} onClick={() => setTool("move")} size={36}><MIcon name="open_with" size={20} /></IconButton>
-        <IconButton label="Rotate (E)" active={tool === "rotate"} onClick={() => setTool("rotate")} size={36}><MIcon name="rotate_right" size={20} /></IconButton>
-        <IconButton label="Scale (R)" active={tool === "scale"} onClick={() => setTool("scale")} size={36}><MIcon name="expand" size={20} /></IconButton>
-        <IconButton label="Snap" active={tool === "snap"} onClick={() => setTool(tool === "snap" ? "select" : "snap")} size={36}><MIcon name="grid_on" size={20} /></IconButton>
+        <IconButton label="Select (V)" active={tool === "select"} onClick={() => setTool("select")} size="sm"><MIcon name="nearby" size={20} /></IconButton>
+        <IconButton label="Move (W)" active={tool === "move"} onClick={() => setTool("move")} size="sm"><MIcon name="open_with" size={20} /></IconButton>
+        <IconButton label="Rotate (E)" active={tool === "rotate"} onClick={() => setTool("rotate")} size="sm"><MIcon name="rotate_right" size={20} /></IconButton>
+        <IconButton label="Scale (R)" active={tool === "scale"} onClick={() => setTool("scale")} size="sm"><MIcon name="expand" size={20} /></IconButton>
+        <IconButton label="Snap" active={tool === "snap"} onClick={() => setTool(tool === "snap" ? "select" : "snap")} size="sm"><MIcon name="grid_on" size={20} /></IconButton>
       </div>}
 
       {/* The transport (EU14). It was a segmented mode control, a split
@@ -1463,7 +1463,7 @@ function Toolbar(props: {
       
         <div className="ml-auto flex items-center gap-2">
         {show("modules") && <span
-          className="hidden h-7 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs lg:inline-flex"
+          className="hidden h-7 items-center gap-1 whitespace-nowrap rounded-[var(--fg-radius)] px-2.5 text-xs lg:inline-flex"
           style={{ background: "var(--m3-surface-1)", color: "var(--m3-on-surface-variant)" }}
           title="Enabled modules (content/modules.json)"
         >
@@ -1472,7 +1472,7 @@ function Toolbar(props: {
         {show("layout") && <span className="relative">
           <IconButton
             label="Layout menu (Ctrl Shift S saves)"
-            size={36}
+            size="sm"
             onClick={props.onToggleLayoutMenu}
             title="Layouts are saved per workspace; popped-out panels stay in sync"
           >
@@ -1592,7 +1592,7 @@ function LayoutMenuBody({ saved, onApply, onSave, onDelete, onReset, onClose }: 
               onClick={() => onDelete(n)}
               aria-label={`Delete layout ${n}`}
               title={`Delete layout ${n}`}
-              className="m3-focus rounded-full p-1 opacity-0 group-hover:opacity-100"
+              className="m3-focus rounded-[var(--fg-radius)] p-1 opacity-0 group-hover:opacity-100"
             >
               <MIcon name="delete" size={16} />
             </button>
@@ -1625,7 +1625,7 @@ function LayoutMenuBody({ saved, onApply, onSave, onDelete, onReset, onClose }: 
                   setNaming(false);
                 }
               }}
-              className="m3-focus h-9 rounded-full px-3 text-sm font-medium"
+              className="m3-focus h-9 rounded-[var(--fg-radius)] px-3 text-sm font-medium"
               style={{ background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }}
             >
               Save
@@ -1874,7 +1874,7 @@ function DebugTree(): React.JSX.Element {
       <button
         onClick={() => setPlayAutoRefresh(!autoRefresh)}
         aria-pressed={autoRefresh}
-        className="m3-focus flex h-9 items-center gap-3 rounded-full px-3 text-left text-sm"
+        className="m3-focus flex h-9 items-center gap-3 rounded-[var(--fg-radius)] px-3 text-left text-sm"
         style={{ color: "var(--m3-on-surface)" }}
       >
         <MIcon name={autoRefresh ? "check_box" : "check_box_outline_blank"} size={19} />

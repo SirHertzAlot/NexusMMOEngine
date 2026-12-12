@@ -94,7 +94,7 @@ function FieldInput({ spec, value, onChange }: { spec: FieldSpec; value: unknown
   if (spec.type === "number") {
     return <NumberInput value={value as number} onChange={onChange} />;
   }
-  return <Input className="h-9" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
+  return <Input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
 }
 
 export function ScenesPanel(): React.JSX.Element {
@@ -916,15 +916,15 @@ export function ScenesPanel(): React.JSX.Element {
           ) : (
             <div className="flex flex-col gap-2">
               <Label>Id</Label>
-              <Input className="h-9" value={node.id} readOnly />
+              <Input value={node.id} readOnly />
               <Label>Name</Label>
-              <Input className="h-9" value={node.name ?? ""} onChange={(e) => run("rename", (d) => setNodeProp(d, node.id, "name", e.target.value))} />
+              <Input value={node.name ?? ""} onChange={(e) => run("rename", (d) => setNodeProp(d, node.id, "name", e.target.value))} />
               <Label>Kind</Label>
               <Select size="md" value={node.kind ?? "group"} onChange={(e) => run("kind", (d) => setNodeProp(d, node.id, "kind", e.target.value))}>
                 {NODE_KINDS.map((k) => <option key={k}>{k}</option>)}
               </Select>
               <Label>Prefab</Label>
-              <Input className="h-9" value={node.prefab ?? ""} placeholder="e.g. camps/goblin" onChange={(e) => run("prefab", (d) => setNodeProp(d, node.id, "prefab", e.target.value))} />
+              <Input value={node.prefab ?? ""} placeholder="e.g. camps/goblin" onChange={(e) => run("prefab", (d) => setNodeProp(d, node.id, "prefab", e.target.value))} />
               {/* EB3: what this node takes from its prefab, and what it says
                   differently. The components below are the overrides. */}
               {node.prefab && (
@@ -939,7 +939,7 @@ export function ScenesPanel(): React.JSX.Element {
                   <Label>{key}</Label>
                   <div className="grid grid-cols-3 gap-1">
                     {[0, 1, 2].map((i) => (
-                      <Input key={i} type="number" className="h-9" aria-label={`${key} ${"xyz"[i]}`}
+                      <Input key={i} type="number" aria-label={`${key} ${"xyz"[i]}`}
                         value={String((node.transform?.[key] ?? (key === "scale" ? [1, 1, 1] : [0, 0, 0]))[i])}
                         onChange={(e) => Number.isFinite(Number(e.target.value)) && setVec(key, i, Number(e.target.value))} />
                     ))}

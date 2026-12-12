@@ -291,7 +291,7 @@ function ConsoleBody(): React.JSX.Element {
         {err && <p className="mt-1 text-xs text-red-400">{err}</p>}
         <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Server commands">
           {commands.map((c) => (
-            <button key={c} className="m3-focus rounded-full px-2.5 py-0.5 font-mono text-[11px]" style={{ background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }} onClick={() => setText(c + " ")}>{c}</button>
+            <button key={c} className="m3-focus rounded-[var(--fg-radius)] px-2.5 py-0.5 font-mono text-[11px]" style={{ background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }} onClick={() => setText(c + " ")}>{c}</button>
           ))}
         </div>
       </Card>

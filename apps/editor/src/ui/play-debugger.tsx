@@ -247,24 +247,24 @@ export function PlayDebugger({ client, url, lastStateAt, onHud }: PlayDebuggerPr
       content: (
         <>
           <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" className="h-7 px-2 text-xs" variant="secondary" onClick={() => toggleViewportFlag("wireframe")}>
+            <Button size="sm" className="px-2 text-xs" variant="secondary" onClick={() => toggleViewportFlag("wireframe")}>
               {wireframe ? "solid terrain" : "wireframe terrain"}
             </Button>
             <Button
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="px-2 text-xs"
               variant="secondary"
               onClick={cycleQuality}
               title={activeQuality?.detected ? `this GPU's preset: ${activeQuality.detected}` : "detecting the GPU…"}
             >
               quality: {quality === "auto" ? `auto (${activeQuality?.active ?? "…"})` : quality}
             </Button>
-            <Button size="sm" className="h-7 px-2 text-xs" variant="secondary" onClick={() => setShowcase((v) => !v)}>
+            <Button size="sm" className="px-2 text-xs" variant="secondary" onClick={() => setShowcase((v) => !v)}>
               {showcase ? "hide FX" : "FX showcase"}
             </Button>
             <Button
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="px-2 text-xs"
               variant={colliders ? "default" : "secondary"}
               title="Draw the server's collision bodies near you: boxes orange, spheres cyan, character capsules green"
               onClick={() => setColliders((v) => !v)}
@@ -272,12 +272,12 @@ export function PlayDebugger({ client, url, lastStateAt, onHud }: PlayDebuggerPr
             >
               {colliders ? "hide colliders" : "colliders"}
             </Button>
-            <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setMaximized((m) => !m)}>
+            <Button size="sm" className="px-2 text-xs" variant="outline" onClick={() => setMaximized((m) => !m)}>
               {maximized ? "restore view" : "maximize view"}
             </Button>
             <Button
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="px-2 text-xs"
               variant="outline"
               title="Toggle first-person view (V)"
               onClick={() => setView((v) => (v === "third" ? "first" : "third"))}
@@ -286,7 +286,7 @@ export function PlayDebugger({ client, url, lastStateAt, onHud }: PlayDebuggerPr
             </Button>
             <Button
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="px-2 text-xs"
               variant="outline"
               disabled={!frame || poppedRef.current?.isOpen}
               title={poppedRef.current?.isOpen ? "The view is already in a new window" : "Pop the game view out into a new window"}
@@ -321,14 +321,14 @@ export function PlayDebugger({ client, url, lastStateAt, onHud }: PlayDebuggerPr
           <div className="mb-2 flex gap-1.5">
             <Button
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="px-2 text-xs"
               variant="secondary"
               onClick={() => combat.select(client.playerEntity)}
               disabled={client.playerEntity === null}
             >
               my avatar
             </Button>
-            <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => combat.select(null)} disabled={!card}>
+            <Button size="sm" className="px-2 text-xs" variant="outline" onClick={() => combat.select(null)} disabled={!card}>
               clear
             </Button>
           </div>
@@ -385,10 +385,10 @@ export function PlayDebugger({ client, url, lastStateAt, onHud }: PlayDebuggerPr
       onViewChange={setView}
     >
       <div className="absolute left-2 top-2 z-10 flex items-center gap-2 rounded bg-background/80 p-2 text-xs">
-        <Button size="sm" className="h-7 px-2 text-xs" variant={placing ? "default" : "secondary"} onClick={() => setPlacing((p) => !p)}>
+        <Button size="sm" className="px-2 text-xs" variant={placing ? "default" : "secondary"} onClick={() => setPlacing((p) => !p)}>
           {placing ? "Placing: click the ground" : "Place at cursor"}
         </Button>
-        <select aria-label="asset to place" className="h-7 rounded border border-border bg-background px-1" value={spawnAsset} onChange={(e) => setSpawnAsset(e.target.value)}>
+        <select aria-label="asset to place" className="h-[22px] rounded border border-border bg-background px-1" value={spawnAsset} onChange={(e) => setSpawnAsset(e.target.value)}>
           {spawnNames.map((n) => (
             <option key={n} value={n}>
               {n}
@@ -474,7 +474,7 @@ function InterestPanel({ client }: { client: MirrorClient }): React.JSX.Element 
     <div className="flex flex-col gap-2 text-xs">
       <Button
         size="sm"
-        className="h-7 px-2 text-xs"
+        className="px-2 text-xs"
         variant="outline"
         onClick={() => {
           const next = !all;
