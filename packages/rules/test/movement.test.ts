@@ -6,11 +6,11 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { engineDefaults, loadRules, parseRules, RulesError } from "../src/index.js";
 
 /** The repo's content/rules (this file runs from packages/rules/dist/test). */
-const OUR_RULES = fileURLToPath(new URL("../../../../content/rules", import.meta.url));
+const OUR_RULES = contentPath("rules");
 
 describe("movement rules (content/rules/movement.json)", () => {
   it("our file says what the engine defaults say", () => {

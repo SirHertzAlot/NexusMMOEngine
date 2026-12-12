@@ -1,17 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { createEffectRuntime, migrateAsset } from "../src/index.js";
 
 const CHARGED_SHOT = migrateAsset(
-  JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/vfx/charged-shot.json", import.meta.url)), "utf8")),
+  JSON.parse(readFileSync(contentPath("vfx", "charged-shot.json"), "utf8")),
 );
 const FORCE_SHIELD = migrateAsset(
-  JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/vfx/force-shield.json", import.meta.url)), "utf8")),
+  JSON.parse(readFileSync(contentPath("vfx", "force-shield.json"), "utf8")),
 );
 const MEND_AURA = migrateAsset(
-  JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/vfx/mend-aura.json", import.meta.url)), "utf8")),
+  JSON.parse(readFileSync(contentPath("vfx", "mend-aura.json"), "utf8")),
 );
 
 describe("ManagedEffectRuntime", () => {

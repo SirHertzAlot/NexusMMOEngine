@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import {
   armourFactor,
   effectiveArmourHalf,
@@ -27,8 +27,8 @@ import {
   type Rules,
 } from "../src/index.js";
 
-/** The repo's content/rules (this file runs from packages/rules/dist/test). */
-const OUR_RULES = fileURLToPath(new URL("../../../../content/rules", import.meta.url));
+/** The repo's content/rules, wherever this file runs from (`ES7b`). */
+const OUR_RULES = contentPath("rules");
 
 function issuesOf(fn: () => unknown): string[] {
   try {

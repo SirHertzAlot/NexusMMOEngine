@@ -26,6 +26,7 @@
     "@mmo-engine/art": "0.1.0"
   },
   "devDependencies": {
+    "@mmo-engine/test-paths": "0.1.0",
     "@types/node": "^25.0.0",
     "typescript": "^5.6.3"
   }

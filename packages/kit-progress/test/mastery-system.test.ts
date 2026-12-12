@@ -4,14 +4,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { addComponent } from "bitecs";
 import { LocomotionMode } from "@mmo-engine/protocol";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { loadRules } from "@mmo-engine/rules";
 import { SimWorld } from "@mmo-engine/engine-core";
 import * as C from "@mmo-engine/engine-core";
 import { MasterySystem } from "../src/mastery-system.js";
 
 const DT = 1 / 30;
-const skills = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url))).skills;
+const skills = loadRules(contentPath("rules")).skills;
 
 function setup(): { sim: SimWorld; e: number; sys: MasterySystem; run(seconds: number): void } {
   SimWorld.resetEntityCursorForTesting();
@@ -71,7 +71,7 @@ describe("MasterySystem", () => {
 });
 
 describe("disciplines and familiarity (M4)", () => {
-  const all = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url)));
+  const all = loadRules(contentPath("rules"));
   const blade = all.disciplines.disciplines.find((d) => d.id === "bladeMaster")!;
   const make = () => {
     const sys = new MasterySystem(all.skills, () => 1000, all.disciplines.disciplines);

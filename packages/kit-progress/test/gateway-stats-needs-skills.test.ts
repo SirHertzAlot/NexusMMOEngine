@@ -5,7 +5,7 @@
 
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { decodeControl, MessageType, type StatsMessage } from "@mmo-engine/protocol";
 import { loadRules } from "@mmo-engine/rules";
 import { Gateway, SimWorld } from "@mmo-engine/engine-core";
@@ -14,7 +14,7 @@ import { HeadlessClient } from "@mmo-engine/engine-core/dist/test/net/headless-c
 import { makeCredentialStore, TEST_PASSWORD } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 import { MasterySystem } from "../src/mastery-system.js";
 
-const rules = loadRules(fileURLToPath(new URL("../../../../content/rules", import.meta.url)));
+const rules = loadRules(contentPath("rules"));
 
 let now = 0;
 let gw: Gateway | null = null;

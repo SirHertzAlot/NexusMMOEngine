@@ -7,7 +7,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import {
   computeStats,
   engineDefaults,
@@ -18,7 +18,7 @@ import {
   StatLayout,
 } from "../src/index.js";
 
-const OUR_RULES = fileURLToPath(new URL("../../../../content/rules", import.meta.url));
+const OUR_RULES = contentPath("rules");
 
 function issuesOf(fn: () => unknown): string[] {
   try {

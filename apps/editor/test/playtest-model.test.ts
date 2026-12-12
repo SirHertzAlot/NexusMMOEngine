@@ -2,6 +2,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { contentPath } from "@mmo-engine/test-paths";
 import {
   BLANK_SCENARIO,
   evaluateAssertions,
@@ -49,11 +51,11 @@ describe("validatePlaytest", () => {
 
 describe("shipped scenarios", () => {
   it("every file in content/playtests is valid and named after its file", () => {
-    const dir = new URL("../../../../content/playtests/", import.meta.url);
+    const dir = contentPath("playtests");
     const files = readdirSync(dir).filter((f) => f.endsWith(".playtest.json"));
     assert.ok(files.length >= 2);
     for (const f of files) {
-      const doc = JSON.parse(readFileSync(new URL(f, dir), "utf8")) as unknown;
+      const doc = JSON.parse(readFileSync(join(dir, f), "utf8")) as unknown;
       assert.deepEqual(validatePlaytest(doc, f.replace(".playtest.json", "")), [], f);
     }
   });

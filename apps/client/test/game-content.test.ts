@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { MEDIA_DOCS, MEDIA_DOC_NAMES, type GameContent } from "@mmo-engine/art/browser";
 import { combatMove, Move } from "@mmo-engine/protocol";
 import { applyGameContent, gameContent } from "../src/render/game-content.js";
@@ -12,7 +12,7 @@ import { FOOTSTEP_FALLBACK, Footsteps, footstepEvent, footstepStride } from "../
 
 const content = (): GameContent =>
   Object.fromEntries(
-    MEDIA_DOC_NAMES.map((n) => [n, JSON.parse(readFileSync(fileURLToPath(new URL(`../../../../content/${MEDIA_DOCS[n].file}`, import.meta.url)), "utf8"))]),
+    MEDIA_DOC_NAMES.map((n) => [n, JSON.parse(readFileSync(contentPath(`${MEDIA_DOCS[n].file}`), "utf8"))]),
   ) as GameContent;
 
 describe("game content", () => {

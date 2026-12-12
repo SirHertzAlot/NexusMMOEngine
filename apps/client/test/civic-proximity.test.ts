@@ -8,6 +8,7 @@ import "./i18n-setup.js";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import type { CivicFoundryView, CivicSiteView, CivicVeinView } from "@mmo-engine/protocol";
 import { t } from "../src/i18n.js";
 import { INITIAL_CIVIC_UI_STATE, type CivicUiState } from "../src/ui/civic-panel.js";
@@ -214,7 +215,7 @@ describe("hasCloserWorldTarget", () => {
 describe("civic-panel HUD placement", () => {
   it("places civic-panel in DEFAULT_LAYOUT and content/ui/hud.json without overlapping bag-panel", () => {
     const raw = JSON.parse(
-      readFileSync(new URL("../../../../content/ui/hud.json", import.meta.url), "utf8"),
+      readFileSync(contentPath("ui", "hud.json"), "utf8"),
     ) as unknown;
     const hudJson = loadHudLayout(raw);
 

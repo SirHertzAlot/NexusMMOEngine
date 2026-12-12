@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { SHADING_KINDS, SHADING_OPT_OUTS, SHADING_OUTLINE_OPT_OUTS } from "@mmo-engine/art/browser";
 import { defaultToonRampRows, toonOf } from "../src/render/toon/toon-material.js";
 import {
@@ -121,7 +121,7 @@ describe("cel outlines on world geometry", () => {
 
 describe("the authored cel ramp", () => {
   it("the client's fallback ramp matches the content's toon.ramp (no drift)", () => {
-    const doc = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/materials/materials.json", import.meta.url)), "utf8"));
+    const doc = JSON.parse(readFileSync(contentPath("materials", "materials.json"), "utf8"));
     assert.deepEqual(defaultToonRampRows(), doc.toon.ramp);
   });
 });

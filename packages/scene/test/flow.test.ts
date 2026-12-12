@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import {
   addFlowEdge,
   addFlowNode,
@@ -15,7 +16,7 @@ import {
 } from "../src/index.js";
 
 const game = (): FlowDoc =>
-  JSON.parse(readFileSync(new URL("../../../../content/flow/game.flow.json", import.meta.url), "utf8")) as FlowDoc;
+  JSON.parse(readFileSync(contentPath("flow", "game.flow.json"), "utf8")) as FlowDoc;
 
 describe("game.flow.json", () => {
   it("is valid with every node reachable", () => {

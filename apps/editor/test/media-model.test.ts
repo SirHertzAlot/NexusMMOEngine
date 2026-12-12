@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { DEFAULT_LOCOMOTION, validateLocomotion, validateAnimationDoc, type AnimationManifest } from "@mmo-engine/art";
 import { DEFAULT_COMBAT_MOVES, Move, validateCombatMoves, type CombatMove } from "@mmo-engine/protocol";
 import { addGait, checkAgainstRig, clipUsage, removeGait, setDuration, setGait, setMarker, stateGraph, stateOf, toFrame, toSec, toggleHit, toggleWindow } from "../src/media-model.js";
@@ -75,7 +75,7 @@ describe("locomotion editing", () => {
     assert.equal(edges.find((e) => e.from === "ground:1" && e.to === "ground:0")!.fade, 0.3);
   });
   it("the shipped animation document validates", () => {
-    const doc = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/animation/animations.json", import.meta.url)), "utf8"));
+    const doc = JSON.parse(readFileSync(contentPath("animation", "animations.json"), "utf8"));
     assert.deepEqual(validateAnimationDoc(doc), []);
   });
 });

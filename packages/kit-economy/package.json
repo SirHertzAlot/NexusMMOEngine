@@ -26,6 +26,7 @@
     "@mmo-engine/kit-combat": "0.1.0",
     "@mmo-engine/kit-dungeons": "0.1.0",
     "@mmo-engine/kit-quests": "0.1.0",
+    "@mmo-engine/test-paths": "0.1.0",
     "@types/better-sqlite3": "^9.6.0"
   },
   "sideEffects": false

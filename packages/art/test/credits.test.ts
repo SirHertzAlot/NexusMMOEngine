@@ -2,12 +2,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import { parseCredits } from "../src/credits.js";
 import { naturalSizeM } from "../src/convert/natural-size.js";
 import { entryFile, fitGlb, glbStats, importSlug } from "../src/convert/import-glb-packs.js";
 import { writeGlb } from "../src/convert/glb-textures.js";
 
-const credits = JSON.parse(readFileSync(new URL("../../../../content/credits.json", import.meta.url), "utf8")) as unknown;
+const credits = JSON.parse(readFileSync(contentPath("credits.json"), "utf8")) as unknown;
 
 describe("credits.json", () => {
   it("parses, with an author, licence and text per entry", () => {

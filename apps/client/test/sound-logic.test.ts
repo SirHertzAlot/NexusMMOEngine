@@ -3,6 +3,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contentPath } from "@mmo-engine/test-paths";
 import {
   attenuation,
   eventFiles,
@@ -150,7 +151,7 @@ describe("parseAudioBank", () => {
   it("reads nothing as an empty bank", () => assert.deepEqual(parseAudioBank(undefined).bank.events, []));
 
   it("reads the repository's content/audio/events.json without dropping anything", () => {
-    const raw = JSON.parse(readFileSync(new URL("../../../../content/audio/events.json", import.meta.url), "utf8")) as unknown;
+    const raw = JSON.parse(readFileSync(contentPath("audio", "events.json"), "utf8")) as unknown;
     const { bank, errors } = parseAudioBank(raw);
     assert.deepEqual(errors, []);
     const bus = (n: string): string | undefined => bank.events.find((e) => e.name === n)?.bus;

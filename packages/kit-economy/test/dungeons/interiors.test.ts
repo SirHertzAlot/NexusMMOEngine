@@ -5,8 +5,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { defineQuery } from "bitecs";
 import { fnv1a32 } from "@mmo-engine/picg";
 import {
@@ -20,7 +19,7 @@ import { CELL_M, DungeonInstance, type InstanceLayout, type InteriorSpawn, inter
 import { defaultDungeonWorld } from "../../src/dungeons/default-world.js";
 import { makeCredentialStore } from "@mmo-engine/engine-core/dist/test/net/auth-harness.js";
 
-const content = loadInteriorContent(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../content/synthesis"));
+const content = loadInteriorContent(contentPath("synthesis"));
 const TOL = 1e-6;
 /** Transform fields are float32 in the world, so a stored value sits within this of its spawn. */
 const STORE_TOL = 1e-4;

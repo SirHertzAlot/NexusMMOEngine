@@ -7,11 +7,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { contentPath } from "@mmo-engine/test-paths";
 import { getAt } from "../src/rules-control.js";
 import { TOWN_FORMS } from "../src/town-rules.js";
 
-const RULES = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../content/settlements/rules.json", import.meta.url)), "utf8")) as Record<string, unknown>;
+const RULES = JSON.parse(readFileSync(contentPath("settlements", "rules.json"), "utf8")) as Record<string, unknown>;
 /** Left to the tree: they are records of rows, not values. */
 const TREE_ONLY = new Set(["mastery.professions"]);
 

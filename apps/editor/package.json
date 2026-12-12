@@ -20,6 +20,7 @@
   },
   "description": "Rogue Engine Editor customization: dockable ECS inspector, local-server play mode, and art asset pipeline — one shell, three inspectors",
   "devDependencies": {
+    "@mmo-engine/test-paths": "0.1.0",
     "@types/node": "^20.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
