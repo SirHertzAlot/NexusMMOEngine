@@ -150,7 +150,7 @@ export function AudioPanel(): React.JSX.Element {
                 role="option"
                 aria-selected={on}
                 onClick={() => setSelected(e.name)}
-                className="m3-focus flex h-8 w-full items-center gap-2 rounded-full px-3 font-mono text-xs"
+                className="m3-focus flex h-[24px] w-full items-center gap-2 rounded-[var(--fg-radius)] px-3 font-mono text-xs"
                 style={on ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" } : { color: "var(--m3-on-surface)" }}
               >
                 <MIcon name="audio_file" size={15} />{e.name}
@@ -171,7 +171,7 @@ export function AudioPanel(): React.JSX.Element {
               <span className="text-[12px]" style={{ color: "var(--m3-on-surface-variant)" }} role="status" aria-label="Last audition">{lastPlay}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <Field label="Name"><Input className="h-9" value={event.name} onChange={(e) => rename(e.target.value)} /></Field>
+              <Field label="Name"><Input value={event.name} onChange={(e) => rename(e.target.value)} /></Field>
               <Field label="Bus">
                 <Select size="md" value={event.bus} onChange={(e) => patch({ bus: e.target.value as EventBus })}>
                   {EVENT_BUSES.map((b) => <option key={b}>{b}</option>)}

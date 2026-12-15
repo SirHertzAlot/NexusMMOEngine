@@ -115,7 +115,7 @@ export function PlaytestsPanel(): React.JSX.Element {
           {list.length === 0 && <li className="px-2 py-1 text-xs" style={dim}>No scenarios yet. Name one below.</li>}
         </ul>
         <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-          <Input className="h-8 font-mono" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="new-scenario" aria-label="New scenario name" />
+          <Input className="font-mono" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="new-scenario" aria-label="New scenario name" />
           <Button size="sm" type="submit">New</Button>
         </form>
       </div>
@@ -195,7 +195,7 @@ function ScenarioView({ entry, onChanged }: { entry: ScenarioEntry; onChanged: (
   const field = (label: string, key: "seed" | "bots" | "durationTicks"): React.JSX.Element => (
     <label className="flex flex-col gap-0.5 text-xs" style={dim}>
       {label}
-      <Input className="h-8 font-mono" style={{ width: 112 }} value={String(doc[key])} inputMode="numeric" onChange={(e) => setDoc({ ...doc, [key]: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
+      <Input className="font-mono" style={{ width: 112 }} value={String(doc[key])} inputMode="numeric" onChange={(e) => setDoc({ ...doc, [key]: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
     </label>
   );
   const hist = entry.history;
@@ -222,7 +222,7 @@ function ScenarioView({ entry, onChanged }: { entry: ScenarioEntry; onChanged: (
           {field("Duration (ticks, 30/s)", "durationTicks")}
           <label className="flex min-w-48 flex-1 flex-col gap-0.5 text-xs" style={dim}>
             Description
-            <Input className="h-8" value={doc.description ?? ""} onChange={(e) => setDoc({ ...doc, description: e.target.value })} />
+            <Input value={doc.description ?? ""} onChange={(e) => setDoc({ ...doc, description: e.target.value })} />
           </label>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">

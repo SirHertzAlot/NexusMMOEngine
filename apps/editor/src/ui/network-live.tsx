@@ -108,8 +108,8 @@ export function EdgeRoutesPanel(): React.JSX.Element {
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} style={{ borderBottom: "1px solid var(--m3-outline-variant)" }}>
-                <td className="px-1"><Input className="h-8 font-mono" value={r.packetType} aria-label={`Packet type ${i + 1}`} onChange={(e) => patch(i, { packetType: e.target.value })} /></td>
-                <td className="px-1"><Input className="h-8 font-mono" value={r.destination} aria-label={`Destination ${i + 1}`} onChange={(e) => patch(i, { destination: e.target.value })} /></td>
+                <td className="px-1"><Input className="font-mono" value={r.packetType} aria-label={`Packet type ${i + 1}`} onChange={(e) => patch(i, { packetType: e.target.value })} /></td>
+                <td className="px-1"><Input className="font-mono" value={r.destination} aria-label={`Destination ${i + 1}`} onChange={(e) => patch(i, { destination: e.target.value })} /></td>
                 <td className="px-2"><Badge tone={r.destination === "core" ? "info" : "default"}>{r.destination === "core" ? "core" : "edge module"}</Badge></td>
                 <td><Button size="sm" variant="ghost" aria-label={`Remove route ${i + 1}`} onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>✕</Button></td>
               </tr>

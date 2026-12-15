@@ -1,8 +1,9 @@
 /**
  * Before/after preview for the 2026 editor design language.
  *
- * Mounts the REAL Material 3 ECS panel and the REAL Forge inspector over
- * one fixture snapshot, so the two shots differ only in presentation.
+ * Mounts the REAL ECS panel and the REAL entity inspector over one
+ * fixture snapshot, so the two shots differ only in presentation. Until
+ * EU16 they also differed in theme; there is one language now.
  * Nothing here reimplements a panel; the fixture is the only thing this
  * file adds, and it is fed through the shipped `EcsInspector`
  * view-model, so every value on screen was projected by production code.
@@ -60,19 +61,16 @@ const fixture = (): EntitySnapshot => SNAPSHOT;
 
 function Frame({
   title,
-  theme,
+  shot,
   children,
 }: {
   title: string;
-  theme: "m3" | "forge";
+  /** Which half of the photograph this is. */
+  shot: "before" | "after";
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <section
-      data-shot={theme === "m3" ? "before" : "after"}
-      data-theme={theme}
-      style={{ width: 560 }}
-    >
+    <section data-shot={shot} style={{ width: 560 }}>
       <h2
         style={{
           font: "600 11px/1.4 system-ui, sans-serif",
@@ -88,7 +86,7 @@ function Frame({
         style={{
           height: 760,
           overflow: "hidden",
-          background: theme === "forge" ? "var(--fg-canvas)" : "var(--m3-surface)",
+          background: "var(--fg-canvas)",
         }}
       >
         {children}
@@ -98,15 +96,16 @@ function Frame({
 }
 
 function Preview(): React.JSX.Element {
-  // Both halves live in one document: forge.css is written as attribute
-  // selectors, so each half carries its own theme and the comparison is
-  // one photograph rather than two.
+  // Until EU16 the two halves carried different themes and this was a
+  // before/after of a reskin. There is one design language now, so what
+  // the photograph compares is what it should always have compared: two
+  // ways of showing one entity, in one language, over one snapshot.
   return (
     <div style={{ display: "flex", gap: 24, padding: 24, alignItems: "flex-start" }}>
-      <Frame title="Today · Material 3" theme="m3">
+      <Frame title="The ECS panel" shot="before">
         <EcsInspectorPanel fixture={fixture} initialSelected="13" />
       </Frame>
-      <Frame title="Rebuilt · Forge" theme="forge">
+      <Frame title="The entity inspector · EU3" shot="after">
         <ForgeEntityInspector fixture={fixture} initialSelected="13" />
       </Frame>
     </div>

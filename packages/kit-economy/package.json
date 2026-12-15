@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node ../../scripts/dep-build.mjs @mmo-engine/engine-core && node ../../scripts/dep-build.mjs @mmo-engine/kit-combat && node ../../scripts/dep-build.mjs @mmo-engine/kit-quests && node ../../scripts/dep-build.mjs @mmo-engine/kit-dungeons && tsc -p tsconfig.json",
-    "test": "npm run build && node --expose-gc --test --test-force-exit \"dist/test/**/*.test.js\""
+    "test": "npm run build && node --expose-gc --test \"dist/test/**/*.test.js\""
   },
   "types": "dist/src/index.d.ts",
   "version": "0.1.0",
