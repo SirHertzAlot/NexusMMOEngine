@@ -58,7 +58,21 @@ export type WidgetScope =
   | "project";
 
 export type PanelHome =
-  | { readonly where: "stage"; readonly workspace: ForgeWorkspace }
+  | {
+      readonly where: "stage";
+      readonly workspace: ForgeWorkspace;
+      /**
+       * Where it sits in the workspace's viewport switch. A workspace
+       * with one stage shows no switch; `0` is what opens.
+       */
+      readonly order: number;
+      /**
+       * What the switch calls it. Two modules both contribute a panel
+       * titled "Viewport" — true of each on its own, useless beside the
+       * other — so the switch names them, not the panels.
+       */
+      readonly label: string;
+    }
   | { readonly where: "inspector" }
   | { readonly where: "dock"; readonly tab: string }
   | {
@@ -69,7 +83,8 @@ export type PanelHome =
       readonly group: string;
     };
 
-const stage = (workspace: ForgeWorkspace): PanelHome => ({ where: "stage", workspace });
+const stage = (workspace: ForgeWorkspace, label: string, order = 0): PanelHome =>
+  ({ where: "stage", workspace, order, label });
 const dock = (tab: string): PanelHome => ({ where: "dock", tab });
 const widget = (workspace: ForgeWorkspace, scope: WidgetScope, group: string): PanelHome =>
   ({ where: "widget", workspace, scope, group });
@@ -81,12 +96,20 @@ const widget = (workspace: ForgeWorkspace, scope: WidgetScope, group: string): P
  * renames one fails the catalogue test rather than losing its panel.
  */
 export const PANEL_HOMES: Readonly<Record<string, PanelHome>> = {
-  // ---- stages: one surface per workspace, always on screen ----
-  "authoring.design": stage("design"),
-  play: stage("runtime"),
-  "ecs-systems": stage("code"),
-  changes: stage("git"),
-  "hud.editor": stage("uikit"),
+  // ---- stages: the surface a workspace opens on, always on screen ----
+  //
+  // Design has three, which is the reference's own viewport switch
+  // (SCENE · GAME · PREFAB) read onto what we have: the authoring view,
+  // the ECS viewport and the terrain viewport are three ways of looking
+  // at the same world, not three places to be. Putting them in a modal
+  // would have been the catalogue's first obvious mistake.
+  "authoring.design": stage("design", "Authoring", 0),
+  ecs: stage("design", "Scene", 1),
+  terrain: stage("design", "World", 2),
+  play: stage("runtime", "Play"),
+  "ecs-systems": stage("code", "Systems"),
+  changes: stage("git", "Changes"),
+  "hud.editor": stage("uikit", "HUD layout"),
 
   // ---- the right dock, which follows the selection ----
   "ecs-forge": { where: "inspector" },
@@ -96,10 +119,7 @@ export const PANEL_HOMES: Readonly<Record<string, PanelHome>> = {
   "ecs-integrations": dock("integrations"),
 
   // ---- widgets: summoned over the viewport, scoped, dismissed ----
-  // The scene itself. The viewport is the stage, so the other views of
-  // it are summoned beside it rather than replacing it.
-  ecs: widget("design", "project", "Scene"),
-  terrain: widget("design", "world", "Scene"),
+  // The scene's documents, beside the viewport rather than replacing it.
   "scenes.document": widget("design", "project", "Scene"),
   "flow.graph": widget("design", "project", "Scene"),
 
@@ -191,12 +211,17 @@ export function widgetsFor(
   return out;
 }
 
-/** The panel that is a workspace's stage, if the modules contribute one. */
+/** A workspace's stages, in switch order. Empty when no module contributes one. */
+export function stagesOf(workspace: ForgeWorkspace): string[] {
+  return Object.entries(PANEL_HOMES)
+    .filter(([, home]) => home.where === "stage" && home.workspace === workspace)
+    .sort((a, b) => (a[1] as { order: number }).order - (b[1] as { order: number }).order)
+    .map(([id]) => id);
+}
+
+/** The stage a workspace opens on. */
 export function stageOf(workspace: ForgeWorkspace): string | null {
-  for (const [id, home] of Object.entries(PANEL_HOMES)) {
-    if (home.where === "stage" && home.workspace === workspace) return id;
-  }
-  return null;
+  return stagesOf(workspace)[0] ?? null;
 }
 
 /**

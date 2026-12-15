@@ -26,6 +26,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   FORGE_WORKSPACES, PANEL_HOMES, catalogueProblems, homeFor, isCatalogued, stageOf, widgetsFor,
+  stagesOf,
 } from "../src/ui/widget-catalogue.js";
 
 // Compiled from apps/editor/dist/test.
@@ -73,14 +74,28 @@ describe("the widget catalogue (EP1)", () => {
     }
   });
 
-  it("gives a workspace one stage, not two", () => {
-    const seen = new Map<string, string>();
-    for (const [id, home] of Object.entries(PANEL_HOMES)) {
-      if (home.where !== "stage") continue;
-      const already = seen.get(home.workspace);
-      assert.equal(already, undefined, `${home.workspace} has both "${already}" and "${id}" as its stage`);
-      seen.set(home.workspace, id);
+  it("orders a workspace's stages, and never ties two for first", () => {
+    for (const w of FORGE_WORKSPACES) {
+      const orders = Object.values(PANEL_HOMES)
+        .filter((h) => h.where === "stage" && h.workspace === w.id)
+        .map((h) => (h as { order: number }).order);
+      assert.equal(new Set(orders).size, orders.length, `${w.label} has two stages at the same position`);
     }
+  });
+
+  it("names each stage in the switch, since two panels share a title", () => {
+    const labels = Object.values(PANEL_HOMES)
+      .filter((h) => h.where === "stage")
+      .map((h) => (h as { label: string }).label);
+    assert.equal(new Set(labels).size, labels.length, "two stages are labelled the same");
+    for (const l of labels) assert.ok(l.length > 0, "a stage has no label");
+  });
+
+  it("reads the Design viewport switch in the reference's order", () => {
+    // The three viewports are three ways of looking at one world, so
+    // they are stages behind a switch, never widgets in a modal.
+    assert.deepEqual(stagesOf("design"), ["authoring.design", "ecs", "terrain"]);
+    for (const id of ["ecs", "terrain"]) assert.equal(homeFor(id).where, "stage");
   });
 
   it("puts the data grid and the customization panes on the widget layer", () => {

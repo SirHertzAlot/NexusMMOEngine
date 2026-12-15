@@ -549,6 +549,15 @@ colours obey is a palette swap.**
   home with no panel. An uncatalogued panel is not dropped either: it
   comes back under `Unsorted`, which is a word a person will report.
 
+  The catalogue's first obvious mistake would have been making the ECS
+  and terrain viewports widgets, because they are panels like any
+  other. They are not places to be; they are three ways of looking at
+  one world, and the reference draws exactly that as a viewport switch
+  (SCENE · GAME · PREFAB). So a workspace may have several stages in an
+  order, and the catalogue names them — two of those panels are both
+  titled "Viewport", which is true of each alone and useless beside the
+  other.
+
   The strip over the viewport shows what the live scopes cover and puts
   the rest behind one popup, because "contextual" must not come to mean
   "unreachable". `ui/forge/capture-widgets.mjs` drives the real shell

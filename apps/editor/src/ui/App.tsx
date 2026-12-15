@@ -37,7 +37,7 @@ import { PreferencesDialog, ProfileDialog, ShellDialog } from "./shell-dialogs.j
 import { anyUnsaved, canExport, canImport, exportActive, importActive, popOutPanel, revertActive, screenshotViewport } from "./shell-actions.js";
 import { SHELL } from "./shell-composition.js";
 import {
-  FORGE_WORKSPACES, homeFor, stageOf, type ForgeWorkspace, type WidgetScope,
+  FORGE_WORKSPACES, homeFor, stageOf, stagesOf, type ForgeWorkspace, type WidgetScope,
 } from "./widget-catalogue.js";
 import { WidgetLayer, WidgetStrip, type WidgetPanel } from "./forge-widgets.js";
 import { closeAllWidgets, openWidget } from "./widget-stack.js";
@@ -338,6 +338,11 @@ export function App(): React.JSX.Element {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const panels = React.useMemo(() => widgetPanels(), [registryVersion]);
 
+  // EP1: which stage of the current workspace is up. The reference's
+  // own viewport switch (SCENE · GAME · PREFAB) read onto what we have:
+  // Design's three viewports are three ways of looking at one world.
+  const [stageId, setStageId] = React.useState<string | null>(null);
+
   // EP1: which of the five workspaces the command bar shows as current.
   // It is state rather than a derivation of `workspace`, because a widget
   // opened over the Design viewport changes `workspace` (so the details
@@ -352,11 +357,12 @@ export function App(): React.JSX.Element {
   });
 
   /** The panel that is this workspace's stage, if a module contributes it. */
+  const stageIds = React.useMemo(() => stagesOf(forge), [forge]);
   const stagePanel = React.useMemo(() => {
-    const id = stageOf(forge);
+    const id = stageId !== null && stageIds.includes(stageId) ? stageId : stageOf(forge);
     return id === null ? null : (PANEL_INDEX.get(id) ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forge, registryVersion]);
+  }, [forge, stageId, stageIds, registryVersion]);
 
   /**
    * The scopes that are live, which decides what the strip offers.
@@ -388,9 +394,19 @@ export function App(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registryVersion]);
 
+  /** Switch which of a workspace's stages is up, without leaving it. */
+  function pickStage(id: string): void {
+    const panel = PANEL_INDEX.get(id);
+    if (panel === undefined) return;
+    setStageId(id);
+    React.startTransition(() => setWorkspace(panel.workspace));
+    setView(panel.view);
+  }
+
   function pickForge(id: ForgeWorkspace): void {
     closeAllWidgets();
     setForge(id);
+    setStageId(null);
     const stage = stageOf(id);
     const panel = stage === null ? undefined : PANEL_INDEX.get(stage);
     if (panel !== undefined) {
@@ -908,6 +924,35 @@ export function App(): React.JSX.Element {
               {FORGE_WORKSPACES.find((w) => w.id === forge)?.label ?? forge}
               {stagePanel === null ? "" : ` · ${stagePanel.title.toLowerCase()}`}
             </span>
+            {stageIds.length > 1 && (
+              <nav
+                aria-label="Viewport"
+                className="ml-2 flex items-center gap-0.5 rounded-[var(--fg-radius-chip)] border p-0.5"
+                style={{ borderColor: "var(--fg-line)" }}
+              >
+                {stageIds.map((id) => {
+                  const panel = PANEL_INDEX.get(id);
+                  const home = homeFor(id);
+                  if (panel === undefined || home.where !== "stage") return null;
+                  const on = panel.view === (stagePanel?.view ?? "");
+                  return (
+                    <button
+                      key={id}
+                      aria-current={on ? "page" : undefined}
+                      onClick={() => pickStage(id)}
+                      className="m3-focus flex h-[20px] items-center rounded-[var(--fg-radius-chip)] px-2 font-mono text-[9px] uppercase tracking-[0.14em]"
+                      style={
+                        on
+                          ? { background: "color-mix(in srgb, var(--fg-accent) 16%, transparent)", color: "var(--fg-accent)" }
+                          : { background: "transparent", color: "var(--fg-text-faint)" }
+                      }
+                    >
+                      {home.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
             <span className="ml-auto flex items-center gap-0.5">
               <ViewportOptions />
             </span>
