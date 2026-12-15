@@ -313,8 +313,14 @@ body {
   background-image: var(--fg-backdrop);
   background-size: cover;
   background-position: center;
-  opacity: 0.28;
-  filter: saturate(0.7);
+  /* Fixed to the viewport, so every empty surface is a window onto one
+   * backdrop rather than its own cropped photograph. Without this a
+   * 200px panel shows a recognisable slice of a picture, which reads as
+   * a picture; with it the same panel shows the part of the room that
+   * happens to be behind it. */
+  background-attachment: fixed;
+  opacity: 0.16;
+  filter: saturate(0.6);
   pointer-events: none;
 }
 
