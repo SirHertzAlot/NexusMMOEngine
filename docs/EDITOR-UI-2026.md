@@ -231,7 +231,12 @@ as described: a token remap plus a chrome pass, no component rewrite,
 finished in `EU12`-`EU16`, with 38 canvas and category colours left that
 a `var()` cannot reach from a 2D context (`EU17`).
 
-The half it got wrong is the geometry. Colour reaches a panel through a
+The half it got wrong is the geometry, and one line of it was wrong
+twice over: the 126 hex values were called "a known cleanup list, not a
+blocker", and when `EU16` re-counted them at 38 they were written off as
+unreachable from CSS. `EU17` showed they were not — see its slice below.
+
+The geometry. Colour reaches a panel through a
 token; **a shape does not, because a shape is written in the component**
 — `rounded-md`, `h-10`, `text-sm`, spelled by hand in ninety files. So
 the editor could take every new colour and still be the wrong shape, and
@@ -379,6 +384,36 @@ colours obey is a palette swap.**
   22px, input 24px, select 20px, radius 4px and 2px, body 11px), with
   before/after shots of four workspaces. The source half alone would
   have passed this slice happily on the day it was most wrong.
+
+- **EU17** — the colours the editor *draws*. This slice was booked on a
+  premise that turned out to be wrong, and the correction is the useful
+  part: a canvas takes `ctx.fillStyle = "#f59e0b"` and not a `var()`, so
+  these looked unreachable — but that is a fact about how a colour is
+  **used**, and it says nothing about where the colour is **declared**.
+  All 32 are forge.css names now, read out once through
+  `getComputedStyle` by `ui/data-palette.ts`, which is also where each
+  one says what it marks.
+
+  Sweeping for them found colours nobody had counted, because they were
+  not hex: six box-shadows and five dialog scrims written as `rgba()`
+  inside inline styles. Two of those scrims were 0.4 and the other three
+  0.5, which is not a decision anyone made — it is the fourth person to
+  copy a line. One `--fg-scrim`.
+
+  One thing changed appearance, on purpose: the curve editor in the
+  particle panel is vendored (MIT, three.quarks-editor) and its defaults
+  are for a white page, so it had been drawing a black curve with red
+  handles on white inside a dark editor. The language is handed to it at
+  the call site; the vendored file is untouched, so the next update from
+  upstream is still clean.
+
+  Everything else is pixel-identical: 230 of 6,400,000 pixels differ
+  across four workspaces, all of them in the branch chip. The gate that
+  matters is `capture-palette.mjs`, which serves the palette sheet twice
+  — the second time with three tokens overridden — and fails unless the
+  canvas came out different. **A picture of a palette proves nothing: the
+  colours in it would look identical if they were still written into the
+  code.**
 
   One correction while here: the "126 hand-written hex values" this plan
   has carried since `EU1` is not what remains. `EU11` took the 96 chrome

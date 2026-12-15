@@ -71,7 +71,7 @@ export interface DataTableProps<R> {
   className?: string;
 }
 
-const PICKED = "#2b2f4a";
+const PICKED = "var(--fg-row-picked)";
 const HEAD_BG = "var(--m3-surface-2)";
 
 export function DataTable<R>(props: DataTableProps<R>): React.JSX.Element {

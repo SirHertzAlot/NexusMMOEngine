@@ -417,6 +417,18 @@ fails a primitive that states a size of its own, and fails a panel that
 writes a height onto a shared control — which is what 46 of them used to
 do, back when the default was too tall.
 
+The colours the editor *draws* go the same way, by a route that took a
+slice to find. A canvas takes a colour as a string, not as a `var()`, so
+district fills, the world map's marks and a chart's ink looked like
+things CSS could not reach. They are declared in `forge.css` like any
+other token and read out of it once, through `getComputedStyle`, by
+`ui/data-palette.ts` — 32 names, each saying what it marks. Change one
+there and the canvas follows on reload; `test/data-palette.test.ts`
+fails a name nothing declares **and** a declaration nothing draws with,
+and `ui/forge/capture-palette.mjs` proves the canvas is really reading
+the stylesheet by overriding three tokens and failing if the drawing
+does not change.
+
 ## 2g. Turning a module off (ROADMAP EB9)
 
 `dependsOn` makes the module set a graph, and the server fails the boot

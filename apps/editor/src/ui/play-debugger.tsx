@@ -463,7 +463,7 @@ function InterestPanel({ client }: { client: MirrorClient }): React.JSX.Element 
         const on = client.interestSectors.has(`${cx + dx},${cz + dz}`);
         cells.push(
           <rect key={`${dx},${dz}`} x={(dx + R) * CELL} y={(dz + R) * CELL} width={CELL - 1} height={CELL - 1}
-            fill={dx === 0 && dz === 0 ? "currentColor" : on ? "rgb(56 189 248 / 0.6)" : "rgb(148 163 184 / 0.15)"} />,
+            fill={dx === 0 && dz === 0 ? "currentColor" : on ? "var(--fg-mark-chunk-on)" : "var(--fg-mark-chunk-off)"} />,
         );
       }
     }

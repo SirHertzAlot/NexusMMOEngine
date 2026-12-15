@@ -210,7 +210,7 @@ export function ScalePanel(): React.JSX.Element {
 
         <section className="flex min-h-0 flex-col gap-2 rounded-xl p-3" style={box} aria-label="Scale gauge">
           <SectionLabel>Gauge: typical height next to a 1.8 m character</SectionLabel>
-          <div className="h-56 overflow-hidden rounded-lg" style={{ background: "#0b1020" }}>
+          <div className="h-56 overflow-hidden rounded-lg" style={{ background: "var(--fg-mark-outline)" }}>
             {gauge ? <GaugeCanvas gauge={gauge} /> : <p className="p-3 text-xs" style={dim}>{models === null ? "Reading the art catalog…" : ""}</p>}
           </div>
           {models !== null && models.length === 0 && <p className="text-xs" style={dim}>No art catalog here (the local assets folder is missing), so there are no models to size.</p>}

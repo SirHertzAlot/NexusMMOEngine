@@ -64,7 +64,7 @@ export function FlowPreviewPane(props: FlowPreviewPaneProps): React.JSX.Element 
       )}
       <div
         className="flex min-h-[360px] flex-1 items-center justify-center overflow-auto rounded-md border"
-        style={{ borderColor: "var(--m3-outline-variant)", background: "#000" }}
+        style={{ borderColor: "var(--m3-outline-variant)", background: "var(--fg-viewport-bg)" }}
       >
         {props.target ? (
           <iframe

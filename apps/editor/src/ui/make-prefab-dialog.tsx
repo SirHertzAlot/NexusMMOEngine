@@ -65,7 +65,7 @@ export function MakePrefabDialog(props: MakePrefabDialogProps): React.JSX.Elemen
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: "rgba(0, 0, 0, 0.5)" }}
+      style={{ background: "var(--fg-scrim)" }}
       role="dialog"
       aria-label="Make prefab"
       data-testid="make-prefab-dialog"

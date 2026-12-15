@@ -1,7 +1,8 @@
 /**
  * World map overview for the Terrain tab (ROADMAP E9): the whole baked
- * world, the loaded area (cyan), the camera (white), the spawn (gold) and
- * the region grid; a highlighted region is the one regenerate would
+ * world, the loaded area, the camera, the spawn and the region grid, each
+ * in its own named colour from `data-palette.ts` rather than a hex
+ * written here (EU17); a highlighted region is the one regenerate would
  * replace. Click to jump the area there. Drawing only: the picture and
  * every coordinate come from inspectors/world-map.ts.
  */
@@ -11,6 +12,7 @@ import { groundColors } from "@mmo-engine/client/render";
 import { describeAt, mapToWorld, rangeMetres, shadeMap, worldToMap, type AreaRef, type ChunkRange } from "../inspectors/world-map.js";
 import { areaRange } from "../inspectors/world-map.js";
 import type { WorldOverview } from "../terrain/terrain-api.js";
+import { readPalette } from "./data-palette.js";
 
 export function WorldMapView({
   world,
@@ -64,21 +66,22 @@ export function WorldMapView({
       ctx.lineWidth = lw;
       ctx.strokeRect(a, b, c - a, d - b);
     };
-    for (const r of world.regions) rect(r.range, "rgba(255,255,255,0.35)", null, 1);
-    if (highlight) rect(highlight, "#f59e0b", "rgba(245,158,11,0.18)", 2);
-    if (area) rect(areaRange(area), "#22d3ee", "rgba(34,211,238,0.15)", 2);
+    const mark = readPalette();
+    for (const r of world.regions) rect(r.range, mark.get("mark-grid"), null, 1);
+    if (highlight) rect(highlight, mark.get("mark-highlight"), mark.get("mark-highlight-fill"), 2);
+    if (area) rect(areaRange(area), mark.get("mark-area"), mark.get("mark-area-fill"), 2);
     const dot = (x: number, z: number, color: string, r: number): void => {
       const [a, b] = toPx(x, z);
       ctx.beginPath();
       ctx.arc(a, b, r, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.strokeStyle = "#0b1020";
+      ctx.strokeStyle = mark.get("mark-outline");
       ctx.lineWidth = 1.5;
       ctx.stroke();
     };
-    if (world.spawn) dot(world.spawn.x, world.spawn.z, "#facc15", 4);
-    if (camera) dot(camera.x, camera.z, "#ffffff", 4);
+    if (world.spawn) dot(world.spawn.x, world.spawn.z, mark.get("mark-spawn"), 4);
+    if (camera) dot(camera.x, camera.z, mark.get("mark-camera"), 4);
   }, [world, image, area, camera, highlight]);
 
   const worldAt = (e: React.MouseEvent<HTMLCanvasElement>): { x: number; z: number } => {

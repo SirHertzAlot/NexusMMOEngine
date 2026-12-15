@@ -180,7 +180,7 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
   return (
     <div
       className="relative h-full min-h-0 overflow-hidden rounded-md border"
-      style={{ borderColor: "var(--m3-outline-variant)", background: "#000" }}
+      style={{ borderColor: "var(--m3-outline-variant)", background: "var(--fg-viewport-bg)" }}
       data-testid="scene-viewport"
       tabIndex={0}
       onKeyDown={onKey}

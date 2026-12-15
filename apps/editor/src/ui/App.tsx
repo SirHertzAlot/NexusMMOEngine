@@ -1161,7 +1161,7 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
             <span className="fixed inset-0 z-40" onClick={() => setOpen(null)} aria-hidden="true" />
             <menu
               className="absolute right-0 top-10 z-50 w-72 rounded-xl p-1.5"
-              style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+              style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
               aria-label="Profile menu"
             >
               <li className="list-none px-2.5 py-2">
@@ -1508,7 +1508,7 @@ function Toolbar(props: {
           <span className="fixed inset-0 z-40" onClick={() => setCustomize(null)} onContextMenu={(e) => (e.preventDefault(), setCustomize(null))} aria-hidden="true" />
           <menu
             className="fixed z-50 w-72 rounded-xl p-2"
-            style={{ left: Math.min(customize.x, window.innerWidth - 300), top: customize.y, background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+            style={{ left: Math.min(customize.x, window.innerWidth - 300), top: customize.y, background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
             aria-label="Customize toolbar"
           >
             <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--m3-on-surface-variant)" }}>Customize toolbar</p>
@@ -1572,7 +1572,7 @@ function LayoutMenuBody({ saved, onApply, onSave, onDelete, onReset, onClose }: 
       <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
       <menu
         className="absolute right-0 top-10 z-50 w-80 rounded-xl p-2"
-        style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+        style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
         aria-label="Layout menu"
       >
         <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--m3-on-surface-variant)" }}>
@@ -1698,13 +1698,13 @@ function CommandPalette({ onClose, onGo, onPlay, onStop, commands: shell }: {
 
   return (
     <>
-      <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" style={{ background: "rgba(0,0,0,.4)" }} />
+      <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" style={{ background: "var(--fg-scrim)" }} />
       
         <div
         className="fixed left-1/2 top-24 z-50 w-[32rem] max-w-[90vw] overflow-hidden rounded-2xl"
         role="dialog"
         aria-label="Command search"
-        style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+        style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
       >
         
         <div className="flex items-center gap-2 border-b px-4 py-3" style={{ borderColor: "var(--m3-outline-variant)" }}>
@@ -1742,7 +1742,7 @@ function CommandPalette({ onClose, onGo, onPlay, onStop, commands: shell }: {
                 onMouseEnter={() => setCursor(i)}
                 aria-current={i === at ? "true" : undefined}
                 className="m3-focus flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm"
-                style={i === at ? { background: "rgba(255,255,255,.08)" } : undefined}
+                style={i === at ? { background: "var(--fg-active)" } : undefined}
               >
                 <span style={{ color: "var(--m3-on-surface-variant)" }}>
                   <MIcon name={h.icon} size={18} />

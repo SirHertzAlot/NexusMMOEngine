@@ -79,6 +79,72 @@
   --fg-gap: 4px;
   --fg-pad: 12px;
 
+  /* -------------------------------------------------- data palette
+   * The colours the editor DRAWS rather than styles: district fills,
+   * resource markers, the world map's marks, a chart's ink. A canvas
+   * takes a string, not a `var()`, and an SVG fill chosen per row of
+   * data is picked in TypeScript, so these used to be 35 hex values
+   * written into the drawing code and were the last things on screen
+   * that would not follow this file (EU17). They are read once through
+   * `getComputedStyle` by ui/data-palette.ts, which names them; nothing
+   * draws with a colour that is not declared here, and a test fails a
+   * name declared here that nothing draws with.
+   *
+   * The values are EU17's inheritance, unchanged, so naming them moved
+   * no pixel. Change one here and the canvas follows on reload.
+   */
+  --fg-cat-unknown: #777777;
+  --fg-cat-housing: #c9a26b;
+  --fg-cat-agriculture: #7fa05a;
+  --fg-cat-shopping: #d27b55;
+  --fg-cat-manufacturing: #8a8f98;
+  --fg-cat-civic: #5f86c0;
+  --fg-cat-entertainment: #b06aa8;
+  --fg-cat-education: #4fa3a0;
+
+  --fg-node-tree: #2f7d3a;
+  --fg-node-ore: #b8b8c8;
+  --fg-node-fishing: #3a8fd6;
+
+  --fg-mark-highlight: #f59e0b;
+  --fg-mark-highlight-fill: rgba(245, 158, 11, 0.18);
+  /* The loaded area was always the accent, spelled out. Now it says so. */
+  --fg-mark-area: var(--fg-accent);
+  --fg-mark-area-fill: rgba(34, 211, 238, 0.15);
+  --fg-mark-spawn: #facc15;
+  --fg-mark-camera: #ffffff;
+  --fg-mark-grid: rgba(255, 255, 255, 0.35);
+  --fg-mark-outline: #0b1020;
+
+  --fg-plot-bg: #14241a;
+  --fg-plot-line: #7d8aa8;
+  --fg-plot-ink: #99aaaa;
+
+  /* The curve editor was drawing a light-theme widget in a dark editor
+   * (white ground, black curve, red handles) because the vendored
+   * component's own defaults are for a white page. These are the only
+   * values EU17 changed. */
+  --fg-curve-bg: var(--fg-canvas);
+  --fg-curve-ink: var(--fg-accent);
+  --fg-curve-handle: var(--fg-accent-text);
+  --fg-curve-control: var(--fg-note);
+  --fg-curve-grid: var(--fg-line-soft);
+
+  /* Interface colours that were also written by hand, for the same
+   * reason: an inline style is TypeScript too. The scrim was 0.4 behind
+   * two dialogs and 0.5 behind three others, which is not a choice
+   * anyone made — it is now one value. */
+  --fg-scrim: rgba(0, 0, 0, 0.5);
+  --fg-shadow-menu: 0 6px 16px rgba(0, 0, 0, 0.5);
+  --fg-active: rgba(255, 255, 255, 0.08);
+  --fg-inferred-wash: rgba(217, 119, 6, 0.14);
+
+  --fg-viewport-bg: #000000;
+  --fg-row-picked: #2b2f4a;
+  --fg-popup-bg: #0b1020;
+  --fg-mark-chunk-on: rgb(56 189 248 / 0.6);
+  --fg-mark-chunk-off: rgb(148 163 184 / 0.15);
+
   /* ==================================================================
    * Remap: the existing Material 3 roles onto the grounds above.
    * This is what restyles the editor wholesale. Role meanings are kept
