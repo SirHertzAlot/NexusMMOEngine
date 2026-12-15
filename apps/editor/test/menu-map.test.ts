@@ -10,8 +10,8 @@
  * The list below is that inventory, taken from `App.tsx` before the
  * menus were deleted. It is written out here rather than imported
  * because importing `App.tsx` pulls the whole editor into a unit test —
- * the same reason `workspace-groups.test.ts` keeps its own copy of the
- * workspace ids.
+ * the same reason `widget-catalogue.test.ts` reads the modules' source
+ * rather than loading them.
  */
 
 import { strict as assert } from "node:assert";

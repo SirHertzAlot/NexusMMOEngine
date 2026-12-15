@@ -367,7 +367,8 @@ the current workspace and the transport.
 It held a `File / Edit / View / Window / Help` menu bar and a strip of
 all seventeen workspace tabs until the 2026 port: `EU13` turned the
 strip into four mode tabs over three to six workspaces each
-(`ui/workspace-groups.ts`), and `EU15` deleted the menus after mapping
+(`ui/workspace-groups.ts`; both levels replaced by `EP1`'s five
+workspaces in `ui/widget-catalogue.ts`), and `EU15` deleted the menus after mapping
 every one of their items to where it lives now (`ui/menu-map.ts`, held
 against the old list by a test in both directions). Most of them never
 needed the menu — the shell's own key handler owned `Edit` and `View`

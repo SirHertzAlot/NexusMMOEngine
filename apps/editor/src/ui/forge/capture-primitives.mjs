@@ -34,12 +34,19 @@ const url = process.argv[3] ?? "http://127.0.0.1:5173/";
 const tag = process.argv[4] ?? "after";
 mkdirSync(outDir, { recursive: true });
 
-/** [name, the mode tab to press, the workspace under it]. */
+/**
+ * [name, the workspace, the widget to summon].
+ *
+ * `EP1` replaced the mode tabs and the workspace strip these used to
+ * press with five workspaces and a widget layer, so the same four
+ * panels are reached by summoning them. The panels themselves are
+ * unchanged, which is what keeps the before/after pair comparable.
+ */
 const SHOTS = [
-  ["tables", "Content", "Gameplay"],
-  ["database", "Content", "Database"],
-  ["modules", "Project", "Modules"],
-  ["release", "Project", "Release"],
+  ["tables", "Design", "Data grids"],
+  ["database", "Design", "Data grid"],
+  ["modules", "Design", "Modules"],
+  ["release", "Runtime", "Pipeline"],
 ];
 
 const browser = await chromium.launch({
@@ -53,15 +60,18 @@ await tab.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
 await tab.waitForTimeout(2500);
 
 let measured = null;
-for (const [name, mode, workspace] of SHOTS) {
-  await tab.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: mode }).click();
-  await tab.waitForTimeout(400);
-  await tab.getByRole("navigation", { name: "Workspaces" }).getByRole("button", { name: workspace }).click();
+for (const [name, workspace, widget] of SHOTS) {
+  await tab.keyboard.press("Escape");
+  await tab.getByRole("navigation", { name: "Workspaces" }).getByRole("button", { name: workspace, exact: true }).click();
+  await tab.waitForTimeout(600);
+  await tab.getByRole("button", { name: "All widgets" }).click();
+  await tab.waitForTimeout(350);
+  await tab.getByRole("menuitem", { name: widget, exact: true }).click();
   await tab.waitForTimeout(1800);
   await tab.screenshot({ path: resolve(outDir, `eu18-${name}-${tag}.png`) });
   console.log(`wrote eu18-${name}-${tag}.png`);
-  // The tables panel is the one that mounts all three controls at once,
-  // so it is where they are measured.
+  // The tables widget is the one that mounts all three controls at
+  // once, so it is where they are measured.
   if (name === "tables") measured = await metricsOf(tab);
 }
 
