@@ -119,7 +119,7 @@ export function SpecField(props: {
     control = (
       <Input
         id={id}
-        className={`h-9 ${spec.kind === "number" ? "text-right" : ""} ${ring}`}
+        className={`${spec.kind === "number" ? "text-right" : ""} ${ring}`}
         inputMode={spec.kind === "number" ? "decimal" : undefined}
         placeholder={placeholder}
         value={text}
@@ -217,7 +217,7 @@ export function RecordEditor(props: {
         })}
         <div className="mt-2 flex gap-1">
           <Input
-            className="h-9 font-mono"
+            className="font-mono"
             placeholder={`new ${noun} id`}
             value={newId}
             onChange={(e) => setNewId(e.target.value)}
@@ -314,7 +314,7 @@ export function ListEditor(props: {
           );
         })}
         <div className="mt-2 flex gap-1">
-          <Input className="h-9 font-mono" placeholder={`new ${noun} id`} value={newId} onChange={(e) => setNewId(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <Input className="font-mono" placeholder={`new ${noun} id`} value={newId} onChange={(e) => setNewId(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
           <Button size="sm" variant="outline" onClick={add} disabled={newId === "" || idError !== null}>
             Add
           </Button>

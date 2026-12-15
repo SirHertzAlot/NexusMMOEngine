@@ -40,7 +40,7 @@ export function Num({ label, value, onChange, step = 0.01, min, max, unit, disab
 export function Txt({ label, value, onChange, list, wide }: { label: string; value: string; onChange: (v: string) => void; list?: string; wide?: boolean }): React.JSX.Element {
   return (
     <Field label={label} className={wide ? "w-60" : "w-44"}>
-      <Input aria-label={label} className="h-9 font-mono" value={value} list={list} onChange={(e) => onChange(e.target.value)} />
+      <Input aria-label={label} className="font-mono" value={value} list={list} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }

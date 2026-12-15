@@ -36,8 +36,10 @@ Read as: **what the functionality mockup shows** → **where we stand**.
 
 | Mockup element | Today | Verdict |
 |---|---|---|
-| Product mark + mode tabs (Scene Editor / UI SDK) | 17 workspace tabs in a Material 3 bar (`App.tsx` `WORKSPACES`) | **Differs** — we have strictly more; the rebuild is grouping and styling, not new routing |
-| Transport: play / pause / step / stop + EDIT MODE label | play menu, play setups, play mode and debugger (`play-menu.tsx`, `play-mode.tsx`, `play-setup.ts`) | **Differs** — ours is a menu, theirs is a transport; adopt the transport |
+| Product mark + mode tabs (Scene Editor / UI SDK) | Four mode tabs over the 17 workspaces (`ui/workspace-groups.ts`, `EU13`); it was one strip of 17 until then | **Matches in shape** — we still have strictly more workspaces, and they sit under the mode that owns them rather than beside it. Four tabs, not five: the UI SDK one is the client's kit (§5.1) |
+| No menu bar | None since `EU15`: the product mark, the search and the profile. Where each of the 28 old items went is `ui/menu-map.ts` | **Matches** — the mapping is kept as data and tested, so the deletion can say what it removed |
+| Panel interiors | The same twelve primitives everywhere, on the language's tokens since `EU18`: 4px radius, 2px on chips and badges, controls 20-26px, 11px body | **Matches** — measured in the running editor, not read off the source |
+| Transport: play / pause / step / stop + EDIT MODE label | The transport, `ui/forge-transport.tsx` (`EU14`); it was a segmented control, a split Play button and three loose icons until then | **Matches** — the setups keep their menu behind the caret, because the reference has no equivalent and dropping them would lose capability |
 | Branch chip `main ↓0 ↑0` | `/api/editor/vcs` status returns branch and per-file state (`vcs-host.ts`) | **Differs** — data exists, chip does not |
 | Blender / server / VS Code status chips | server link exists (`server-gate.ts`); Blender and VS Code do not | **Partly missing** |
 | Breadcrumb `SCENES / ARENA_SANCTUM / WORLD_ROOT` (styling ref) | deep links `#/workspace/view/selection` already encode exactly this path | **Differs** — the data is already in the URL, it is simply not drawn |
@@ -224,12 +226,20 @@ low opacity on the label, not a greyed control.
 
 ### How this lands in our code
 
-`apps/editor/src/app.css` already defines the whole Material 3 palette as
-custom properties and the editor source uses them 453 times. Only 126
-hardcoded hex values remain, across 21 files (chart and 3D colours
-mostly). So the design-language layer is a **token remap plus a chrome
-pass**, not a component rewrite — and the 21 files are a known cleanup
-list, not a blocker.
+This was written as a plan and it was half right. The colour half went
+as described: a token remap plus a chrome pass, no component rewrite,
+finished in `EU12`-`EU16`, with 38 canvas and category colours left that
+a `var()` cannot reach from a 2D context (`EU17`).
+
+The half it got wrong is the geometry. Colour reaches a panel through a
+token; **a shape does not, because a shape is written in the component**
+— `rounded-md`, `h-10`, `text-sm`, spelled by hand in ninety files. So
+the editor could take every new colour and still be the wrong shape, and
+that is exactly what it did until `EU18`, which put all twelve shared
+primitives on the tokens above and redefined Tailwind's own type and
+radius scales (`tailwind.config.js`) so the 780 panel-local spellings
+follow. The rule worth carrying: **a design language that only the
+colours obey is a palette swap.**
 
 ## 5. Conflicts, and how they are resolved
 
@@ -269,6 +279,113 @@ list, not a blocker.
 ## 6. Slices
 
 - **EU1** — token layer and chrome metrics; both themes selectable so the old one stays for comparison.
+- **EU12** — *the port proper starts here.* `EU1`–`EU11` made the new
+  language **available**; they did not make it the editor. `DEFAULT_THEME`
+  stayed `m3`, so what anyone actually loaded was the old Material 3
+  chrome with the context bar added on top of it, and the two bars said
+  the same things one above the other. The default is `forge` now, a
+  stored `m3` is ignored rather than honoured (the old code wrote the
+  resolved theme back on every load, so `m3` sits in storage on almost
+  every install without anyone having chosen it), the context bar stops
+  asking which theme is on because it is the chrome, and the toolbar's
+  server chip is gone because that bar already says what the server is
+  doing. `?theme=m3` resolved for one slice longer, so a regression
+  could be compared against the old look; `EU16` removed it.
+- **EU13** — the mockup's mode tabs in place of the 17-tab workspace
+  bar. Seventeen tabs in one strip showed a person everything the editor
+  can do and nothing about what they are doing; it is two levels now,
+  **Build · Content · Run · Project**, with only the active group's three
+  to six workspaces under it. The grouping is data in
+  `apps/editor/src/ui/workspace-groups.ts` rather than a shape written
+  into the strip, and `groupingProblems` reports any workspace missing
+  from it or grouped after being deleted, so the test fails the day the
+  two drift instead of the day someone notices a tab has vanished. Four
+  groups, not the reference's five: the fifth is the UI SDK tab, which is
+  the client's kit and out of the editor on purpose (§5.1). A mode opens
+  its group's **first** workspace, not the last one visited — a tab that
+  leads somewhere different each time is not a place.
+- **EU14** — the transport, `apps/editor/src/ui/forge-transport.tsx`.
+  One transport with a mode label, in place of a segmented
+  Edit/Simulate/Play control, a split Play button with a dropdown and
+  three loose icon buttons. `transportLabel` and `transportControls` are
+  pure and are the only place that decides what it says and what it
+  offers, so the question can be asked without mounting an editor — and
+  the toolbar stopped keeping its own `canStop`. Two rules came out of
+  it: the server's own state outranks the mode someone picked (a failed
+  start said `Play` before), and every disabled button carries its
+  reason, which the test and the capture both enforce. Starting,
+  stopping, pausing and stepping did not move: `play-mode.ts` stays the
+  only thing that touches the owned server. The play setups keep their
+  menu behind the caret, because the reference has nothing equivalent
+  and dropping them would lose capability.
+- **EU15** — the `File / Edit / View / Window / Help` bar deleted, and
+  every one of its 28 items mapped first. `apps/editor/src/ui/menu-map.ts`
+  is that map — one row per item, naming where it lives now in a
+  person's words — and `mappingProblems` reads it against the list of
+  what the menus carried, in both directions, so an item dropped on the
+  way across and a mapping for something that never existed each fail a
+  test. The audit found that most of the `Edit` and `View` items were
+  never menu-only: the shell's own key handler had owned them all along.
+  Nine needed a new home and got one in the palette; the Help dialogs
+  moved up to the shell with them. The capture opens the real palette and
+  types what the map says to type, because the unit test proves the map
+  is complete and only the running editor proves it is true.
+- **EU16** — the old language deleted, which finishes the port. Its 31
+  token values go out of `app.css`; `?theme=m3` and the stored-theme
+  rules out of `theme.ts`, which is now a one-value type and the line
+  that writes `data-theme`; the `theme !== "forge"` branch out of
+  `dock-tabs.ts` with the half of `ACROSS` that pointed back at a dock
+  that no longer exists; both `useTheme()` callers in the shell, one of
+  which was choosing between two profiler panels; and the theme split in
+  the before/after preview, which had been comparing a reskin.
+
+  The deletion revealed what it was hiding: `app.css` defined every
+  `--m3-*` role and `forge.css` redefined every one of them, so since
+  `EU12` the editor had carried **two definitions of each name with one
+  unable to win**. That is not a choice between two looks, it is one
+  look and a decoy, and a decoy is what the next person to read the file
+  mistakes for an alternative.
+
+  `forge.css`'s 38 attribute selectors became plain ones. The running
+  editor was shot before and after: 2,611 of 1,440,000 pixels differ,
+  all of them inside the branch chip, which reports the working tree and
+  so read `clean` in one shot and `13 changed` in the other. Nothing
+  else moved, which is the only proof worth having that no rule
+  depended on the old specificity.
+
+- **EU18** — the panel interiors. `EU16` finished the chrome and the
+  owner said what the shots showed: the chrome was theirs, the panels
+  were not. Everything inside a panel is drawn from twelve primitives in
+  `ui/components.tsx`, scaffolded on shadcn's web defaults — a 40px
+  button, a 6px radius, a 14px body — so they had been taking the new
+  colours and keeping the old shapes for five slices.
+
+  All twelve read the tokens now, and none of them states a number of
+  its own. That alone would not have been enough: ninety panel files
+  spell `text-sm` and `rounded-md` 780 times between them, so the
+  **scales** were redefined in `tailwind.config.js` rather than their
+  spellings edited in ninety places. `text-sm` is the body size now, and
+  what the body size is stays one line in `forge.css`.
+
+  The sweep then turned up the drift in its second form: 46 panels wrote
+  `className="h-8"` on a shared control, every one of them written to
+  shrink a default that was too tall. After this slice each of those
+  makes its control *taller* than the eighty-nine around it — **a
+  workaround outlives the problem it was written for and then becomes
+  one** — so they are deleted, and a test fails the next.
+
+  The gate is deliberately two halves: a source test for what the files
+  say, and the capture harness for what the browser computed (button
+  22px, input 24px, select 20px, radius 4px and 2px, body 11px), with
+  before/after shots of four workspaces. The source half alone would
+  have passed this slice happily on the day it was most wrong.
+
+  One correction while here: the "126 hand-written hex values" this plan
+  has carried since `EU1` is not what remains. `EU11` took the 96 chrome
+  ones. The 38 left are canvas and category colours — zone fills, map
+  markers, axis colours — which a `var()` cannot reach from a 2D
+  context; they need a named palette read through `getComputedStyle`,
+  booked as `EU17`.
 - **EU2** — shell chrome: breadcrumb and context chips, in
   `apps/editor/src/ui/forge-chrome.tsx`. The transport stays on the
   toolbar: it is a control, and duplicating it would give the editor two

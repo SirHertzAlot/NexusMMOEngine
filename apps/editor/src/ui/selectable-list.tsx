@@ -39,7 +39,7 @@ export interface SelectableListProps<T> {
   className?: string;
 }
 
-const HEIGHT = { sm: "h-8", md: "h-9", lg: "h-10" } as const;
+const HEIGHT = { sm: "h-[20px]", md: "h-[22px]", lg: "h-[26px]" } as const;
 const ICON_SIZE = { sm: 15, md: 16, lg: 20 } as const;
 
 export function SelectableList<T>(props: SelectableListProps<T>): React.JSX.Element {
@@ -54,14 +54,14 @@ export function SelectableList<T>(props: SelectableListProps<T>): React.JSX.Elem
         return (
           <li
             key={key}
-            className={`group flex items-center gap-0.5 ${detail ? "rounded-xl" : "rounded-full"}`}
+            className={`group flex items-center gap-0.5 ${detail ? "rounded-xl" : "rounded-[var(--fg-radius)]"}`}
             style={on ? { background: "var(--m3-secondary-container)" } : undefined}
           >
             <button
               onClick={() => onPick(item)}
               aria-current={navigation && on ? "page" : undefined}
               aria-pressed={navigation ? undefined : on}
-              className={`m3-focus flex min-w-0 flex-1 items-center gap-2.5 text-left ${detail ? "flex-col items-stretch gap-0 rounded-xl px-2 py-1.5" : `${HEIGHT[size]} rounded-full px-3`} ${mono ? "font-mono text-xs" : "text-sm"}`}
+              className={`m3-focus flex min-w-0 flex-1 items-center gap-2.5 text-left ${detail ? "flex-col items-stretch gap-0 rounded-xl px-2 py-1.5" : `${HEIGHT[size]} rounded-[var(--fg-radius)] px-3`} ${mono ? "font-mono text-xs" : "text-sm"}`}
               style={{ paddingLeft: indent ? 12 + indent : undefined, color: on ? "var(--m3-on-secondary-container)" : "var(--m3-on-surface)" }}
             >
               <span className={`flex min-w-0 items-center gap-2 ${detail ? "font-semibold" : "w-full"}`}>

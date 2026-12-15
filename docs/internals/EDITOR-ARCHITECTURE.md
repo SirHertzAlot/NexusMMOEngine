@@ -358,11 +358,20 @@ grown into the shell in EA1, not a second implementation.
 
 ### 3.5 The toolbar and the play button
 
-**Two bars.** The top bar holds the menus (File, Edit, View, Window,
-Help), the workspace tabs and the command search (`Ctrl K`, which finds
-any command, panel, asset or setting, including those modules add). The
-toolbar under it holds the tools for the current workspace and the play
-controls.
+**Two bars.** The top bar holds the product mark, the command search
+(`Ctrl K`, which finds any command, panel, asset or setting, including
+those modules add) and the profile, with the mode tabs and the active
+mode's workspaces beneath it. The toolbar under that holds the tools for
+the current workspace and the transport.
+
+It held a `File / Edit / View / Window / Help` menu bar and a strip of
+all seventeen workspace tabs until the 2026 port: `EU13` turned the
+strip into four mode tabs over three to six workspaces each
+(`ui/workspace-groups.ts`), and `EU15` deleted the menus after mapping
+every one of their items to where it lives now (`ui/menu-map.ts`, held
+against the old list by a test in both directions). Most of them never
+needed the menu — the shell's own key handler owned `Edit` and `View`
+already.
 
 **The toolbar is customizable.** Commands are contributions like panels:
 the core module ships save, undo and redo, the transform tools, snapping
@@ -371,17 +380,20 @@ native module, run memcheck, spawn at cursor). Right-click → Customize
 lets you drag commands on and off, group them, and choose icons only or
 icons and labels. The toolbar is saved with the layout.
 
-**The play cluster** sits in the middle of the toolbar, always in the
-same place:
+**The transport** sits in the middle of the toolbar, always in the same
+place. It was a segmented Edit/Simulate/Play control, a split Play
+button and three loose icon buttons until `EU14` made it one transport
+with a mode label, as the mockups draw it; `ui/forge-transport.tsx`
+decides what it says and which buttons are live, in two pure functions:
 
-- **Play** is a split button. The main part plays with the last settings
-  (`F5`); the arrow opens the play menu.
+- **Play** plays with the last settings (`F5`); the caret beside the
+  buttons opens the play menu.
 - **Pause** and **Step** (one 30 Hz tick at a time) work on the owned
   server's tick loop, like Unity's pause and step. **Stop** ends play
   (`Shift F5`).
 - A chip beside it shows the current setup ("In viewport · 1 client ·
   edge + core"), so what Play will do is never a surprise.
-- While playing, the play cluster and the window edge take the tertiary
+- While playing, the transport and the window edge take the tertiary
   colour, like Unity's play-mode tint, so nobody edits a live world by
   mistake.
 

@@ -7,8 +7,9 @@ It started as three inspectors (an ECS inspector, play mode and the art pipeline
 below) and is now an editor in the mould of Unreal and Unity, fitted to this engine. What you can do in it
 today (roadmap section 1c, EA1 to EA31):
 
-- **Dock and arrange.** Panels you move, resize, fade and hide, workspaces for each job, a toolbar, a play
-  menu, and layouts saved per browser.
+- **Dock and arrange.** Panels you move, resize, fade and hide, workspaces for each job, a toolbar, a
+  transport that says what the editor is doing (play, pause, step, stop, with the play setups behind its
+  caret), and layouts saved per browser.
 - **Edit scenes and the game's flow.** Scene documents with viewport editing, playing a scene, and a flow
   editor that can play from any node; a quest and dialog editor.
 - **Edit the data the game runs on.** Rules and gameplay tables (items, creatures, loot, death rules) with
@@ -21,6 +22,15 @@ today (roadmap section 1c, EA1 to EA31):
   commit, pull and push over plain git (EA18).
 - **Build and ship.** Build and deploy profiles with a stage cache and health check (EA19), and the
   Modules workspace, where you enable modules and press **Apply modules** to restart the play server.
+
+**Where they are.** The workspaces sit under four mode tabs — **Build**
+(the world itself), **Content** (what the game is made of), **Run** (the
+game running) and **Project** (the project around the game) — and
+choosing a mode shows only its own workspaces. The grouping lives in
+`apps/editor/src/ui/workspace-groups.ts`, which is also what a test reads
+to check every workspace has exactly one home; add a workspace without
+putting it in a group and that test names it. A mode opens its group's
+first workspace every time, rather than wherever you were last.
 
 Each workspace is a module with an `editor` entry. The ones that ship:
 
@@ -112,17 +122,26 @@ them.
 
 ## 1b. Appearance
 
-The editor ships two themes. `m3` is the Material 3 dark scheme in
-`src/app.css` and stays the default. `forge` is the 2026 design
-language in `src/forge.css`: near-black grounds, one cyan accent, three
-semantic hues, 1px hairlines instead of tonal elevation, and labels that
-read by tracking and case rather than by size. Both are token sets on
-`[data-theme]`, so switching costs nothing at runtime.
+`forge`, the 2026 design language in `src/forge.css`, **is** the
+editor's appearance: near-black grounds, one cyan accent, three semantic
+hues, 1px hairlines instead of tonal elevation, and labels that read by
+tracking and case rather than by size. It is what you get with no URL
+and nothing in storage.
 
-Pick one with `?theme=forge` (or `?theme=m3`) in the URL for a single
-load, or set it for good with `setTheme()` in `src/theme.ts`, which
-remembers the choice in local storage. The design note behind the forge
-theme, and the plan for the rest of the rebuild, is
+There is no other one. `m3`, the Material 3 dark scheme, is gone
+(roadmap `EU16`): its 31 token values, which `forge.css` redefined on
+top of anyway, the `?theme=m3` escape hatch that existed only to hold a
+suspected regression against the old look, and the branches that asked
+which theme was on. Nothing reads a stored theme either — before the
+port the editor wrote the resolved theme back on every load, so `m3`
+sits in local storage on nearly every existing install without anyone
+having chosen it, and nothing should ever have treated that as a
+preference.
+
+There is one chrome, not two. The context bar under the toolbar owns
+where you are, what is selected, the branch, the server's state and the
+problem count; nothing above it repeats any of those. The design note
+behind the language, and the rest of the port, is
 [`EDITOR-UI-2026.md`](EDITOR-UI-2026.md).
 
 ## 2. Play Mode
@@ -381,13 +400,22 @@ capture phase, which runs ahead of the canvas's own whatever order they
 were added in. The drag then finishes on a window `pointerup`, so releasing
 over the toolbar or off the window still puts the camera back.
 
-The forge theme reaches these controls through variables, not components.
-Every primitive in `ui/components.tsx` reads the legacy shadcn aliases
-(`--primary`, `--background`, `--input` and the rest), so `forge.css`
-redefines all of them alongside the `--m3-*` roles; until it did, every
-Button, Input and Select in the editor stayed Material 3 purple under the
-theme. `test/forge-aliases.test.ts` fails if a variable one theme declares
-is missing from the other.
+The design language reaches these controls two ways, and it needed both.
+Colour arrives through variables: the primitives in `ui/components.tsx`
+read the shadcn aliases (`--primary`, `--background`, `--input` and the
+rest), which `forge.css` declares alongside the role names, and
+`test/forge-aliases.test.ts` fails if one is declared twice or not at
+all. Geometry cannot arrive that way, because a shape is written in the
+component — `rounded-md`, `h-10`, `text-sm` — and no token reaches it.
+That is why the editor could wear every new colour and still be the wrong
+shape until `EU18`, which put all twelve primitives on the tokens
+(`--fg-radius`, `--fg-radius-chip`, `--fg-body-size`, `--fg-label-size`,
+`--fg-data-size`) and redefined Tailwind's own type and radius scales in
+`tailwind.config.js`, so the 780 panel-local spellings follow one line in
+`forge.css` instead of ninety files. `test/primitives-language.test.ts`
+fails a primitive that states a size of its own, and fails a panel that
+writes a height onto a shared control — which is what 46 of them used to
+do, back when the default was too tall.
 
 ## 2g. Turning a module off (ROADMAP EB9)
 
@@ -792,7 +820,7 @@ apps/editor/
   src/ui/play-mode.tsx        Play Mode panel (start/stop, overlays, debug queries)
   src/ui/asset-inspector.tsx  Art panel (scan, validation, browser load test)
   src/ui/mirror-connect.ts    MirrorClient adapter (connect/login/debug/close)
-  src/ui/components.tsx       shared shadcn-style primitives
+  src/ui/components.tsx       the twelve shared primitives, on the language's tokens
 packages/mirror/              shared mirror client (game client + editor)
 packages/art/                 shared art contract (manifest, scanner, provider)
 rogue-packages/sirhertzalot/mmo-editor/

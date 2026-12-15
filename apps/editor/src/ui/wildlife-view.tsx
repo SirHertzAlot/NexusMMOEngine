@@ -57,7 +57,7 @@ export function WildlifeViewPanel(): React.JSX.Element {
         </CardContent>
       </Card>
 
-      <input className="h-8 w-56 rounded border px-2 text-sm" placeholder="Filter by name, role or temperament" aria-label="Filter species" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <input className="h-[24px] w-56 rounded border px-2 text-sm" placeholder="Filter by name, role or temperament" aria-label="Filter species" value={filter} onChange={(e) => setFilter(e.target.value)} />
 
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">

@@ -52,7 +52,7 @@ export function NewModuleDialog(props: NewModuleDialogProps): React.JSX.Element 
   const field = (label: string, value: string, set: (v: string) => void, hint: string, testid: string): React.JSX.Element => (
     <div className="flex flex-col gap-1">
       <Label>{label}</Label>
-      <Input className="h-9" value={value} data-testid={testid} onChange={(e) => set(e.target.value)} placeholder={hint} />
+      <Input value={value} data-testid={testid} onChange={(e) => set(e.target.value)} placeholder={hint} />
     </div>
   );
 

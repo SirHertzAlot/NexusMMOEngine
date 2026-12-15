@@ -60,7 +60,7 @@ function Cell(props: { col: GridColumn; value: unknown; error: string | null; ct
     setParseError(null);
   }, [col, value]);
   const shown = parseError ?? error;
-  const cls = "h-7 w-full rounded border bg-background px-1.5 font-mono text-xs " + (shown ? "border-red-500" : "border-input");
+  const cls = "h-[22px] w-full rounded border bg-background px-1.5 font-mono text-xs " + (shown ? "border-red-500" : "border-input");
   const label = `${col.label}${shown ? `: ${shown}` : ""}`;
 
   // Asset columns get a preview toggle beside the editor.
@@ -286,12 +286,12 @@ export function GameplayGridsPanel(): React.JSX.Element {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Input className="h-8 w-48" placeholder={`Search ${def.label.toLowerCase()}…`} aria-label="Search" value={search} onChange={(e) => React.startTransition(() => setSearch(e.target.value))} />
+        <Input className="w-48" placeholder={`Search ${def.label.toLowerCase()}…`} aria-label="Search" value={search} onChange={(e) => React.startTransition(() => setSearch(e.target.value))} />
         <Select size="xs" aria-label="Filter column" value={filterKey} onChange={(e) => React.startTransition(() => setFilterKey(e.target.value))}>
           <option value="">filter by…</option>
           {def.columns.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </Select>
-        {filterKey && <Input className="h-8 w-32" aria-label="Filter text" placeholder="contains" value={filterText} onChange={(e) => React.startTransition(() => setFilterText(e.target.value))} />}
+        {filterKey && <Input className="w-32" aria-label="Filter text" placeholder="contains" value={filterText} onChange={(e) => React.startTransition(() => setFilterText(e.target.value))} />}
         <Button size="sm" variant="ghost" onClick={() => setDense(!dense)}>{dense ? "Comfortable rows" : "Compact rows"}</Button>
         <span className="text-xs text-muted-foreground">{shownRows.length} of {mine.length} rows{localErrors > 0 ? `, ${localErrors} cell problem${localErrors === 1 ? "" : "s"}` : ""}</span>
         <div className="ml-auto flex items-center gap-2">
@@ -314,11 +314,11 @@ export function GameplayGridsPanel(): React.JSX.Element {
             <option value="">column…</option>
             {def.columns.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </Select>
-          <Input className="h-7 w-28" aria-label="Batch value" placeholder="value" value={batchText} onChange={(e) => setBatchText(e.target.value)} />
-          <Button size="sm" variant="outline" className="h-7" onClick={() => batch("set")} disabled={!batchKey}>Set</Button>
-          <Button size="sm" variant="outline" className="h-7" onClick={() => batch("scale")} disabled={!numeric.some((c) => c.key === batchKey)}>Multiply by</Button>
-          <Button size="sm" variant="outline" className="h-7" onClick={() => ids.forEach((id) => setMine(duplicateRow(mine, id)))} disabled={ids.length !== 1}>Duplicate</Button>
-          <Button size="sm" variant="outline" className="h-7" onClick={() => { setMine(removeRows(mine, ids)); setSelected(new Set()); }}>Delete</Button>
+          <Input className="w-28" aria-label="Batch value" placeholder="value" value={batchText} onChange={(e) => setBatchText(e.target.value)} />
+          <Button size="sm" variant="outline" onClick={() => batch("set")} disabled={!batchKey}>Set</Button>
+          <Button size="sm" variant="outline" onClick={() => batch("scale")} disabled={!numeric.some((c) => c.key === batchKey)}>Multiply by</Button>
+          <Button size="sm" variant="outline" onClick={() => ids.forEach((id) => setMine(duplicateRow(mine, id)))} disabled={ids.length !== 1}>Duplicate</Button>
+          <Button size="sm" variant="outline" onClick={() => { setMine(removeRows(mine, ids)); setSelected(new Set()); }}>Delete</Button>
         </div>
       )}
 
@@ -382,7 +382,7 @@ export function GameplayGridsPanel(): React.JSX.Element {
       </div>
 
       <div className="flex items-center gap-2">
-        <Input className="h-8 w-48 font-mono" placeholder={`new ${def.noun} id`} aria-label="New row id" value={newId} onChange={(e) => setNewId(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+        <Input className="w-48 font-mono" placeholder={`new ${def.noun} id`} aria-label="New row id" value={newId} onChange={(e) => setNewId(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
         <Button size="sm" variant="outline" onClick={add} disabled={newId === "" || idError !== null}>Add {def.noun}</Button>
         {idError && <span className="text-xs text-red-400">{idError}</span>}
       </div>
@@ -432,7 +432,7 @@ export function ContentBrowserPanel(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Input className="h-8 w-48" aria-label="Search content" placeholder="Search content…" value={q} onChange={(e) => React.startTransition(() => setQ(e.target.value))} />
+        <Input className="w-48" aria-label="Search content" placeholder="Search content…" value={q} onChange={(e) => React.startTransition(() => setQ(e.target.value))} />
         {(["all", ...CATALOG_KINDS] as const).map((k) => (
           <Button key={k} size="sm" variant={kind === k ? "default" : "outline"} onClick={() => setKind(k)}>
             {k === "all" ? "All" : KIND_LABEL[k]}

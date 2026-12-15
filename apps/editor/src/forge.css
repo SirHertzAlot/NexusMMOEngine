@@ -2,18 +2,20 @@
  * Forge — the editor's 2026 design language (docs/EDITOR-UI-2026.md §4).
  *
  * Measured from the styling reference the owner sent, then written as
- * tokens of our own. It is a THEME, not a component library: it defines
- * the `--fg-*` tokens and then remaps the existing `--m3-*` roles onto
- * them, so every panel in the editor and in every module's editor entry restyles
- * without being touched. Panels that still hardcode a hex value (21
- * files, mostly chart and 3D colours) are the known cleanup list.
+ * tokens of our own. It defines the `--fg-*` tokens and the `--m3-*`
+ * role names the editor's 617 `var()` calls still spell, so every panel
+ * in the editor and in every module's editor entry is drawn from here.
  *
- * Opt in with `document.documentElement.dataset.theme = "forge"`. The
- * selectors are attribute selectors rather than `:root`-only, so a
- * subtree can carry the theme too — that is how the before/after preview
- * shows both languages in one document.
- * Leave it off and the Material 3 scheme in app.css is unchanged, so the
- * two can be compared side by side.
+ * It was a THEME until EU16 — an opt-in attribute, with the Material 3
+ * scheme in app.css underneath it as the thing you got by default.
+ * There is nothing underneath it now: app.css defined every one of
+ * those names and this file redefined every one of them on top, which
+ * is not two looks to choose between but one look and a decoy. The
+ * values are here, the selectors are plain, and the editor has one
+ * design language.
+ *
+ * `data-theme="forge"` is still written onto the root (theme.ts) for
+ * the handful of panels that key on it, and nothing here needs it.
  *
  * Type: the reference uses Rajdhani / Inter / JetBrains Mono. We ship
  * Roboto Flex and Roboto Mono already (OFL, vendored in src/fonts), and
@@ -23,7 +25,7 @@
  * the two --fg-font-* values below change.
  */
 
-[data-theme="forge"] {
+:root {
   /* -------------------------------------------------- grounds */
   --fg-canvas: #05080e;
   --fg-panel: #050a12;
@@ -171,21 +173,21 @@
  * case rather than by size.
  */
 
-:root[data-theme="forge"] body {
+body {
   background: var(--fg-canvas);
   font-size: var(--fg-body-size);
   font-variation-settings: "wdth" 100;
 }
 
 /* No elevation ladder: panels are separated by a line, never a shadow. */
-[data-theme="forge"] .fg-panel {
+.fg-panel {
   background: var(--fg-panel);
   border: 1px solid var(--fg-line-soft);
   border-radius: var(--fg-radius);
 }
 
 /* Section and tab labels: condensed, tracked out, upper case. */
-[data-theme="forge"] .fg-label {
+.fg-label {
   font-family: var(--fg-font-display);
   font-size: var(--fg-label-size);
   font-weight: 600;
@@ -197,49 +199,49 @@
 }
 
 /* Values, ids, counts, log lines, types. */
-[data-theme="forge"] .fg-data {
+.fg-data {
   font-family: var(--fg-font-mono);
   font-size: var(--fg-data-size);
   color: var(--fg-text-dim);
   letter-spacing: 0;
 }
 
-[data-theme="forge"] .fg-dim {
+.fg-dim {
   color: var(--fg-text-faint);
 }
 
 /* Chrome bars sit flush: square corners, one hairline. */
-[data-theme="forge"] .fg-bar {
+.fg-bar {
   background: var(--fg-bar);
   border-bottom: 1px solid var(--fg-line);
   border-radius: 0;
   height: var(--fg-bar-h);
 }
 
-[data-theme="forge"] .fg-statusbar {
+.fg-statusbar {
   background: var(--fg-dock);
   border-top: 1px solid var(--fg-line);
   height: var(--fg-status-h);
 }
 
 /* Rows: hover lifts the ground, selection is a hairline plus a wash. */
-[data-theme="forge"] .fg-row {
+.fg-row {
   border: 1px solid transparent;
   border-radius: var(--fg-radius);
   background: transparent;
   transition: background-color 110ms ease, border-color 110ms ease;
 }
-[data-theme="forge"] .fg-row:hover {
+.fg-row:hover {
   background: var(--fg-hover);
 }
-[data-theme="forge"] .fg-row[aria-selected="true"],
-[data-theme="forge"] .fg-row.is-selected {
+.fg-row[aria-selected="true"],
+.fg-row.is-selected {
   background: var(--fg-accent-wash);
   border-color: var(--fg-line-accent);
 }
 
 /* Segmented control (ACTIVE / SLEEPING / DISABLED, SCENE / GAME / PREFAB). */
-[data-theme="forge"] .fg-seg {
+.fg-seg {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -247,47 +249,47 @@
   border: 1px solid var(--fg-line-soft);
   border-radius: var(--fg-radius);
 }
-[data-theme="forge"] .fg-seg > button {
+.fg-seg > button {
   border-radius: var(--fg-radius-chip);
   border: 1px solid transparent;
   background: transparent;
   color: var(--fg-text-faint);
   padding: 4px 10px;
 }
-[data-theme="forge"] .fg-seg > button[aria-pressed="true"] {
+.fg-seg > button[aria-pressed="true"] {
   background: var(--fg-raised);
   border-color: var(--fg-line-soft);
   color: var(--fg-text);
 }
 
 /* Underlined tab row (Details / Components / Modules). */
-[data-theme="forge"] .fg-tab {
+.fg-tab {
   border-bottom: 2px solid transparent;
   color: var(--fg-text-faint);
   background: transparent;
   padding: 7px 10px;
 }
-[data-theme="forge"] .fg-tab[aria-selected="true"] {
+.fg-tab[aria-selected="true"] {
   border-bottom-color: var(--fg-accent);
   color: var(--fg-accent-text);
   background: var(--fg-accent-wash);
 }
 
 /* Dashed affordance for "add" actions. */
-[data-theme="forge"] .fg-add {
+.fg-add {
   border: 1px dashed var(--fg-line-accent);
   border-radius: var(--fg-radius);
   color: var(--fg-text-dim);
   background: transparent;
 }
-[data-theme="forge"] .fg-add:hover {
+.fg-add:hover {
   border-color: var(--fg-accent);
   color: var(--fg-accent-text);
   background: var(--fg-accent-wash);
 }
 
 /* Component letter badge: a tinted square, hue per component family. */
-[data-theme="forge"] .fg-badge {
+.fg-badge {
   display: grid;
   place-items: center;
   width: 26px;
@@ -301,7 +303,7 @@
 }
 
 /* State dot used by the segment, the status bar and the integration chips. */
-[data-theme="forge"] .fg-dot {
+.fg-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -310,16 +312,16 @@
 }
 
 /* Scrollbars follow the grounds rather than the tonal ladder. */
-[data-theme="forge"] .m3-scroll::-webkit-scrollbar-thumb {
+.m3-scroll::-webkit-scrollbar-thumb {
   background: #27384a;
   border-radius: 2px;
   border: 2px solid var(--fg-panel);
 }
-[data-theme="forge"] .m3-scroll {
+.m3-scroll {
   scrollbar-color: #27384a var(--fg-panel);
 }
 
-[data-theme="forge"] .m3-focus:focus-visible {
+.m3-focus:focus-visible {
   outline: 1px solid var(--fg-accent);
   outline-offset: 1px;
 }
@@ -329,7 +331,7 @@
  * project is doing (ui/forge-chrome.tsx). Forge-only: there is no
  * Material 3 counterpart, so the shell does not mount it under m3.
  */
-[data-theme="forge"] .fg-contextbar {
+.fg-contextbar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -342,7 +344,7 @@
 }
 
 /* A chip is a read-out: an icon in its tone, a mono value, a dim detail. */
-[data-theme="forge"] .fg-chip {
+.fg-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -353,19 +355,19 @@
   white-space: nowrap;
 }
 
-[data-theme="forge"] button.fg-chip:hover {
+button.fg-chip:hover {
   border-color: var(--fg-line);
   background: var(--fg-hover);
 }
 
 /* A crumb that navigates: underline on hover, never a button face. */
-[data-theme="forge"] .fg-crumb {
+.fg-crumb {
   color: var(--fg-text-dim);
   padding: 2px 0;
   background: transparent;
   border: 0;
 }
-[data-theme="forge"] .fg-crumb:hover {
+.fg-crumb:hover {
   color: var(--fg-accent-text);
   text-decoration: underline;
 }
@@ -374,7 +376,7 @@
  * Share-of-budget bars in the profiler (ui/forge-profiler.tsx): a sunken
  * track with one fill, tinted by what the share costs you.
  */
-[data-theme="forge"] .fg-bar-track {
+.fg-bar-track {
   display: block;
   flex: 1;
   min-width: 40px;
@@ -385,7 +387,7 @@
   overflow: hidden;
 }
 
-[data-theme="forge"] .fg-bar-fill {
+.fg-bar-fill {
   display: block;
   height: 100%;
   border-radius: 0;
@@ -396,7 +398,7 @@
  * One component in a system's signature (ui/forge-systems.tsx): an
  * access mark then the component name, tinted by the access.
  */
-[data-theme="forge"] .fg-sig {
+.fg-sig {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
@@ -409,7 +411,7 @@
   white-space: nowrap;
 }
 
-[data-theme="forge"] .fg-sig > b {
+.fg-sig > b {
   font-weight: 700;
   opacity: 0.75;
 }
@@ -418,7 +420,7 @@
  * One log line (ui/forge-console.tsx): stamp, source, text, on a grid so
  * the three columns line up down the whole scrollback.
  */
-[data-theme="forge"] .fg-logline {
+.fg-logline {
   display: grid;
   grid-template-columns: 56px 54px 1fr;
   align-items: baseline;
@@ -427,17 +429,17 @@
   border-radius: var(--fg-radius-chip);
 }
 
-[data-theme="forge"] .fg-logline:hover {
+.fg-logline:hover {
   background: var(--fg-hover);
 }
 
-[data-theme="forge"] .fg-logline > span:last-child {
+.fg-logline > span:last-child {
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 /* The find box: a hairline field, not a Material text field. */
-[data-theme="forge"] .fg-find {
+.fg-find {
   width: 130px;
   padding: 3px 7px;
   background: var(--fg-sunken);
@@ -446,6 +448,6 @@
   color: var(--fg-text);
 }
 
-[data-theme="forge"] .fg-find::placeholder {
+.fg-find::placeholder {
   color: var(--fg-text-faint);
 }
