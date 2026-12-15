@@ -142,6 +142,28 @@
   --fg-viewport-bg: #000000;
   --fg-row-picked: #2b2f4a;
   --fg-popup-bg: #0b1020;
+
+  /* The two surface textures (EP2).
+   *
+   * The owner's own art, confirmed theirs to publish, at the sizes they
+   * are actually drawn rather than as sent: the grain tiles at 640px and
+   * the backdrop is never shown above 1280 wide, so the originals were
+   * three times the pixels for the same picture.
+   *
+   * The grain is a texture, not a picture: it goes under every panel
+   * surface at `soft-light`, so what you see is the surface colour with
+   * a metal tooth on it. Change --fg-panel and the panels still read as
+   * that colour. That is why it is a token here rather than a background
+   * written into a component — the colour decision stays where every
+   * other colour decision is.
+   *
+   * Both degrade to the flat colour beneath them: a `url()` that does
+   * not load paints nothing, and every rule that uses one states its
+   * colour first.
+   */
+  --fg-grain: url("./ui/forge/surface/alloy-panel.jpg");
+  --fg-grain-size: 520px;
+  --fg-backdrop: url("./ui/forge/surface/void-temple.jpg");
   --fg-mark-chunk-on: rgb(56 189 248 / 0.6);
   --fg-mark-chunk-off: rgb(148 163 184 / 0.15);
 
@@ -250,6 +272,55 @@ body {
   background: var(--fg-panel);
   border: 1px solid var(--fg-line-soft);
   border-radius: var(--fg-radius);
+}
+
+/* The grain, on the surfaces that are meant to read as a material: the
+ * panel body and the widget frame. Not on the canvas behind them, which
+ * is the hole the panels sit in, and not on a control — a 24px input
+ * with a 320px texture under it is noise, not a surface. */
+.fg-grained {
+  background-color: var(--fg-grained-base, var(--fg-panel));
+  /* Two layers, and the near-opaque one on top is the whole trick: the
+   * texture is ornamental, not a noise field, so at full strength it
+   * reads as wallpaper. Under 95% of the surface colour it is a tooth
+   * you notice only when it is taken away. */
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fg-grained-base, var(--fg-panel)) 95%, transparent),
+      color-mix(in srgb, var(--fg-grained-base, var(--fg-panel)) 97%, transparent)
+    ),
+    var(--fg-grain);
+  background-size: cover, var(--fg-grain-size);
+  background-position: center, top left;
+  background-blend-mode: normal, soft-light;
+}
+
+/* An empty surface. The backdrop is the owner's own art, dimmed hard so
+ * it reads as depth behind nothing at all. It goes here and nowhere
+ * else: a picture behind something a person is reading is a picture in
+ * the way, and the one place the editor is meant to be empty is the one
+ * place atmosphere costs nothing. */
+.fg-empty-stage {
+  position: relative;
+  background-color: var(--fg-canvas);
+}
+
+.fg-empty-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--fg-backdrop);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.28;
+  filter: saturate(0.7);
+  pointer-events: none;
+}
+
+/* Everything the empty stage draws sits over the backdrop, not under it. */
+.fg-empty-stage > * {
+  position: relative;
 }
 
 /* Section and tab labels: condensed, tracked out, upper case. */

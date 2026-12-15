@@ -448,8 +448,7 @@ export function DockPanel({
 }): React.JSX.Element {
   return (
     <section
-      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--fg-radius)]"
-      style={{ background: "var(--fg-panel)" }}
+      className="fg-grained flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--fg-radius)]"
     >
       <div
         className="flex h-[28px] flex-none items-center gap-0.5 px-1"
@@ -491,7 +490,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+    // EP2: the one surface in the editor that is meant to be empty, so
+    // it is where the backdrop belongs — atmosphere behind nothing,
+    // never behind something a person is reading.
+    <div className="fg-empty-stage flex h-full min-h-32 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
       <span style={{ color: "var(--fg-text-faint)" }}>
         <MIcon name={icon} size={22} />
       </span>

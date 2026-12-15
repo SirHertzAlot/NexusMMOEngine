@@ -963,10 +963,7 @@ export function App(): React.JSX.Element {
               strip floating over its foot and whatever is summoned over
               the whole of it. */}
         {shell.has(SHELL.stage) && (
-        <div
-            className="relative min-h-0 flex-1 rounded-[var(--fg-radius)]"
-            style={{ background: "var(--fg-surface)" }}
-          >
+        <div className="fg-grained relative min-h-0 flex-1 rounded-[var(--fg-radius)]">
             {/* The stage clips its own scrolling content, not the layer
                 over it: a menu opened from the widget strip has to be
                 able to leave the stage's bounds. */}

@@ -564,6 +564,36 @@ colours obey is a palette swap.**
   and fails unless the data grid renders *inside* a widget frame with
   the stage still underneath it.
 
+- **EP2** — the two surface textures, `apps/editor/src/ui/forge/surface/`.
+  The references' panels read as a material rather than a flat fill, and
+  two images are why: a metal grain under the panel surfaces and a
+  backdrop behind the empty space. They came with the owner's UI SDK and
+  the owner confirmed they are theirs to publish, which is what lets
+  these two sit in a public repo when editor captures otherwise keep art
+  out of it — they are not under `/assets/` and not licensed from
+  anyone.
+
+  Both are `forge.css` tokens (`--fg-grain`, `--fg-backdrop`), because a
+  look decision belongs where every other look decision is, and every
+  rule that draws one states its colour first so a texture that fails to
+  load degrades to the flat surface rather than to whatever is behind
+  the panel.
+
+  Two judgements are worth writing down. **An ornamental texture is not
+  a noise texture:** at full strength the grain read as wallpaper, with
+  recognisable shapes in the header bands, so it sits under a 95–97%
+  wash of the surface colour — which is what the reference's own
+  near-opaque gradient was doing. And **a picture belongs where there is
+  nothing to read:** the backdrop goes behind `EmptyState` and nowhere
+  else, because a picture behind something a person is reading is a
+  picture in the way.
+
+  The art is committed at the size it is drawn — 640px for a tile shown
+  at 520px, 1280px for a cover — so 693 KB became 239 KB for the same
+  picture. `capture-widgets.mjs` follows each resolved `url()` and fails
+  on a non-200 or a body under a kilobyte: a 404 paints nothing, and
+  nothing is indistinguishable from a deliberate flat surface.
+
 EU1–EU5 are presentation over data we already hold. EU6 onward is new
 capability and each needs its own PR with captures.
 

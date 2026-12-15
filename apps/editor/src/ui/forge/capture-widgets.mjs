@@ -15,6 +15,9 @@
  *   - the data grid opens as a widget, in a frame that says what it is
  *     scoped to, with the viewport still underneath it;
  *   - Escape dismisses it and the editor is where it was;
+ *   - both surface textures resolved to a request that came back with
+ *     image bytes, because a `url()` that 404s paints nothing and looks
+ *     exactly like a decision not to have a texture;
  *   - the widget strip is contextual: with nothing selected it offers
  *     only what applies to the project, and the rest is one click away
  *     rather than gone.
@@ -99,6 +102,30 @@ if ((await tab.locator('[data-fg="widget"]').count()) !== 0) {
   throw new Error("Escape left the widget open");
 }
 
+// ---- the two surface textures actually loaded (EP2) ----
+//
+// A `url()` that 404s paints nothing, and nothing looks exactly like a
+// decision not to have a texture — which is the same trap EU17's
+// palette capture was written for. So: the browser resolved each one to
+// a request, and each request came back 200 with image bytes.
+const surfaces = await tab.evaluate(() => {
+  const read = (el, pseudo) => (el === null ? null : getComputedStyle(el, pseudo).backgroundImage);
+  return {
+    grain: read(document.querySelector(".fg-grained"), null),
+    backdrop: read(document.querySelector(".fg-empty-stage"), "::before"),
+  };
+});
+for (const [what, value] of Object.entries(surfaces)) {
+  if (value === null) throw new Error(`nothing on screen carries the ${what} surface`);
+  const url = /url\("([^"]+)"\)/.exec(value)?.[1];
+  if (url === undefined) throw new Error(`the ${what} resolved to ${value}, which names no image`);
+  const res = await tab.request.get(url);
+  if (!res.ok()) throw new Error(`the ${what} is ${res.status()} at ${url}`);
+  const bytes = (await res.body()).length;
+  if (bytes < 1024) throw new Error(`the ${what} came back ${bytes} bytes`);
+  console.log(`${what}: ${Math.round(bytes / 1024)} KB`);
+}
+
 if (errors.length > 0) throw new Error(`the page threw: ${errors.slice(0, 3).join(" | ")}`);
-console.log("five workspaces, a summoned data grid, and a stage still underneath it");
+console.log("five workspaces, a summoned data grid, a stage still underneath it, and both textures loaded");
 await browser.close();

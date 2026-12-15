@@ -43,6 +43,15 @@ The strip only offers what applies to what you are holding; everything else
 in that workspace is behind **All widgets** at its end. Nothing is more than
 one click away, and the command search (Ctrl K) opens any of them by name.
 
+**The surfaces.** Two images in `apps/editor/src/ui/forge/surface/` give the
+panels a material: a grain under every panel surface, washed down to a tooth,
+and a backdrop behind the editor's empty states. They are declared as the
+`--fg-grain` and `--fg-backdrop` tokens in `forge.css` like any other look
+decision, and every rule that uses one names its colour first, so if an image
+fails to load the surface is simply flat. They are the owner's own art,
+cleared for the public repo — unlike anything under `/assets/`, which is
+licensed and never committed.
+
 Each panel comes from a module with an `editor` entry. The ones that ship:
 
 | Module | What its workspace is |

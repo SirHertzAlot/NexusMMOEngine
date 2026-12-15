@@ -198,9 +198,10 @@ function WidgetFrame({ open, panel, covered, emptyNote }: {
       aria-label={open.title}
       data-fg="widget"
       data-covered={covered ? "true" : undefined}
-      className="pointer-events-auto absolute left-1/2 top-1/2 flex max-h-[82vh] w-[min(1100px,88vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[var(--fg-radius)] border"
+      className="fg-grained pointer-events-auto absolute left-1/2 top-1/2 flex max-h-[82vh] w-[min(1100px,88vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[var(--fg-radius)] border"
       style={{
-        background: "var(--fg-popup-bg)",
+        // The widget sits on the popup surface, not the panel one.
+        ["--fg-grained-base" as string]: "var(--fg-popup-bg)",
         borderColor: "var(--fg-line)",
         boxShadow: "var(--fg-shadow-menu)",
         ...(covered ? { opacity: 0.35, filter: "saturate(0.6)" } : {}),
