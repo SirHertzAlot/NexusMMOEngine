@@ -36,7 +36,11 @@ import { StoryTree } from "./story-tree.js";
 import { PreferencesDialog, ProfileDialog, ShellDialog } from "./shell-dialogs.js";
 import { anyUnsaved, canExport, canImport, exportActive, importActive, popOutPanel, revertActive, screenshotViewport } from "./shell-actions.js";
 import { SHELL } from "./shell-composition.js";
-import { WORKSPACE_GROUPS, groupOf, landingOf } from "./workspace-groups.js";
+import {
+  FORGE_WORKSPACES, homeFor, stageOf, stagesOf, type ForgeWorkspace, type WidgetScope,
+} from "./widget-catalogue.js";
+import { WidgetLayer, WidgetStrip, type WidgetPanel } from "./forge-widgets.js";
+import { closeAllWidgets, openWidget } from "./widget-stack.js";
 import { ForgeTransport, type RunMode } from "./forge-transport.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
 import { ForgeConsolePanel } from "./forge-console.js";
@@ -54,8 +58,6 @@ import { resolveSetupShortcut } from "./play-shortcuts.js";
 import { isSelectionVisible, useEditorSelection } from "./editor-selection.js";
 import { TOOL_SHORTCUT_BUTTON_LABELS, resolveEditorShortcut, shouldSkipShortcut } from "./shortcuts.js";
 import { useDrag } from "./use-drag.js";
-import { SelectableList } from "./selectable-list.js";
-import { ViewList } from "./view-list.js";
 import { LiveOpsDetailsLive } from "./liveops-live.js";
 import { NetworkDetailsLive } from "./network-live.js";
 import { PlaytestDetails } from "./playtests-live.js";
@@ -190,10 +192,32 @@ const WORKSPACES: Workspace[] = [
 // modules add; a workspace left with none says which module would fill it. The registry
 // refreshes after every enable/disable, and App re-renders on its version (useModuleRegistry).
 const OWN_VIEWS = new Map(WORKSPACES.map((w) => [w.id, w.views]));
+
+/**
+ * Every contributed panel by its id, with the workspace and view it came
+ * from (EP1).
+ *
+ * The shell routes by panel now — a stage is a panel, a widget is a
+ * panel — but the left tree, the details pane and the deep links still
+ * speak the old workspace/view pair, so this keeps the two in step
+ * instead of forking the router.
+ */
+const PANEL_INDEX = new Map<string, { workspace: WorkspaceId; view: string; title: string; icon: string; element: React.JSX.Element }>();
+
+/** The contributed panels as the widget layer wants them. */
+function widgetPanels(): WidgetPanel[] {
+  return [...PANEL_INDEX].map(([id, p]) => ({ id, title: p.title, icon: p.icon, render: () => p.element }));
+}
+
 function syncModuleViews(): void {
+  PANEL_INDEX.clear();
   for (const w of WORKSPACES) {
     const added = moduleRegistry.panels(w.id).map((p) => ({ id: p.id, label: p.title, icon: p.icon, kind: "panel" as const, panel: p.render() as React.JSX.Element }));
     const all = [...(OWN_VIEWS.get(w.id) ?? []), ...added];
+    for (const v of all) {
+      if (v.kind !== "panel" || v.panel === undefined) continue;
+      PANEL_INDEX.set(v.id, { workspace: w.id, view: v.id, title: v.label, icon: v.icon, element: v.panel });
+    }
     w.views = all.length > 0 ? all : [{ id: "none", label: "Disabled", icon: "extension_off", kind: "soon", soon: { icon: "extension_off", title: `No module contributes to ${w.label}`, body: "Enable one in the Modules workspace." } }];
   }
 }
@@ -230,10 +254,6 @@ const VIEW_KEYWORDS: Record<string, string> = {
   modules: "modules enable disable apply",
 };
 
-const SOON_WS: ReadonlySet<WorkspaceId> = new Set([]);
-/** Workspaces whose whole content is still a preview over sample data (none: Live ops and Network went real with the playtests port). */
-const PREVIEW_WS: ReadonlySet<WorkspaceId> = new Set([]);
-
 // ---------------------------------------------------------------- shell
 
 /** Edit / Simulate / Play (§3.2): a shortcut for where the shell looks.
@@ -241,7 +261,7 @@ const PREVIEW_WS: ReadonlySet<WorkspaceId> = new Set([]);
  *  Play mode, which owns the server lifecycle. */
 
 export function App(): React.JSX.Element {
-  useModuleRegistry();
+  const registryVersion = useModuleRegistry().version;
   const [workspace, setWorkspace] = React.useState<WorkspaceId>(() => initialHashLocation().workspace);
   const [view, setView] = React.useState<string>(() => initialHashLocation().view);
   const [leftTab, setLeftTab] = React.useState<string>("left");
@@ -313,7 +333,103 @@ export function App(): React.JSX.Element {
   }
 
   const ws = WORKSPACES.find((w) => w.id === workspace) ?? WORKSPACES[0];
-  const activeView = ws.views.find((v) => v.id === view) ?? ws.views[0];
+
+  const selection = useEditorSelection();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const panels = React.useMemo(() => widgetPanels(), [registryVersion]);
+
+  // EP1: which stage of the current workspace is up. The reference's
+  // own viewport switch (SCENE · GAME · PREFAB) read onto what we have:
+  // Design's three viewports are three ways of looking at one world.
+  const [stageId, setStageId] = React.useState<string | null>(null);
+
+  // EP1: which of the five workspaces the command bar shows as current.
+  // It is state rather than a derivation of `workspace`, because a widget
+  // opened over the Design viewport changes `workspace` (so the details
+  // pane follows it) without moving you out of Design.
+  const [forge, setForge] = React.useState<ForgeWorkspace>(() => {
+    // A deep link names a panel, and the catalogue says which of the
+    // five workspaces that panel belongs to — so an old link to
+    // #gameplay/grids opens Design with the grids summoned, rather than
+    // a workspace that is not on the bar any more.
+    const home = homeFor(initialHashLocation().view);
+    return home.where === "widget" || home.where === "stage" ? home.workspace : "design";
+  });
+
+  /** The panel that is this workspace's stage, if a module contributes it. */
+  const stageIds = React.useMemo(() => stagesOf(forge), [forge]);
+  const stagePanel = React.useMemo(() => {
+    const id = stageId !== null && stageIds.includes(stageId) ? stageId : stageOf(forge);
+    return id === null ? null : (PANEL_INDEX.get(id) ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forge, stageId, stageIds, registryVersion]);
+
+  /**
+   * The scopes that are live, which decides what the strip offers.
+   * `project` is always live; a selection adds `selection`; an attached
+   * server adds `world`.
+   */
+  const widgetContext = React.useMemo<{ workspace: ForgeWorkspace; scopes: ReadonlySet<WidgetScope>; label: string | null }>(() => {
+    const scopes = new Set<WidgetScope>(["project"]);
+    if (selection !== null) {
+      scopes.add("selection");
+      // The selection says which kind of editor applies: an asset row
+      // brings the art widgets up, a content row the data ones.
+      if (selection.kind.includes("asset")) scopes.add("asset");
+      if (TABLE_KINDS.has(selection.kind)) scopes.add("table");
+    }
+    if (playing) scopes.add("world");
+    return { workspace: forge, scopes, label: selection?.label ?? null };
+  }, [forge, selection, playing]);
+
+  // EP1: a deep link to a panel that is a widget now opens it as one.
+  const summonedOnce = React.useRef(false);
+  React.useEffect(() => {
+    if (summonedOnce.current) return;
+    const linked = initialHashLocation().view;
+    const panel = PANEL_INDEX.get(linked);
+    if (panel === undefined) return;
+    summonedOnce.current = true;
+    if (homeFor(linked).where === "widget") summon(linked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registryVersion]);
+
+  /** Switch which of a workspace's stages is up, without leaving it. */
+  function pickStage(id: string): void {
+    const panel = PANEL_INDEX.get(id);
+    if (panel === undefined) return;
+    setStageId(id);
+    React.startTransition(() => setWorkspace(panel.workspace));
+    setView(panel.view);
+  }
+
+  function pickForge(id: ForgeWorkspace): void {
+    closeAllWidgets();
+    setForge(id);
+    setStageId(null);
+    const stage = stageOf(id);
+    const panel = stage === null ? undefined : PANEL_INDEX.get(stage);
+    if (panel !== undefined) {
+      React.startTransition(() => setWorkspace(panel.workspace));
+      setView(panel.view);
+    }
+    setPlayMenu(false);
+  }
+
+  /** Summon a panel as a widget, and point the docks at it while it is open. */
+  function summon(panelId: string): void {
+    const panel = PANEL_INDEX.get(panelId);
+    if (panel === undefined) return;
+    const home = homeFor(panelId);
+    openWidget({
+      panelId,
+      title: panel.title,
+      icon: panel.icon,
+      scopeLabel: home.where === "widget" && home.scope !== "project" ? widgetContext.label : null,
+    });
+    React.startTransition(() => setWorkspace(panel.workspace));
+    setView(panel.view);
+  }
 
   function pickWorkspace(id: WorkspaceId): void {
     React.startTransition(() => setWorkspace(id));
@@ -457,7 +573,7 @@ export function App(): React.JSX.Element {
 
   function defaultLayout(): LayoutSnapshot {
     return {
-      workspace: "gameplay", view: "tables", leftTab: "left", rightTab: "details", bottomTab: "output",
+      ...DESIGN_LANDING, leftTab: "left", rightTab: "details", bottomTab: "output",
       leftW: 256, rightW: 320, bottomH: 144, docks: { left: true, right: true, bottom: true },
     };
   }
@@ -677,8 +793,8 @@ export function App(): React.JSX.Element {
     >
       {shell.has(SHELL.menuBar) && (
         <MenuBar
-        workspace={workspace}
-        onPick={pickWorkspace}
+        forge={forge}
+        onForge={pickForge}
         onSearch={() => setPalette(true)}
         onDialog={setDialog}
         showWorkspaces={shell.has(SHELL.workspaceNav)}
@@ -716,8 +832,8 @@ export function App(): React.JSX.Element {
           and the toolbar above no longer repeats any of them. */}
       {shell.has(SHELL.toolBar) && (
         <ForgeContextBar
-          workspaceLabel={ws.label}
-          viewLabel={ws.views.find((v) => v.id === view)?.label}
+          workspaceLabel={FORGE_WORKSPACES.find((w) => w.id === forge)?.label ?? forge}
+          viewLabel={PANEL_INDEX.get(view)?.title}
           problems={problemTotal}
           onGoWorkspace={() => pickWorkspace(workspace)}
           onOpenProblems={() => {
@@ -730,7 +846,9 @@ export function App(): React.JSX.Element {
         <CommandPalette
           onClose={() => setPalette(false)}
           onGo={(ws, v) => {
-            go(ws as WorkspaceId, v);
+            const home = homeFor(v);
+            if (home.where === "widget") summon(v);
+            else go(ws as WorkspaceId, v);
             setPalette(false);
           }}
           commands={shellCommands()}
@@ -792,55 +910,83 @@ export function App(): React.JSX.Element {
         
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           
+        {/* EP1: the view-tab strip is gone. The reference UI has one
+            surface per workspace and summons the rest; a row of tabs
+            over the stage is the old model's second navigation, and it
+            was naming panels that are widgets now. What is left on this
+            row is where you are and what the viewport itself offers. */}
         {shell.has(SHELL.viewTabs) && (
         <div
-            className="flex h-9 flex-none items-center gap-0.5 rounded-xl px-1.5"
-            role="tablist"
-            aria-label="Views"
-            style={{ background: "var(--m3-surface-0)" }}
+            className="flex h-9 flex-none items-center gap-2 rounded-[var(--fg-radius)] px-2.5"
+            style={{ background: "var(--fg-canvas)" }}
           >
-            {ws.views.map((v) => (
-              <button
-                key={v.id}
-                role="tab"
-                aria-selected={activeView.id === v.id}
-                onClick={() => setView(v.id)}
-                className="m3-focus flex items-center gap-1.5 rounded-t-lg px-2.5 py-1.5 text-[12.5px] font-medium"
-                style={
-                  activeView.id === v.id
-                    ? { background: "var(--m3-surface-1)", color: "var(--m3-on-surface)" }
-                    : { background: "transparent", color: "var(--m3-on-surface-variant)" }
-                }
-              >
-                <MIcon name={v.icon} size={16} />
-                {v.label}
-              </button>
-            ))}
-            <span
-              className="ml-2 hidden truncate font-mono text-[11px] xl:inline"
-              style={{ color: "var(--m3-outline)" }}
-            >
-              {workspaceLabel(workspace)} · {activeView.label.toLowerCase()}
+            <span className="truncate font-mono text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--fg-text-faint)" }}>
+              {FORGE_WORKSPACES.find((w) => w.id === forge)?.label ?? forge}
+              {stagePanel === null ? "" : ` · ${stagePanel.title.toLowerCase()}`}
             </span>
+            {stageIds.length > 1 && (
+              <nav
+                aria-label="Viewport"
+                className="ml-2 flex items-center gap-0.5 rounded-[var(--fg-radius-chip)] border p-0.5"
+                style={{ borderColor: "var(--fg-line)" }}
+              >
+                {stageIds.map((id) => {
+                  const panel = PANEL_INDEX.get(id);
+                  const home = homeFor(id);
+                  if (panel === undefined || home.where !== "stage") return null;
+                  const on = panel.view === (stagePanel?.view ?? "");
+                  return (
+                    <button
+                      key={id}
+                      aria-current={on ? "page" : undefined}
+                      onClick={() => pickStage(id)}
+                      className="m3-focus flex h-[20px] items-center rounded-[var(--fg-radius-chip)] px-2 font-mono text-[9px] uppercase tracking-[0.14em]"
+                      style={
+                        on
+                          ? { background: "color-mix(in srgb, var(--fg-accent) 16%, transparent)", color: "var(--fg-accent)" }
+                          : { background: "transparent", color: "var(--fg-text-faint)" }
+                      }
+                    >
+                      {home.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
             <span className="ml-auto flex items-center gap-0.5">
               <ViewportOptions />
             </span>
           </div>
         )}
 
-          
+          {/* The stage: one surface, always on screen, with the widget
+              strip floating over its foot and whatever is summoned over
+              the whole of it. */}
         {shell.has(SHELL.stage) && (
-        <div
-            className="m3-scroll relative min-h-0 flex-1 overflow-auto rounded-xl p-3"
-            style={{
-              background: "var(--m3-surface-1)",
-            }}
-          >
-            {activeView.kind === "panel" ? (
-              activeView.panel
-            ) : (
-              <EmptyState icon={activeView.soon?.icon ?? "hourglass_empty"} title={activeView.soon?.title ?? "Coming soon"} body={activeView.soon?.body ?? ""} />
-            )}
+        <div className="fg-grained relative min-h-0 flex-1 rounded-[var(--fg-radius)]">
+            {/* The stage clips its own scrolling content, not the layer
+                over it: a menu opened from the widget strip has to be
+                able to leave the stage's bounds. */}
+            <div className="m3-scroll absolute inset-0 overflow-auto rounded-[var(--fg-radius)] p-3">
+              {stagePanel !== null ? (
+                stagePanel.element
+              ) : (
+                <EmptyState
+                  icon="extension_off"
+                  title={`No module contributes the ${FORGE_WORKSPACES.find((w) => w.id === forge)?.label ?? forge} surface`}
+                  body="Enable one in the Modules widget."
+                />
+              )}
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
+              <WidgetStrip panels={panels} context={widgetContext} onOpen={(panel) => {
+                const indexed = PANEL_INDEX.get(panel.id);
+                if (indexed === undefined) return;
+                React.startTransition(() => setWorkspace(indexed.workspace));
+                setView(indexed.view);
+              }} />
+            </div>
+            <WidgetLayer panels={panels} />
           </div>
         )}
 
@@ -974,10 +1120,6 @@ function Divider({ vertical = false, title, onLive, onCommit, onReset }: {
   );
 }
 
-function workspaceLabel(id: WorkspaceId): string {
-  return WORKSPACES.find((w) => w.id === id)?.label.toLowerCase() ?? id;
-}
-
 /** Parse a deep-link hash into shell state (null = not a link; use defaults).
  *  Also feeds the useState initializers so the first paint already matches
  *  the link — no mount-effect race with the hash writer (StrictMode-safe). */
@@ -994,15 +1136,25 @@ function parseHashString(hash: string): { workspace: WorkspaceId; view: string; 
 
 let hashClaimed: string | null = null;
 
+/** Selection kinds that mean a row of content, which is what the data widgets edit. */
+const TABLE_KINDS: ReadonlySet<string> = new Set(["row", "table", "item", "creature", "recipe", "quest", "string", "record"]);
+
+/** Where the editor opens: the Design workspace's stage. */
+const DESIGN_LANDING: { workspace: WorkspaceId; view: string } = { workspace: "design", view: "authoring.design" };
+
 function initialHashLocation(): { workspace: WorkspaceId; view: string } {
-  if (typeof window === "undefined") return { workspace: "gameplay", view: "tables" };
+  // EP1: the editor opens on the Design stage, as the reference does.
+  // It used to open on a content table, which was a reasonable landing
+  // when a workspace was the unit of navigation and is a strange one
+  // now that there is a viewport that never leaves the screen.
+  if (typeof window === "undefined") return DESIGN_LANDING;
   const fromHash = parseHashString(window.location.hash);
   if (!fromHash && loadPrefs(browserStorage()).restoreLastView) {
     const last = recallView(browserStorage());
     const w = last ? WORKSPACES.find((x) => x.id === last.workspace) : undefined;
     if (last && w?.views.some((v) => v.id === last.view)) return { workspace: w.id as WorkspaceId, view: last.view };
   }
-  const loc = fromHash ?? { workspace: "gameplay", view: "tables", sel: null };
+  const loc = fromHash ?? { ...DESIGN_LANDING, sel: null };
   // Claim the selection synchronously (not in an effect) so the first
   // hash write already reflects it — idempotent across StrictMode retries.
   if (loc.sel !== null && hashClaimed !== window.location.hash) {
@@ -1092,12 +1244,25 @@ function AboutDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
  * ui/menu-map.ts, which a test holds against the list of what the menus
  * used to carry.
  */
-function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true }: {
-  workspace: WorkspaceId;
-  onPick: (id: WorkspaceId) => void;
+/**
+ * The command bar (slice EP1).
+ *
+ * One row, which is the port's most visible claim: the reference UI
+ * says where you are, which of five workspaces you are in, and what
+ * the project is doing, on a single strip. We had three — a product
+ * row, a row of four mode tabs, and a row of that mode's workspaces —
+ * and between them they said the same three things twice.
+ *
+ * The five workspaces are `FORGE_WORKSPACES`. The seventeen that were
+ * here are not gone: each is a panel with a home in
+ * `widget-catalogue.ts`, reached as a stage or summoned as a widget.
+ */
+function MenuBar({ forge, onForge, onSearch, onDialog, showWorkspaces = true }: {
+  forge: ForgeWorkspace;
+  onForge: (id: ForgeWorkspace) => void;
   onSearch: () => void;
   onDialog: (d: ShellDialogId) => void;
-  /** T2: the workspace tab strip mounts only when the shell template includes workspace navigation. */
+  /** T2: the workspace strip mounts only when the shell template includes workspace navigation. */
   showWorkspaces?: boolean;
 }): React.JSX.Element {
   const [open, setOpen] = React.useState<string | null>(null);
@@ -1129,9 +1294,36 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
           a test fails if an item is in the menus' list with nowhere to
           be. What stays on this row is what the mockups do have: the
           product mark, the search, and the profile. */}
+      {showWorkspaces && (
+        <nav
+          aria-label="Workspaces"
+          className="mx-auto flex flex-none items-center gap-0.5 rounded-[var(--fg-radius)] border p-0.5"
+          style={{ borderColor: "var(--fg-line)", background: "var(--fg-canvas)" }}
+        >
+          {FORGE_WORKSPACES.map((w) => {
+            const on = w.id === forge;
+            return (
+              <button
+                key={w.id}
+                aria-current={on ? "page" : undefined}
+                onClick={() => onForge(w.id)}
+                className="m3-focus flex h-[26px] flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius-chip)] px-2.5 text-[length:var(--fg-body-size)] font-semibold tracking-[0.06em]"
+                style={
+                  on
+                    ? { background: "color-mix(in srgb, var(--fg-accent) 16%, transparent)", color: "var(--fg-accent)" }
+                    : { background: "transparent", color: "var(--fg-text-dim)" }
+                }
+              >
+                <MIcon name={w.icon} size={14} />
+                {w.label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <button
         onClick={onSearch}
-        className="m3-focus ml-auto flex h-8 flex-none items-center gap-2 rounded-[var(--fg-radius)] px-3 text-[13px]"
+        className="m3-focus flex h-8 flex-none items-center gap-2 rounded-[var(--fg-radius)] px-3 text-[13px]"
         style={{ background: "var(--m3-surface-2)", color: "var(--m3-on-surface-variant)" }}
         title="Command search — finds any command, panel, asset or setting (Ctrl K)"
       >
@@ -1161,7 +1353,7 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
             <span className="fixed inset-0 z-40" onClick={() => setOpen(null)} aria-hidden="true" />
             <menu
               className="absolute right-0 top-10 z-50 w-72 rounded-xl p-1.5"
-              style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+              style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
               aria-label="Profile menu"
             >
               <li className="list-none px-2.5 py-2">
@@ -1202,79 +1394,6 @@ function MenuBar({ workspace, onPick, onSearch, onDialog, showWorkspaces = true 
       </span>
     </div>
     
-        {showWorkspaces && (
-        <div
-      className="flex h-10 flex-none items-center px-3"
-      style={{ background: "var(--m3-surface-0)", borderTop: "1px solid var(--m3-surface-2)" }}
-    >
-      {/* EU13: the mockups' mode tabs. Seventeen workspaces in one strip
-          is a list, and a list is read rather than recognised, so the
-          strip is two levels now — four groups here, and the group's own
-          workspaces beside them. The grouping is data, in
-          ui/workspace-groups.ts, and `groupingProblems` fails a test the
-          day a workspace falls out of it. */}
-      <nav
-        className="flex flex-none items-center gap-px"
-        aria-label="Modes"
-      >
-        {WORKSPACE_GROUPS.map((g) => {
-          const on = g.id === (groupOf(workspace)?.id ?? "");
-          return (
-            <button
-              key={g.id}
-              aria-current={on ? "page" : undefined}
-              onClick={() => {
-                const landing = landingOf(g.id);
-                if (landing) onPick(landing as WorkspaceId);
-              }}
-              title={g.hint}
-              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius)] px-3 py-[5px] text-[13px] font-semibold"
-              style={
-                on
-                  ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
-                  : { background: "transparent", color: "var(--m3-on-surface-variant)" }
-              }
-            >
-              <MIcon name={g.icon} size={16} />
-              {g.label}
-            </button>
-          );
-        })}
-      </nav>
-      <span
-        className="mx-3 flex-none"
-        style={{ width: 1, height: 18, background: "var(--m3-surface-2)" }}
-      />
-      <nav
-        className="m3-scroll flex min-w-0 flex-1 items-center gap-px overflow-x-auto px-1"
-        aria-label="Workspaces"
-        style={{ contentVisibility: "auto" }}
-      >
-        {(groupOf(workspace)?.workspaces ?? []).map((id) => {
-          const w = WORKSPACES.find((x) => x.id === id);
-          if (!w) return null;
-          const on = w.id === workspace;
-          return (
-            <button
-              key={w.id}
-              aria-current={on ? "page" : undefined}
-              onClick={() => onPick(w.id)}
-              title={SOON_WS.has(w.id) ? `${w.label} — module slot (EA slice)` : PREVIEW_WS.has(w.id) ? `${w.label} — preview over sample data` : w.label}
-              className="m3-focus flex flex-none items-center gap-1.5 whitespace-nowrap rounded-[var(--fg-radius)] px-2.5 py-[5px] text-[13px] font-medium"
-              style={
-                on
-                  ? { background: "var(--m3-secondary-container)", color: "var(--m3-on-secondary-container)" }
-                  : { background: "transparent", color: "var(--m3-on-surface-variant)" }
-              }
-            >
-              <MIcon name={w.icon} size={16} />
-              {w.label}
-            </button>
-          );
-        })}
-      </nav>
-    </div>
-        )}
     </>
   );
 }
@@ -1508,7 +1627,7 @@ function Toolbar(props: {
           <span className="fixed inset-0 z-40" onClick={() => setCustomize(null)} onContextMenu={(e) => (e.preventDefault(), setCustomize(null))} aria-hidden="true" />
           <menu
             className="fixed z-50 w-72 rounded-xl p-2"
-            style={{ left: Math.min(customize.x, window.innerWidth - 300), top: customize.y, background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+            style={{ left: Math.min(customize.x, window.innerWidth - 300), top: customize.y, background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
             aria-label="Customize toolbar"
           >
             <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--m3-on-surface-variant)" }}>Customize toolbar</p>
@@ -1572,7 +1691,7 @@ function LayoutMenuBody({ saved, onApply, onSave, onDelete, onReset, onClose }: 
       <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
       <menu
         className="absolute right-0 top-10 z-50 w-80 rounded-xl p-2"
-        style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+        style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
         aria-label="Layout menu"
       >
         <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--m3-on-surface-variant)" }}>
@@ -1676,17 +1795,25 @@ function CommandPalette({ onClose, onGo, onPlay, onStop, commands: shell }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // EP1: the palette says what each panel now is. A stage is somewhere
+  // to go; a widget is something to summon, and saying so here is the
+  // difference between the search finding the data grids and the search
+  // sending you to a workspace that no longer exists.
   const commands: PaletteCommand[] = [
     ...WORKSPACES.flatMap((w) =>
-      w.views.map((v) => ({
-        id: `go:${w.id}:${v.id}`,
-        label: `${w.label} → ${v.label}`,
-        group: "Go to" as const,
-        hint: SOON_WS.has(w.id) ? "module slot" : PREVIEW_WS.has(w.id) ? "preview" : "workspace",
-        icon: v.icon,
-        keywords: VIEW_KEYWORDS[v.id],
-        run: () => onGo(w.id, v.id),
-      })),
+      w.views.map((v) => {
+        const home = homeFor(v.id);
+        const kind = home.where === "widget" ? "widget" : home.where === "stage" ? "workspace" : home.where;
+        return {
+          id: `go:${w.id}:${v.id}`,
+          label: home.where === "widget" ? `Open ${v.label}` : `${w.label} → ${v.label}`,
+          group: "Go to" as const,
+          hint: kind,
+          icon: v.icon,
+          keywords: VIEW_KEYWORDS[v.id],
+          run: () => onGo(w.id, v.id),
+        };
+      }),
     ),
     { id: "cmd:play", label: "Play with the last settings", group: "Command", hint: "F5", icon: "play_arrow", run: onPlay },
     { id: "cmd:stop", label: "Stop play mode", group: "Command", hint: "Shift F5", icon: "stop", run: onStop },
@@ -1698,13 +1825,13 @@ function CommandPalette({ onClose, onGo, onPlay, onStop, commands: shell }: {
 
   return (
     <>
-      <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" style={{ background: "rgba(0,0,0,.4)" }} />
+      <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" style={{ background: "var(--fg-scrim)" }} />
       
         <div
         className="fixed left-1/2 top-24 z-50 w-[32rem] max-w-[90vw] overflow-hidden rounded-2xl"
         role="dialog"
         aria-label="Command search"
-        style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+        style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
       >
         
         <div className="flex items-center gap-2 border-b px-4 py-3" style={{ borderColor: "var(--m3-outline-variant)" }}>
@@ -1742,7 +1869,7 @@ function CommandPalette({ onClose, onGo, onPlay, onStop, commands: shell }: {
                 onMouseEnter={() => setCursor(i)}
                 aria-current={i === at ? "true" : undefined}
                 className="m3-focus flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm"
-                style={i === at ? { background: "rgba(255,255,255,.08)" } : undefined}
+                style={i === at ? { background: "var(--fg-active)" } : undefined}
               >
                 <span style={{ color: "var(--m3-on-surface-variant)" }}>
                   <MIcon name={h.icon} size={18} />
@@ -1785,25 +1912,25 @@ function useTree(): {
 
 function LeftTree(props: { workspace: WorkspaceId; view: string; onView: (v: string) => void; views: Workspace["views"]; onGo: (ws: WorkspaceId, view?: string) => void }): React.JSX.Element {
   if (props.workspace === "world") return <WorldTree />;
-  if (props.workspace === "database") return <ViewListTree {...props} hint="Tables are listed in the grid; edits apply with the game server stopped." />;
+  if (props.workspace === "database") return <TreeHint text="Tables are listed in the grid itself; edits apply with the game server stopped." />;
   if (props.workspace === "flow") return <FlowScreens />;
   if (props.workspace === "story") return props.view === "quests" ? <QuestsTree onView={props.onView} /> : <StoryTree onOpen={() => props.onGo("story", "story-editor")} />;
   if (props.workspace === "artaudio") {
     if (props.view === "assets") return <AssetLibraryTree />;
     if (props.view === "animation") return <ClipList />;
     if (props.view === "materials") return <p className="px-2 text-xs" style={{ color: "var(--m3-on-surface-variant)" }}>The toon look and the terrain surfaces live in content/materials/materials.json; edit them in the panel.</p>;
-    return <ViewListTree {...props} hint="Each editor lists its own content in its panel." />;
+    return <TreeHint text="Each editor lists its own content inside it." />;
   }
   if (props.workspace === "release") return <ReleaseProfiles />;
-  if (props.workspace === "liveops") return <ViewList views={props.views} view={props.view} onView={props.onView} hint="Every control sends one of the running server's admin commands." />;
-  if (props.workspace === "network") return <ViewList views={props.views} view={props.view} onView={props.onView} hint="Routes are content/edge/routes.json; connections are the running server's." />;
+  if (props.workspace === "liveops") return <TreeHint text="Every control sends one of the running server's admin commands." />;
+  if (props.workspace === "network") return <TreeHint text="Routes are content/edge/routes.json; connections are the running server's." />;
   if (props.workspace === "gameplay" || props.workspace === "dungeons") {
-    return <ViewListTree {...props} hint="Row-level tables (items, creatures, loot…) live inside the Tables panel." />;
+    return <TreeHint text="Row-level tables (items, creatures, loot…) live inside the Tables widget." />;
   }
   if (props.workspace === "debug") {
     return <DebugTree />;
   }
-  if (props.workspace === "scenes") {
+  if (props.workspace === "scenes" || props.workspace === "design") {
     return (
       
         <div className="flex flex-col gap-0.5">
@@ -1818,26 +1945,19 @@ function LeftTree(props: { workspace: WorkspaceId; view: string; onView: (v: str
       </div>
     );
   }
-  return <ViewListTree {...props} hint="This workspace's content is in its panel; the Content tab browses every file." />;
+  return <TreeHint text="This surface's content is inside it; the Content tab browses every file." />;
 }
 
-/** The workspace's views as a list, with a line on where its content lives. */
-function ViewListTree(props: { view: string; onView: (v: string) => void; views: Workspace["views"]; hint: string }): React.JSX.Element {
+/**
+ * EP1: the left dock used to list the workspace's views, which was the
+ * editor's third navigation after the mode tabs and the workspace
+ * strip. Those views are widgets now and the strip over the viewport
+ * offers them, so what is left here is a line on where the content
+ * actually lives.
+ */
+function TreeHint({ text }: { text: string }): React.JSX.Element {
   return (
-    
-        <div>
-      <SelectableList
-        navigation
-        size="lg"
-        items={props.views}
-        itemKey={(v) => v.id}
-        label={(v) => v.label}
-        icon={(v) => v.icon}
-        selected={props.view}
-        onPick={(v) => props.onView(v.id)}
-      />
-      <p className="mt-2 px-3 text-xs leading-relaxed" style={{ color: "var(--m3-on-surface-variant)" }}>{props.hint}</p>
-    </div>
+    <p className="px-3 text-xs leading-relaxed" style={{ color: "var(--fg-text-dim)" }}>{text}</p>
   );
 }
 

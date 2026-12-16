@@ -35,7 +35,7 @@ export function BlastDialog(props: BlastDialogProps): React.JSX.Element | null {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: "rgba(0, 0, 0, 0.5)" }}
+      style={{ background: "var(--fg-scrim)" }}
       role="dialog"
       aria-label={`Turn off ${r.module}`}
       data-testid="blast-dialog"

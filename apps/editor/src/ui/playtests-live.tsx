@@ -330,11 +330,11 @@ function ReplayScrubber({ id }: { id: string }): React.JSX.Element {
   const events = replay.inputs.filter((i) => i.tick <= tick).length;
   return (
     <section className="rounded-xl p-3" style={card} aria-label="Replay">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl" style={{ background: "#14241a" }} role="img" aria-label="Replay trace map">
-        <path d={path} fill="none" stroke="#7d8aa8" strokeWidth="1.5" />
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl" style={{ background: "var(--fg-plot-bg)" }} role="img" aria-label="Replay trace map">
+        <path d={path} fill="none" stroke="var(--fg-plot-line)" strokeWidth="1.5" />
         <circle cx={sx(tr[0].x)} cy={sy(tr[0].z)} r="4" fill="var(--m3-success)" />
         <circle cx={sx(at.x)} cy={sy(at.z)} r="5" fill="var(--m3-tertiary)" data-testid="replay-marker" />
-        <text x={pad} y={H - 6} fill="#9aa" fontSize="11" fontFamily="monospace">seed {replay.seed} · {replay.bots} bots · x {minX.toFixed(0)}..{maxX.toFixed(0)} z {minZ.toFixed(0)}..{maxZ.toFixed(0)}</text>
+        <text x={pad} y={H - 6} fill="var(--fg-plot-ink)" fontSize="11" fontFamily="monospace">seed {replay.seed} · {replay.bots} bots · x {minX.toFixed(0)}..{maxX.toFixed(0)} z {minZ.toFixed(0)}..{maxZ.toFixed(0)}</text>
       </svg>
       <div className="mt-2 flex items-center gap-2 text-xs" style={dim}>
         <input type="range" min={0} max={maxTick} value={tick} onChange={(e) => setTick(Number(e.target.value))} className="flex-1" aria-label="Replay tick" />

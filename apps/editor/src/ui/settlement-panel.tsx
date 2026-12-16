@@ -15,6 +15,7 @@ import { DocBar } from "./doc-bar.js";
 import { useSaveTask } from "./use-save-task.js";
 import { NodeEditor } from "./rules-editor.js";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, SectionTitle, Select } from "./components.js";
+import { readPalette } from "./data-palette.js";
 import { requestJson } from "../api.js";
 import { sameValue } from "../document-state.js";
 import { NO_HISTORY, useDocActions } from "./doc-actions.js";
@@ -117,17 +118,15 @@ function BakeCard(): React.JSX.Element {
   );
 }
 
-/** Plan colours by district kind (fill only; text stays in the theme's ink). */
-const KIND_FILL: Record<string, string> = {
-  housing: "#c9a26b",
-  agriculture: "#7fa05a",
-  shopping: "#d27b55",
-  manufacturing: "#8a8f98",
-  civic: "#5f86c0",
-  entertainment: "#b06aa8",
-  education: "#4fa3a0",
-};
-const NODE_FILL: Record<string, string> = { tree_stand: "#2f7d3a", ore_vein: "#b8b8c8", fishing_spot: "#3a8fd6" };
+/**
+ * Plan colours by district kind and node kind (fill only; text stays in
+ * the language's ink). The colours themselves live in forge.css and are
+ * read through `data-palette.ts` (EU17) — a kind with no colour of its
+ * own draws in the unknown-category colour rather than a hex picked
+ * here, so the plan and its legend can never disagree.
+ */
+const districtColour = (kind: string): string => readPalette().get(`district-${kind}`);
+const nodeColour = (kind: string): string => readPalette().get(`node-${kind}`);
 
 function TownPlan({ plan }: { plan: Extract<SettlementPreview, { ok: true }>["plan"] }): React.JSX.Element {
   // Framed on the town and its resource nodes: the farms run out along the roads for kilometres.
@@ -144,12 +143,12 @@ function TownPlan({ plan }: { plan: Extract<SettlementPreview, { ok: true }>["pl
   return (
     <svg viewBox={`${minX - pad} ${minZ - pad} ${w} ${h}`} overflow="hidden" className="w-full rounded-md border border-border bg-background" style={{ aspectRatio: `${w} / ${h}`, maxHeight: 420 }} role="img" aria-label="Town plan">
       {plan.parcels.map((p, i) => (
-        <rect key={i} x={p.x - p.side / 2} y={p.z - p.side / 2} width={p.side} height={p.side} fill={KIND_FILL[p.kind] ?? "#777"} opacity={0.85} stroke="var(--background, #111)" strokeWidth={Math.max(0.5, p.side / 40)}>
+        <rect key={i} x={p.x - p.side / 2} y={p.z - p.side / 2} width={p.side} height={p.side} fill={districtColour(p.kind)} opacity={0.85} stroke="var(--fg-mark-outline)" strokeWidth={Math.max(0.5, p.side / 40)}>
           <title>{p.kind}</title>
         </rect>
       ))}
       {plan.resources.map((r, i) => (
-        <circle key={i} cx={r.x} cy={r.z} r={dot} fill={NODE_FILL[r.kind] ?? "#e0c050"} stroke="#111" strokeWidth={dot / 4}>
+        <circle key={i} cx={r.x} cy={r.z} r={dot} fill={nodeColour(r.kind)} stroke="var(--fg-mark-outline)" strokeWidth={dot / 4}>
           <title>{r.kind.replace(/_/g, " ")}</title>
         </circle>
       ))}
@@ -166,8 +165,8 @@ function PlanLegend({ kinds, nodes }: { kinds: string[]; nodes: string[] }): Rea
   );
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-      {kinds.map((k) => chip(KIND_FILL[k] ?? "#777", k, false))}
-      {nodes.map((n) => chip(NODE_FILL[n] ?? "#e0c050", n.replace(/_/g, " "), true))}
+      {kinds.map((k) => chip(districtColour(k), k, false))}
+      {nodes.map((n) => chip(nodeColour(n), n.replace(/_/g, " "), true))}
     </div>
   );
 }

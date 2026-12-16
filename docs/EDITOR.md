@@ -23,16 +23,36 @@ today (roadmap section 1c, EA1 to EA31):
 - **Build and ship.** Build and deploy profiles with a stage cache and health check (EA19), and the
   Modules workspace, where you enable modules and press **Apply modules** to restart the play server.
 
-**Where they are.** The workspaces sit under four mode tabs — **Build**
-(the world itself), **Content** (what the game is made of), **Run** (the
-game running) and **Project** (the project around the game) — and
-choosing a mode shows only its own workspaces. The grouping lives in
-`apps/editor/src/ui/workspace-groups.ts`, which is also what a test reads
-to check every workspace has exactly one home; add a workspace without
-putting it in a group and that test names it. A mode opens its group's
-first workspace every time, rather than wherever you were last.
+**Where they are.** There are five workspaces on the command bar —
+**Design**, **Runtime**, **Code**, **Git** and **UI Kit** — and each one
+has a single stage that stays on screen. Everything else is a **widget**:
+summoned over the stage from the strip at its foot, scoped to whatever is
+selected, and dismissed with Escape. The data grids, the database grid,
+Tables, Rules, Crafting, Materials, Scale, Animation, Audio and the VFX
+editor all open that way.
 
-Each workspace is a module with an `editor` entry. The ones that ship:
+Where each panel lands is `apps/editor/src/ui/widget-catalogue.ts` — one
+of four homes (a workspace's stage, the inspector, a bottom-dock tab, or a
+widget) for every panel the modules contribute. A test reads the modules'
+own editor entries and fails in both directions: a panel with no home, and
+a home with no panel. So a module that adds a panel without saying where it
+belongs is named by that test rather than quietly unreachable, and one that
+slips through anyway appears under **Unsorted** rather than nowhere.
+
+The strip only offers what applies to what you are holding; everything else
+in that workspace is behind **All widgets** at its end. Nothing is more than
+one click away, and the command search (Ctrl K) opens any of them by name.
+
+**The surfaces.** Two images in `apps/editor/src/ui/forge/surface/` give the
+panels a material: a grain under every panel surface, washed down to a tooth,
+and a backdrop behind the editor's empty states. They are declared as the
+`--fg-grain` and `--fg-backdrop` tokens in `forge.css` like any other look
+decision, and every rule that uses one names its colour first, so if an image
+fails to load the surface is simply flat. They are the owner's own art,
+cleared for the public repo — unlike anything under `/assets/`, which is
+licensed and never committed.
+
+Each panel comes from a module with an `editor` entry. The ones that ship:
 
 | Module | What its workspace is |
 |---|---|
@@ -416,6 +436,18 @@ shape until `EU18`, which put all twelve primitives on the tokens
 fails a primitive that states a size of its own, and fails a panel that
 writes a height onto a shared control — which is what 46 of them used to
 do, back when the default was too tall.
+
+The colours the editor *draws* go the same way, by a route that took a
+slice to find. A canvas takes a colour as a string, not as a `var()`, so
+district fills, the world map's marks and a chart's ink looked like
+things CSS could not reach. They are declared in `forge.css` like any
+other token and read out of it once, through `getComputedStyle`, by
+`ui/data-palette.ts` — 32 names, each saying what it marks. Change one
+there and the canvas follows on reload; `test/data-palette.test.ts`
+fails a name nothing declares **and** a declaration nothing draws with,
+and `ui/forge/capture-palette.mjs` proves the canvas is really reading
+the stylesheet by overriding three tokens and failing if the drawing
+does not change.
 
 ## 2g. Turning a module off (ROADMAP EB9)
 

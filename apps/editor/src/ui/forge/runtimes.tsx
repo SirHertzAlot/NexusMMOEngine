@@ -48,7 +48,7 @@ function Frame(): React.JSX.Element {
         />
         <input placeholder="username" style={{ background: "var(--fg-bg)", color: "var(--fg-text)", border: "1px solid var(--fg-line)", borderRadius: 6, padding: "6px 8px", fontSize: 13 }} readOnly />
         <input placeholder="password" type="password" style={{ background: "var(--fg-bg)", color: "var(--fg-text)", border: "1px solid var(--fg-line)", borderRadius: 6, padding: "6px 8px", fontSize: 13 }} readOnly />
-        <button style={{ background: "var(--fg-accent, #2d6cdf)", color: "#fff", border: 0, borderRadius: 6, padding: "6px 14px", fontSize: 13 }}>Connect</button>
+        <button style={{ background: "var(--fg-accent)", color: "var(--fg-canvas)", border: 0, borderRadius: 6, padding: "6px 14px", fontSize: 13 }}>Connect</button>
       </div>
       <FoundRuntimes found={found} onUse={setUrl} />
     </div>

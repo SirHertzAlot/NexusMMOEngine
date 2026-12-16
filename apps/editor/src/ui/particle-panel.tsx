@@ -35,6 +35,23 @@ import {
 import { getEffect, listEffects, saveEffect } from "../vfx/vfx-client.js";
 import { getContentDoc } from "../content-docs.js";
 import { BezierCurvesEditor } from "../vfx/bezier-editor.js";
+import { readPalette } from "./data-palette.js";
+
+/**
+ * The curve editor is vendored (MIT, three.quarks-editor) and its own
+ * defaults are for a white page, so the language is handed to it here
+ * rather than edited into the vendored file (EU17).
+ */
+function curveColours(): { background: string; curveColor: string; handleColor: string; controlHandleColor: string; gridColor: string } {
+  const p = readPalette();
+  return {
+    background: p.get("curve-bg"),
+    curveColor: p.get("curve-ink"),
+    handleColor: p.get("curve-handle"),
+    controlHandleColor: p.get("curve-control"),
+    gridColor: p.get("curve-grid"),
+  };
+}
 import { PiecewiseBezier, Bezier } from "three.quarks";
 import { Button, Field, Input, MIcon, NumberInput, Select } from "./components.js";
 import { DocBar } from "./doc-bar.js";
@@ -331,6 +348,7 @@ export function ParticlePanel(): React.JSX.Element {
                 onChange={(b) => updateEmitter((e) => { e.size = { points: bezierToCurve(b) }; })}
                 width={240}
                 height={120}
+                {...curveColours()}
               />
             )}
           </>

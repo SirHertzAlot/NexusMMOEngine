@@ -36,7 +36,7 @@ Read as: **what the functionality mockup shows** → **where we stand**.
 
 | Mockup element | Today | Verdict |
 |---|---|---|
-| Product mark + mode tabs (Scene Editor / UI SDK) | Four mode tabs over the 17 workspaces (`ui/workspace-groups.ts`, `EU13`); it was one strip of 17 until then | **Matches in shape** — we still have strictly more workspaces, and they sit under the mode that owns them rather than beside it. Four tabs, not five: the UI SDK one is the client's kit (§5.1) |
+| Product mark + mode tabs (Scene Editor / UI SDK) | Five workspaces on one strip — Design, Runtime, Code, Git, UI Kit (`ui/widget-catalogue.ts`, `EP1`). It was one strip of 17, then four mode tabs over the 17 (`EU13`), and is five now | **Matches** — the seventeen are not lost, they are panels with a home in the catalogue: a stage, the inspector, a dock tab, or a widget summoned over the viewport |
 | No menu bar | None since `EU15`: the product mark, the search and the profile. Where each of the 28 old items went is `ui/menu-map.ts` | **Matches** — the mapping is kept as data and tested, so the deletion can say what it removed |
 | Panel interiors | The same twelve primitives everywhere, on the language's tokens since `EU18`: 4px radius, 2px on chips and badges, controls 20-26px, 11px body | **Matches** — measured in the running editor, not read off the source |
 | Transport: play / pause / step / stop + EDIT MODE label | The transport, `ui/forge-transport.tsx` (`EU14`); it was a segmented control, a split Play button and three loose icons until then | **Matches** — the setups keep their menu behind the caret, because the reference has no equivalent and dropping them would lose capability |
@@ -231,7 +231,12 @@ as described: a token remap plus a chrome pass, no component rewrite,
 finished in `EU12`-`EU16`, with 38 canvas and category colours left that
 a `var()` cannot reach from a 2D context (`EU17`).
 
-The half it got wrong is the geometry. Colour reaches a panel through a
+The half it got wrong is the geometry, and one line of it was wrong
+twice over: the 126 hex values were called "a known cleanup list, not a
+blocker", and when `EU16` re-counted them at 38 they were written off as
+unreachable from CSS. `EU17` showed they were not — see its slice below.
+
+The geometry. Colour reaches a panel through a
 token; **a shape does not, because a shape is written in the component**
 — `rounded-md`, `h-10`, `text-sm`, spelled by hand in ninety files. So
 the editor could take every new colour and still be the wrong shape, and
@@ -243,14 +248,17 @@ colours obey is a palette swap.**
 
 ## 5. Conflicts, and how they are resolved
 
-1. **The UI SDK tab is the client's kit, not the editor's.** Our client
-   already has one (`apps/client/src/ui/kit/`, generated textures, three
-   rules, contrast-checked). The editor must not adopt it and the client
-   must not adopt the editor's. The rebuild therefore **drops the UI SDK
-   tab from the editor** and keeps that work in the client. If the owner
-   wants a HUD composer inside the editor, it belongs in the Release
-   workspace beside the existing HUD layout editor, drawn in the editor's
-   language and previewing the client's kit.
+1. **The UI SDK tab is the client's kit, not the editor's — overruled
+   by the owner in `EP1`.** Our client already has one
+   (`apps/client/src/ui/kit/`, generated textures, three rules,
+   contrast-checked), and the editor must still not adopt it as its own
+   language. What this section got wrong was the conclusion: it dropped
+   the **tab** because the **kit** behind it was the client's. The owner
+   asked for the reference's five workspaces, so `UI Kit` is on the bar,
+   and the resolution written here is what fills it — the existing HUD
+   layout editor is its stage, drawn in the editor's language, composing
+   the client's kit. The tab was never the conflict; adopting the kit
+   would have been.
 
 2. **FairyGUI appears in both references and we rejected it.** The
    styling reference's UI Kit tab is explicitly a "FairyGUI Composer";
@@ -296,7 +304,8 @@ colours obey is a palette swap.**
   can do and nothing about what they are doing; it is two levels now,
   **Build · Content · Run · Project**, with only the active group's three
   to six workspaces under it. The grouping is data in
-  `apps/editor/src/ui/workspace-groups.ts` rather than a shape written
+  `apps/editor/src/ui/workspace-groups.ts` (deleted in `EP1`, which
+  replaces both levels with five workspaces) rather than a shape written
   into the strip, and `groupingProblems` reports any workspace missing
   from it or grouped after being deleted, so the test fails the day the
   two drift instead of the day someone notices a tab has vanished. Four
@@ -379,6 +388,36 @@ colours obey is a palette swap.**
   22px, input 24px, select 20px, radius 4px and 2px, body 11px), with
   before/after shots of four workspaces. The source half alone would
   have passed this slice happily on the day it was most wrong.
+
+- **EU17** — the colours the editor *draws*. This slice was booked on a
+  premise that turned out to be wrong, and the correction is the useful
+  part: a canvas takes `ctx.fillStyle = "#f59e0b"` and not a `var()`, so
+  these looked unreachable — but that is a fact about how a colour is
+  **used**, and it says nothing about where the colour is **declared**.
+  All 32 are forge.css names now, read out once through
+  `getComputedStyle` by `ui/data-palette.ts`, which is also where each
+  one says what it marks.
+
+  Sweeping for them found colours nobody had counted, because they were
+  not hex: six box-shadows and five dialog scrims written as `rgba()`
+  inside inline styles. Two of those scrims were 0.4 and the other three
+  0.5, which is not a decision anyone made — it is the fourth person to
+  copy a line. One `--fg-scrim`.
+
+  One thing changed appearance, on purpose: the curve editor in the
+  particle panel is vendored (MIT, three.quarks-editor) and its defaults
+  are for a white page, so it had been drawing a black curve with red
+  handles on white inside a dark editor. The language is handed to it at
+  the call site; the vendored file is untouched, so the next update from
+  upstream is still clean.
+
+  Everything else is pixel-identical: 230 of 6,400,000 pixels differ
+  across four workspaces, all of them in the branch chip. The gate that
+  matters is `capture-palette.mjs`, which serves the palette sheet twice
+  — the second time with three tokens overridden — and fails unless the
+  canvas came out different. **A picture of a palette proves nothing: the
+  colours in it would look identical if they were still written into the
+  code.**
 
   One correction while here: the "126 hand-written hex values" this plan
   has carried since `EU1` is not what remains. `EU11` took the 96 chrome
@@ -489,6 +528,71 @@ colours obey is a palette swap.**
   socket would only buy editor-to-Blender commands and would need a
   modal timer in Blender's main thread to pump. Guide:
   [BLENDER-LINK.md](BLENDER-LINK.md).
+
+- **EP1** — the shell's **shape**, `apps/editor/src/ui/forge-widgets.tsx`
+  and `apps/editor/src/ui/widget-catalogue.ts`. `EU12`–`EU18` put the
+  editor in the reference's language while leaving its structure alone:
+  seventeen workspaces, four mode tabs over them, and a view-list in the
+  left dock — three navigations answering the same question. The
+  reference has five workspaces, one viewport that never leaves the
+  screen, and everything else summoned over it and scoped to what is
+  selected. `EP1` is that: one command bar, one stage per workspace, and
+  a widget layer for the rest.
+
+  The design decision worth stating is that **the catalogue came before
+  the component.** A port that replaces navigation can lose a feature
+  without failing anything — the editor still builds, still boots, still
+  looks right, and the crafting rules are simply unreachable. So every
+  one of the forty-eight panels the modules contribute has an explicit
+  home (stage, inspector, dock tab, widget), and the test reads the
+  modules' own source and fails both on a panel with no home and on a
+  home with no panel. An uncatalogued panel is not dropped either: it
+  comes back under `Unsorted`, which is a word a person will report.
+
+  The catalogue's first obvious mistake would have been making the ECS
+  and terrain viewports widgets, because they are panels like any
+  other. They are not places to be; they are three ways of looking at
+  one world, and the reference draws exactly that as a viewport switch
+  (SCENE · GAME · PREFAB). So a workspace may have several stages in an
+  order, and the catalogue names them — two of those panels are both
+  titled "Viewport", which is true of each alone and useless beside the
+  other.
+
+  The strip over the viewport shows what the live scopes cover and puts
+  the rest behind one popup, because "contextual" must not come to mean
+  "unreachable". `ui/forge/capture-widgets.mjs` drives the real shell
+  and fails unless the data grid renders *inside* a widget frame with
+  the stage still underneath it.
+
+- **EP2** — the two surface textures, `apps/editor/src/ui/forge/surface/`.
+  The references' panels read as a material rather than a flat fill, and
+  two images are why: a metal grain under the panel surfaces and a
+  backdrop behind the empty space. They came with the owner's UI SDK and
+  the owner confirmed they are theirs to publish, which is what lets
+  these two sit in a public repo when editor captures otherwise keep art
+  out of it — they are not under `/assets/` and not licensed from
+  anyone.
+
+  Both are `forge.css` tokens (`--fg-grain`, `--fg-backdrop`), because a
+  look decision belongs where every other look decision is, and every
+  rule that draws one states its colour first so a texture that fails to
+  load degrades to the flat surface rather than to whatever is behind
+  the panel.
+
+  Two judgements are worth writing down. **An ornamental texture is not
+  a noise texture:** at full strength the grain read as wallpaper, with
+  recognisable shapes in the header bands, so it sits under a 95–97%
+  wash of the surface colour — which is what the reference's own
+  near-opaque gradient was doing. And **a picture belongs where there is
+  nothing to read:** the backdrop goes behind `EmptyState` and nowhere
+  else, because a picture behind something a person is reading is a
+  picture in the way.
+
+  The art is committed at the size it is drawn — 640px for a tile shown
+  at 520px, 1280px for a cover — so 693 KB became 239 KB for the same
+  picture. `capture-widgets.mjs` follows each resolved `url()` and fails
+  on a non-200 or a body under a kilobyte: a 404 paints nothing, and
+  nothing is indistinguishable from a deliberate flat surface.
 
 EU1–EU5 are presentation over data we already hold. EU6 onward is new
 capability and each needs its own PR with captures.

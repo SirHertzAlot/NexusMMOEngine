@@ -25,12 +25,12 @@ export function ShellDialog({ title, onClose, children }: {
 }): React.JSX.Element {
   return (
     <>
-      <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" style={{ background: "rgba(0,0,0,.4)" }} />
+      <span className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" style={{ background: "var(--fg-scrim)" }} />
       <div
         className="fixed left-1/2 top-1/3 z-50 w-[26rem] max-w-[90vw] -translate-x-1/2 -translate-y-1/3 rounded-2xl p-5"
         role="dialog"
         aria-label={title}
-        style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+        style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
       >
         <div className="mb-3 flex items-center">
           <p className="text-base font-medium">{title}</p>

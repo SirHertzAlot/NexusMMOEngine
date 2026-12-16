@@ -41,30 +41,42 @@ describe("escapeHtml", () => {
   });
 });
 
+/** A ground colour stands in for the palette read the editor does (EU17). */
+const GROUND = "#0b1020";
+
 describe("buildPopupShell", () => {
   it("is a complete HTML document with the mount point", () => {
-    const html = buildPopupShell("Play — world");
+    const html = buildPopupShell("Play — world", GROUND);
     assert.ok(html.includes("<!DOCTYPE html>"));
     assert.ok(html.includes(`id="${POPUP_MOUNT_ID}"`));
     assert.ok(html.includes("Play — world"));
   });
 
   it("escapes the title", () => {
-    const html = buildPopupShell(`</title><script>`);
+    const html = buildPopupShell(`</title><script>`, GROUND);
     assert.ok(!html.includes("</title><script>"));
     assert.ok(html.includes("&lt;/title&gt;"));
   });
 
   it("forwards keyboard events to the opener", () => {
-    const html = buildPopupShell("t");
+    const html = buildPopupShell("t", GROUND);
     assert.ok(html.includes("keydown"));
     assert.ok(html.includes("keyup"));
     assert.ok(html.includes("window.opener"));
   });
 
   it("notifies the opener on close", () => {
-    const html = buildPopupShell("t");
+    const html = buildPopupShell("t", GROUND);
     assert.ok(html.includes("beforeunload") || html.includes("unload"));
+  });
+
+  it("takes its ground from the caller, since the popup has no stylesheet", () => {
+    // The detached window is a document of its own: forge.css is not in
+    // it, so `var(--fg-popup-bg)` would resolve to nothing. The caller
+    // reads the palette and the value is written in (EU17).
+    const html = buildPopupShell("t", GROUND);
+    assert.ok(html.includes(`background: ${GROUND}`), "the ground the caller gave is not in the document");
+    assert.equal(/background:\s*#[0-9a-f]{3,8}/i.test(buildPopupShell("t", "red")), false, "a colour is still written into the shell");
   });
 });
 

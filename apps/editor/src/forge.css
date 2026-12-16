@@ -79,6 +79,94 @@
   --fg-gap: 4px;
   --fg-pad: 12px;
 
+  /* -------------------------------------------------- data palette
+   * The colours the editor DRAWS rather than styles: district fills,
+   * resource markers, the world map's marks, a chart's ink. A canvas
+   * takes a string, not a `var()`, and an SVG fill chosen per row of
+   * data is picked in TypeScript, so these used to be 35 hex values
+   * written into the drawing code and were the last things on screen
+   * that would not follow this file (EU17). They are read once through
+   * `getComputedStyle` by ui/data-palette.ts, which names them; nothing
+   * draws with a colour that is not declared here, and a test fails a
+   * name declared here that nothing draws with.
+   *
+   * The values are EU17's inheritance, unchanged, so naming them moved
+   * no pixel. Change one here and the canvas follows on reload.
+   */
+  --fg-cat-unknown: #777777;
+  --fg-cat-housing: #c9a26b;
+  --fg-cat-agriculture: #7fa05a;
+  --fg-cat-shopping: #d27b55;
+  --fg-cat-manufacturing: #8a8f98;
+  --fg-cat-civic: #5f86c0;
+  --fg-cat-entertainment: #b06aa8;
+  --fg-cat-education: #4fa3a0;
+
+  --fg-node-tree: #2f7d3a;
+  --fg-node-ore: #b8b8c8;
+  --fg-node-fishing: #3a8fd6;
+
+  --fg-mark-highlight: #f59e0b;
+  --fg-mark-highlight-fill: rgba(245, 158, 11, 0.18);
+  /* The loaded area was always the accent, spelled out. Now it says so. */
+  --fg-mark-area: var(--fg-accent);
+  --fg-mark-area-fill: rgba(34, 211, 238, 0.15);
+  --fg-mark-spawn: #facc15;
+  --fg-mark-camera: #ffffff;
+  --fg-mark-grid: rgba(255, 255, 255, 0.35);
+  --fg-mark-outline: #0b1020;
+
+  --fg-plot-bg: #14241a;
+  --fg-plot-line: #7d8aa8;
+  --fg-plot-ink: #99aaaa;
+
+  /* The curve editor was drawing a light-theme widget in a dark editor
+   * (white ground, black curve, red handles) because the vendored
+   * component's own defaults are for a white page. These are the only
+   * values EU17 changed. */
+  --fg-curve-bg: var(--fg-canvas);
+  --fg-curve-ink: var(--fg-accent);
+  --fg-curve-handle: var(--fg-accent-text);
+  --fg-curve-control: var(--fg-note);
+  --fg-curve-grid: var(--fg-line-soft);
+
+  /* Interface colours that were also written by hand, for the same
+   * reason: an inline style is TypeScript too. The scrim was 0.4 behind
+   * two dialogs and 0.5 behind three others, which is not a choice
+   * anyone made — it is now one value. */
+  --fg-scrim: rgba(0, 0, 0, 0.5);
+  --fg-shadow-menu: 0 6px 16px rgba(0, 0, 0, 0.5);
+  --fg-active: rgba(255, 255, 255, 0.08);
+  --fg-inferred-wash: rgba(217, 119, 6, 0.14);
+
+  --fg-viewport-bg: #000000;
+  --fg-row-picked: #2b2f4a;
+  --fg-popup-bg: #0b1020;
+
+  /* The two surface textures (EP2).
+   *
+   * The owner's own art, confirmed theirs to publish, at the sizes they
+   * are actually drawn rather than as sent: the grain tiles at 640px and
+   * the backdrop is never shown above 1280 wide, so the originals were
+   * three times the pixels for the same picture.
+   *
+   * The grain is a texture, not a picture: it goes under every panel
+   * surface at `soft-light`, so what you see is the surface colour with
+   * a metal tooth on it. Change --fg-panel and the panels still read as
+   * that colour. That is why it is a token here rather than a background
+   * written into a component — the colour decision stays where every
+   * other colour decision is.
+   *
+   * Both degrade to the flat colour beneath them: a `url()` that does
+   * not load paints nothing, and every rule that uses one states its
+   * colour first.
+   */
+  --fg-grain: url("./ui/forge/surface/alloy-panel.jpg");
+  --fg-grain-size: 520px;
+  --fg-backdrop: url("./ui/forge/surface/void-temple.jpg");
+  --fg-mark-chunk-on: rgb(56 189 248 / 0.6);
+  --fg-mark-chunk-off: rgb(148 163 184 / 0.15);
+
   /* ==================================================================
    * Remap: the existing Material 3 roles onto the grounds above.
    * This is what restyles the editor wholesale. Role meanings are kept
@@ -184,6 +272,61 @@ body {
   background: var(--fg-panel);
   border: 1px solid var(--fg-line-soft);
   border-radius: var(--fg-radius);
+}
+
+/* The grain, on the surfaces that are meant to read as a material: the
+ * panel body and the widget frame. Not on the canvas behind them, which
+ * is the hole the panels sit in, and not on a control — a 24px input
+ * with a 320px texture under it is noise, not a surface. */
+.fg-grained {
+  background-color: var(--fg-grained-base, var(--fg-panel));
+  /* Two layers, and the near-opaque one on top is the whole trick: the
+   * texture is ornamental, not a noise field, so at full strength it
+   * reads as wallpaper. Under 95% of the surface colour it is a tooth
+   * you notice only when it is taken away. */
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fg-grained-base, var(--fg-panel)) 95%, transparent),
+      color-mix(in srgb, var(--fg-grained-base, var(--fg-panel)) 97%, transparent)
+    ),
+    var(--fg-grain);
+  background-size: cover, var(--fg-grain-size);
+  background-position: center, top left;
+  background-blend-mode: normal, soft-light;
+}
+
+/* An empty surface. The backdrop is the owner's own art, dimmed hard so
+ * it reads as depth behind nothing at all. It goes here and nowhere
+ * else: a picture behind something a person is reading is a picture in
+ * the way, and the one place the editor is meant to be empty is the one
+ * place atmosphere costs nothing. */
+.fg-empty-stage {
+  position: relative;
+  background-color: var(--fg-canvas);
+}
+
+.fg-empty-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--fg-backdrop);
+  background-size: cover;
+  background-position: center;
+  /* Fixed to the viewport, so every empty surface is a window onto one
+   * backdrop rather than its own cropped photograph. Without this a
+   * 200px panel shows a recognisable slice of a picture, which reads as
+   * a picture; with it the same panel shows the part of the room that
+   * happens to be behind it. */
+  background-attachment: fixed;
+  opacity: 0.16;
+  filter: saturate(0.6);
+  pointer-events: none;
+}
+
+/* Everything the empty stage draws sits over the backdrop, not under it. */
+.fg-empty-stage > * {
+  position: relative;
 }
 
 /* Section and tab labels: condensed, tracked out, upper case. */

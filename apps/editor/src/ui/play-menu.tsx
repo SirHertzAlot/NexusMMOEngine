@@ -64,7 +64,7 @@ export function PlayMenu({ setup, onChange, onPlay, onClose }: {
   return (
     <menu
       className="m3-scroll max-h-[80vh] w-[32rem] overflow-y-auto rounded-2xl p-4"
-      style={{ background: "var(--m3-surface-3)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+      style={{ background: "var(--m3-surface-3)", boxShadow: "var(--fg-shadow-menu)" }}
       aria-label="Play menu"
     >
       <MenuLabel>Where to play</MenuLabel>

@@ -18,6 +18,8 @@
  *   popup view pauses.
  */
 
+import { readPalette } from "./data-palette.js";
+
 export const POPUP_NAME = "mmo-editor-play";
 export const POPUP_MOUNT_ID = "mmo-play-mount";
 
@@ -73,7 +75,7 @@ export function escapeHtml(s: string): string {
  *   (the input module listens on the opener's window),
  * - a beforeunload hook that lets the opener restore the view.
  */
-export function buildPopupShell(title: string): string {
+export function buildPopupShell(title: string, background: string): string {
   const t = escapeHtml(title);
   return `<!DOCTYPE html>
 <html lang="en">
@@ -81,7 +83,7 @@ export function buildPopupShell(title: string): string {
 <meta charset="utf-8" />
 <title>${t}</title>
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #0b1020; overflow: hidden; }
+  html, body { margin: 0; padding: 0; height: 100%; background: ${escapeHtml(background)}; overflow: hidden; }
   #${POPUP_MOUNT_ID} { position: fixed; inset: 0; }
   #${POPUP_MOUNT_ID} > * { width: 100%; height: 100%; }
 </style>
@@ -134,7 +136,9 @@ export function openPlayPopupShell(title = "Play"): Window | null {
   if (!popup) return null;
   popup.focus();
   popup.document.open();
-  popup.document.write(buildPopupShell(title));
+  // A window of its own has none of our stylesheet, so its ground is
+  // read out of the palette and written in (EU17).
+  popup.document.write(buildPopupShell(title, readPalette().get("popup-bg")));
   popup.document.close();
   return popup;
 }

@@ -126,7 +126,7 @@ function renderSystemBadge(kind: "W" | "R" | "X", badge: SystemAccessBadge): Rea
       key={`${kind}:${badge.system}`}
       className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] border border-border/60"
       style={{
-        background: inferred ? "rgba(217, 119, 6, 0.14)" : "var(--m3-surface-2, rgba(255,255,255,0.06))",
+        background: inferred ? "var(--fg-inferred-wash)" : "var(--m3-surface-2)",
       }}
       title={`${badge.system} (${badge.role}, ${badge.confidence}${badge.fields.length ? `: ${badge.fields.join(", ")}` : ""})`}
     >

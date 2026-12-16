@@ -448,8 +448,7 @@ export function DockPanel({
 }): React.JSX.Element {
   return (
     <section
-      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--fg-radius)]"
-      style={{ background: "var(--fg-panel)" }}
+      className="fg-grained flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--fg-radius)]"
     >
       <div
         className="flex h-[28px] flex-none items-center gap-0.5 px-1"
@@ -491,7 +490,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+    // EP2: the one surface in the editor that is meant to be empty, so
+    // it is where the backdrop belongs — atmosphere behind nothing,
+    // never behind something a person is reading.
+    <div className="fg-empty-stage flex h-full min-h-32 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
       <span style={{ color: "var(--fg-text-faint)" }}>
         <MIcon name={icon} size={22} />
       </span>
@@ -563,7 +565,7 @@ function SnackbarHostImpl(): React.JSX.Element {
     <div
       className="fixed bottom-7 left-1/2 z-[70] flex h-[var(--fg-status-h)] -translate-x-1/2 items-center gap-4 rounded-[var(--fg-radius)] py-0 pl-3 pr-1.5 text-[length:var(--fg-body-size)]"
       role="status"
-      style={{ background: "var(--fg-text)", color: "var(--fg-canvas)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+      style={{ background: "var(--fg-text)", color: "var(--fg-canvas)", boxShadow: "var(--fg-shadow-menu)" }}
     >
       <span className="max-w-[60vw] truncate">{snack.msg}</span>
       <button
@@ -607,7 +609,7 @@ function OverflowMenuImpl({ label, items, size = "sm" }: {
           <span className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
           <menu
             className="absolute right-0 top-7 z-50 min-w-48 rounded-[var(--fg-radius)] p-1"
-            style={{ background: "var(--fg-toolbar)", border: "1px solid var(--fg-line)", boxShadow: "0 6px 16px rgba(0,0,0,.5)" }}
+            style={{ background: "var(--fg-toolbar)", border: "1px solid var(--fg-line)", boxShadow: "var(--fg-shadow-menu)" }}
             aria-label={label}
           >
             {items.map((it, i) => {

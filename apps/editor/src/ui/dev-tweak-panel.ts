@@ -11,6 +11,7 @@
  * lil-gui is a devDependency, so it's never in the prod bundle.
  */
 import GUI from "lil-gui";
+import { readPalette } from "./data-palette.js";
 
 export interface EditorTweakState {
   viewport: {
@@ -28,28 +29,38 @@ export interface EditorTweakState {
   };
 }
 
-export const defaultTweakState: EditorTweakState = {
-  viewport: {
-    showGrid: true,
-    showAxes: false,
-    background: "#1a1a2e",
-  },
-  selection: {
-    outlineColor: "#ffaa00",
-    gizmoSize: 1,
-  },
-  performance: {
-    showFps: false,
-    showDrawCalls: false,
-  },
-};
+/**
+ * The state a tweak panel starts in. Two of these are colours a person
+ * can then change, so they are defaults rather than styling — but a
+ * default is still a colour someone chose, and EU17's rule is that the
+ * stylesheet chooses. Hence a function: the palette is read when the
+ * panel opens, not when this module is imported.
+ */
+export function defaultTweakState(): EditorTweakState {
+  const palette = readPalette();
+  return {
+    viewport: {
+      showGrid: true,
+      showAxes: false,
+      background: palette.get("viewport-bg"),
+    },
+    selection: {
+      outlineColor: palette.get("mark-highlight"),
+      gizmoSize: 1,
+    },
+    performance: {
+      showFps: false,
+      showDrawCalls: false,
+    },
+  };
+}
 
 /**
  * Create the dev tweak panel. Returns null in production.
  * The caller should destroy the GUI when the editor unmounts.
  */
 export function createDevTweakPanel(
-  state: EditorTweakState = defaultTweakState,
+  state: EditorTweakState = defaultTweakState(),
   onChange?: (state: EditorTweakState) => void
 ): GUI | null {
   if (typeof process !== "undefined" && process.env.NODE_ENV === "production") return null;

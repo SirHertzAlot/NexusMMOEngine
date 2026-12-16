@@ -76,7 +76,7 @@ function Frame({
           font: "600 11px/1.4 system-ui, sans-serif",
           letterSpacing: "0.14em",
           textTransform: "uppercase",
-          color: "#8fa3b8",
+          color: "var(--fg-text-dim)",
           margin: "0 0 8px",
         }}
       >

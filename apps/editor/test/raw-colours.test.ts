@@ -1,18 +1,28 @@
 /**
- * A colour written out by hand cannot follow a theme (roadmap EU11).
+ * A colour written out by hand cannot follow the language (EU11, EU17).
  *
- * `forge.css` restyles the editor by redefining roles, not by rewriting
+ * `forge.css` styles the editor by naming roles, not by rewriting
  * components ([EB4b](../../docs/ROADMAP.md)), which works only for colours
  * that are read through a variable. Before EU11 there were 138 hex literals
- * outside the capture harness: 63 of them were an `--m3-*` token's own value
- * typed out, so those panels stayed Material 3 purple under the forge theme,
- * and a panel like the node graph was drawn in Tailwind's palette instead of
- * either theme's.
+ * outside the capture harness: 63 of them were a token's own value typed
+ * out, so those panels stayed Material 3 purple under the new look, and a
+ * panel like the node graph was drawn in Tailwind's palette instead of
+ * either.
  *
- * What is left is listed below with the reason it is allowed to be a literal.
- * This test fails when a file's count changes in EITHER direction: a new
- * literal has to be argued for here, and one that gets fixed has to be taken
- * off the list, so the number cannot quietly climb back.
+ * EU11 took the chrome down to 38, and those 38 looked unreachable: a
+ * canvas takes `ctx.fillStyle = "#f59e0b"`, not a `var()`, and an SVG
+ * fill chosen per row of data is picked in TypeScript. EU17 showed that
+ * was the wrong conclusion — the colour can still be *declared* in
+ * forge.css and read out of it once (`ui/data-palette.ts`), which is
+ * what all of them do now.
+ *
+ * So the list below is down to the colours that are not interface at
+ * all. This test fails when a file's count changes in EITHER direction:
+ * a new literal has to be argued for here, and one that gets fixed has
+ * to be taken off the list, so the number cannot quietly climb back. It
+ * counts `rgba()` and `rgb()` too, since EU17 found six box-shadows and
+ * five scrims hiding there — including two scrims at a different opacity
+ * from the other three, which is not a choice anybody made.
  *
  * `src/ui/forge/` is exempt as a whole: those files are the capture
  * harnesses, whose job is to feed the panels fixed, made-up data.
@@ -34,25 +44,19 @@ const editorRoot = fileURLToPath(new URL("../../", import.meta.url));
 const ALLOWED: ReadonlyArray<readonly [string, number, string]> = [
   ["src/ui/AppearanceEditor.tsx", 3, "a character's own skin, hair and eye colour: content, not chrome"],
   ["src/api/appearance.ts", 3, "the same three defaults, on the data side"],
-  ["src/ui/settlement-panel.tsx", 16, "the settlement map's categorical legend, plus two `var(--x, #fallback)` fallbacks"],
-  ["src/ui/world-map.tsx", 5, "drawn on a canvas: fillStyle takes a colour, not a var()"],
-  ["src/vfx/bezier-editor.tsx", 4, "a canvas widget whose colours are its public props"],
-  ["src/ui/playtests-live.tsx", 3, "the replay map's own ground and path colours"],
-  ["src/ui/dev-tweak-panel.ts", 2, "the third-party tweak pane's inline style, outside our DOM"],
-  ["src/ui/play-popup.ts", 1, "a string of HTML for a popup window, which has neither stylesheet"],
-  ["src/ui/scene-viewport.tsx", 1, "the 3D viewport's clear colour"],
-  ["src/ui/flow-preview-pane.tsx", 1, "the same clear colour behind the flow preview"],
-  ["src/ui/scale-panel.tsx", 1, "the preview well's backdrop, matching the client's own canvas"],
-  ["src/ui/data-table.tsx", 1, "the picked-row tint, which has no tonal role yet"],
+  ["src/vfx/bezier-editor.tsx", 4, "vendored (MIT, three.quarks-editor): upstream's own defaults, so the next update is clean. ui/particle-panel.tsx passes the language in at the call site"],
 ];
 
-/** Hex colours outside comments. A `#749` in prose is a pull request, not a colour. */
+/**
+ * Colours outside comments: hex, and the functional notations that were
+ * hiding shadows and scrims. A `#749` in prose is a pull request.
+ */
 function literals(src: string): number {
   const code = src
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "")
     .replace(/\s\/\/[^"'`]*$/gm, "");
-  return (code.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length;
+  return (code.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length + (code.match(/\b(?:rgba?|hsla?)\(\s*[\d.]/g) ?? []).length;
 }
 
 function sources(dir: string, out: string[] = []): string[] {
@@ -81,7 +85,7 @@ describe("colours the themes cannot reach", () => {
       strays,
       [],
       `these files write a colour out by hand: ${strays.join(", ")}. ` +
-        "Use the --m3-* token for it, or add the file above with the reason it cannot.",
+        "Declare it in forge.css and name it in ui/data-palette.ts, or add the file above with the reason it cannot be.",
     );
   });
 
