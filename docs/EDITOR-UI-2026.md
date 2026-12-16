@@ -645,6 +645,27 @@ colours obey is a palette swap.**
   the console / problems / source-control / integrations panels for the
   dock, and `play-mode.ts` for the transport.
 
+  **The layout is the reference's, not an arrangement of our panels.**
+  The first pass kept our shell's furniture around the new parts — the
+  viewport sat inside a titled dock panel with a workspace crumb bar over
+  it, and Code, Git and UI Kit each replaced it with a panel of their own.
+  The owner's words: "the scene view is a widget when it should be the
+  MAIN VIEW and ONLY VIEW." So the crumb bar is gone, the side panels are
+  plain asides with their own heads (OUTLINER, INSPECTOR) rather than
+  tabbed dock panels, the viewport fills the middle edge to edge with no
+  frame or title, and **no workspace can take it away**: Code and Git open
+  the dock on their tab, UI Kit lays a note over a corner of the scene.
+  The viewport's own tools moved with it — a rail on its left edge and a
+  camera cluster in its top-right corner, where the reference draws them,
+  instead of a toolbar across the top of the canvas (`chrome="hud"` on
+  `SceneViewport`; the old bar is still what the other hosts of that
+  component get).
+
+  The gate is in the capture: every one of the five workspaces must have
+  `[data-fg="stage"]` on screen **and** a drawing canvas inside it, so a
+  workspace that swaps the scene for a panel fails the run rather than
+  looking fine in four screenshots out of five.
+
   ### What this drops
 
   Forty-five of the forty-eight contributed panels are mounted nowhere

@@ -84,15 +84,39 @@ function Section({ title, children, action }: {
   );
 }
 
-export function SceneInspector({ session, onModule }: {
+/** The panel's own title row, as the reference draws it. */
+function Head({ subject }: { subject: string }): React.JSX.Element {
+  return (
+    <div
+      className="flex h-10 flex-none items-center justify-between border-b px-3"
+      style={{ borderColor: "var(--fg-line)" }}
+    >
+      <span className="flex items-center gap-2">
+        <MIcon name="tune" size={14} />
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--fg-text)" }}>
+          Inspector
+        </span>
+      </span>
+      <span className="truncate font-mono text-[9px] uppercase tracking-[0.12em]" style={{ color: "var(--fg-text-faint)" }}>
+        {subject}
+      </span>
+    </div>
+  );
+}
+
+export function SceneInspector({ session, onModule, playing = false }: {
   session: SceneSession;
   /** Open a contextual widget for the selection (the reference's module chips). */
   onModule: (widgetId: string) => void;
+  /** Play mode: the panel still draws, but nothing in it may be edited. */
+  playing?: boolean;
 }): React.JSX.Element {
   const node = session.node;
   if (node === undefined) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-1.5 p-4 text-center" data-fg="inspector-empty">
+      <div className="flex h-full min-h-0 flex-col" data-fg="inspector">
+        <Head subject="no selection" />
+        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-4 text-center" data-fg="inspector-empty">
         <MIcon name="ads_click" size={18} />
         <p className="text-[length:var(--fg-body-size)]" style={{ color: "var(--fg-text-dim)" }}>
           Nothing selected
@@ -100,6 +124,7 @@ export function SceneInspector({ session, onModule }: {
         <p className="font-mono text-[9px]" style={{ color: "var(--fg-text-faint)" }}>
           Pick an object in the outliner or the viewport.
         </p>
+        </div>
       </div>
     );
   }
@@ -109,7 +134,17 @@ export function SceneInspector({ session, onModule }: {
   const addable = addableComponents(node);
 
   return (
-    <div className="m3-scroll flex h-full min-h-0 flex-col overflow-auto" data-fg="inspector">
+    <div className="flex h-full min-h-0 flex-col" data-fg="inspector">
+      <Head subject={node.name ?? node.id} />
+      {playing && (
+        <p
+          className="flex-none px-3 py-2 text-[11px] font-medium"
+          style={{ background: "var(--fg-accent-wash)", color: "var(--fg-accent-text)" }}
+        >
+          Playing — the inspector is read-only until play stops.
+        </p>
+      )}
+      <div className="m3-scroll min-h-0 flex-1 overflow-auto">
       <Section title="Object">
         <Row label="Name">
           <Input
@@ -208,6 +243,7 @@ export function SceneInspector({ session, onModule }: {
           ))}
         </div>
       </Section>
+      </div>
     </div>
   );
 }

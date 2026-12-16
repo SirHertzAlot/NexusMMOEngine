@@ -23,15 +23,22 @@ today (roadmap section 1c, EA1 to EA31):
 - **Build and ship.** Build and deploy profiles with a stage cache and health check (EA19), and the
   Modules workspace, where you enable modules and press **Apply modules** to restart the play server.
 
-**Where they are.** The editor is **one screen**: an outliner down the
-left, the scene viewport in the middle, the inspector down the right, a
-four-tab dock along the bottom (Console, Problems, Source Control,
-Integrations) and a status bar. The five buttons on the command bar —
-**Design**, **Runtime**, **Code**, **Git** and **UI Kit** — change what is
-on that screen rather than taking you to five different screens: Design
-and Runtime both draw the scene (Runtime with the game running in it),
-Code and Git open the dock on their tab, UI Kit says what is not mounted
-there.
+**Where they are.** The editor is **one screen, and the scene is the
+only view on it**: an outliner down the left, the scene viewport filling
+the middle edge to edge, the inspector down the right, a four-tab dock
+along the bottom (Console, Problems, Source Control, Integrations) and a
+status bar. The viewport is not a panel among panels — it has no frame,
+no title and no tab, and **nothing ever replaces it**. Its own tools ride
+its left edge (select, move, rotate, scale, snap to terrain, grid snap)
+and its camera controls its top-right corner (go to, frame, fly, and what
+to draw), so a level designer can build a level without touching code or
+leaving the scene.
+
+The five buttons on the command bar — **Design**, **Runtime**, **Code**,
+**Git** and **UI Kit** — change what is *over* that screen and what the
+dock shows, never what is on it: Runtime runs the game in the same
+viewport, Code and Git open the dock on their tab, and UI Kit lays a note
+over a corner of the scene.
 
 The outliner, the viewport and the inspector are three views of **one
 document**. `apps/editor/src/ui/scene-session.ts` owns it — the open

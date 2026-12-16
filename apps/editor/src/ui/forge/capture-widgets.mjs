@@ -66,8 +66,15 @@ if (onStrip.length !== labels.length) {
 for (const label of labels) {
   await nav.getByRole("button", { name: label, exact: true }).click();
   await tab.waitForTimeout(1500);
-  if ((await tab.locator('[data-fg="stage"], .fg-empty-stage').count()) === 0) {
-    throw new Error(`the ${label} workspace opened with nothing on the stage`);
+  // The scene is the ONLY view: a workspace changes what is over the
+  // viewport and what the dock shows, never what is on the stage. A
+  // workspace that swapped the scene for a panel of its own is the bug
+  // this capture exists to catch.
+  if ((await tab.locator('[data-fg="stage"]').count()) !== 1) {
+    throw new Error(`the ${label} workspace does not have the scene on the stage`);
+  }
+  if ((await tab.locator('[data-testid="scene-viewport"] canvas').count()) !== 1) {
+    throw new Error(`the ${label} workspace is not drawing the scene`);
   }
   await shot(`ep3-${label.toLowerCase().replace(/\s+/g, "")}`);
 }

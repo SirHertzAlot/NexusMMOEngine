@@ -88,21 +88,33 @@ export function SceneStage({ session }: { session: SceneSession }): React.JSX.El
           })
         }
         onDelete={(id) => session.remove(id)}
+        chrome="hud"
       />
       <WhereChip session={session} />
     </div>
   );
 }
 
-/** Shown where a workspace has no surface of its own but the dock below it does. */
-export function DockHint({ title, body, icon }: { title: string; body: string; icon: string }): React.JSX.Element {
+/**
+ * A note laid over the corner of the scene.
+ *
+ * The scene is the only view, so a workspace whose work happens elsewhere
+ * (Code, Git, the client's UI kit) says so **over** the viewport rather
+ * than in place of it — the level designer never loses the thing they are
+ * building.
+ */
+export function StageNote({ title, body, icon }: { title: string; body: string; icon: string }): React.JSX.Element {
   return (
-    <div className="fg-empty-stage flex h-full flex-col items-center justify-center gap-1.5 p-6 text-center">
-      <MIcon name={icon} size={20} />
-      <p className="text-[length:var(--fg-body-size)] font-medium" style={{ color: "var(--fg-text)" }}>
+    <div
+      data-fg="stage-note"
+      className="absolute left-1/2 top-16 z-20 w-[min(420px,80%)] -translate-x-1/2 rounded-[var(--fg-radius)] border px-4 py-3 text-center backdrop-blur"
+      style={{ background: "var(--fg-popup-bg)", borderColor: "var(--fg-line)" }}
+    >
+      <p className="flex items-center justify-center gap-1.5 text-[length:var(--fg-body-size)] font-medium" style={{ color: "var(--fg-text)" }}>
+        <MIcon name={icon} size={16} />
         {title}
       </p>
-      <p className="max-w-[46ch] font-mono text-[9px]" style={{ color: "var(--fg-text-faint)" }}>
+      <p className="mt-1 font-mono text-[9px] leading-relaxed" style={{ color: "var(--fg-text-faint)" }}>
         {body}
       </p>
     </div>

@@ -74,6 +74,23 @@ export function SceneOutliner({ session, onCreate }: {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-fg="outliner">
+      <div
+        className="flex h-10 flex-none items-center justify-between border-b px-3"
+        style={{ borderColor: "var(--fg-line)" }}
+      >
+        <span className="flex items-center gap-2">
+          <MIcon name="account_tree" size={14} />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--fg-text)" }}>
+            Outliner
+          </span>
+        </span>
+        <span
+          className="rounded-[var(--fg-radius-chip)] border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em]"
+          style={{ borderColor: "var(--fg-line)", color: "var(--fg-text-faint)" }}
+        >
+          {rows.length} objects
+        </span>
+      </div>
       <div className="flex flex-none flex-col gap-1.5 border-b px-2 py-2" style={{ borderColor: "var(--fg-line)" }}>
         <Select
           size="sm"

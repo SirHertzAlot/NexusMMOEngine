@@ -27,7 +27,7 @@ import * as React from "react";
 import { playUiStore, requestPlayStart, requestPlayStop, requestPlayTick } from "./play-mode.js";
 import { onGoPlayRequest } from "./go-play.js";
 import { Button, DockPanel, IconButton, MIcon, OverflowMenu, SnackbarHost, notify, useLocalStorage } from "./components.js";
-import { flagBlocked, getViewportActions, screenshotBlocked, subscribeViewportActions, toggleViewportFlag, viewportFlags } from "./viewport-actions.js";
+import { getViewportActions, screenshotBlocked } from "./viewport-actions.js";
 import { getTool, setTool, subscribeTool } from "./tool-store.js";
 import { getDocActions, subscribeDocActions, useDocActions, type DocActions } from "./doc-actions.js";
 import { TOOLBAR_GROUPS, isShown, loadToolbar, saveToolbar, toggleGroup, DEFAULT_TOOLBAR, type ToolbarConfig } from "../toolbar-config.js";
@@ -45,13 +45,12 @@ import { WidgetBody } from "./context-widgets.js";
 import { useSceneSession } from "./scene-session.js";
 import { SceneOutliner, outlineRows } from "./scene-outliner.js";
 import { SceneInspector } from "./scene-inspector.js";
-import { DockHint, SceneStage } from "./scene-stage.js";
+import { SceneStage, StageNote } from "./scene-stage.js";
 import { ForgeTransport, type RunMode } from "./forge-transport.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
 import { ForgeConsolePanel } from "./forge-console.js";
 import { ForgeIntegrationsPanel } from "./forge-integrations.js";
 import { ChangesPanel } from "./vcs-panel.js";
-import { ForgeContextBar } from "./forge-chrome.js";
 import { useShellComposition } from "./use-shell.js";
 import { browserStorage, currentProfile, loadPrefs, signOut } from "./editor-prefs.js";
 import { loadLastSetup, saveLastSetup, setupSummary, type PlaySetup } from "./play-setup.js";
@@ -477,36 +476,42 @@ export function App(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** The surface this workspace puts on the stage. */
-  function stage(): React.JSX.Element {
-    if (forge === "uikit") {
-      return (
-        <DockHint
-          icon="layers"
-          title="The client's UI kit is not on this screen"
-          body="The HUD layout editor was a module panel, and the port does not mount module panels. Say the word and it comes back as a surface of its own."
-        />
-      );
-    }
+  /**
+   * The note laid over the scene for a workspace whose work is elsewhere.
+   *
+   * The scene is the only view: Code and Git open the dock on their tab
+   * and UI Kit overlays the client's kit, so none of them takes the
+   * viewport away. This is a card over the corner of it, not a screen.
+   */
+  function overlay(): React.JSX.Element | null {
     if (forge === "code") {
       return (
-        <DockHint
+        <StageNote
           icon="code"
           title="Code opens in your editor"
-          body="Systems are source, not scene data. The Console below carries the server's own output, and the Script widget on a selected object hands its document to VS Code."
+          body="Systems are source, not scene data. The Console below carries the server's output, and the Script module on a selected object hands its document to VS Code."
         />
       );
     }
     if (forge === "git") {
       return (
-        <DockHint
+        <StageNote
           icon="fork_right"
           title="Source control is in the dock"
           body="Changes, diffs and commits are the Source Control tab below, over the same working tree the server reads."
         />
       );
     }
-    return <SceneStage session={session} />;
+    if (forge === "uikit") {
+      return (
+        <StageNote
+          icon="layers"
+          title="The client's UI kit is not mounted"
+          body="The HUD layout editor was a module panel, and the port does not mount module panels. Say the word and it comes back as a surface of its own."
+        />
+      );
+    }
+    return null;
   }
 
   return (
@@ -559,18 +564,6 @@ export function App(): React.JSX.Element {
           currentSnapshot={snapshot()}
         />
       )}
-      {shell.has(SHELL.toolBar) && (
-        <ForgeContextBar
-          workspaceLabel={FORGE_WORKSPACES.find((w) => w.id === forge)?.label ?? forge}
-          viewLabel={session.open ?? undefined}
-          problems={problemTotal}
-          onGoWorkspace={() => pickForge("design")}
-          onOpenProblems={() => {
-            setBottomTab("problems");
-            setDocks((d) => ({ ...d, bottom: true }));
-          }}
-        />
-      )}
       {palette && (
         <CommandPalette
           onClose={() => setPalette(false)}
@@ -587,33 +580,16 @@ export function App(): React.JSX.Element {
         />
       )}
 
-      <div className="flex min-h-0 flex-1 gap-1.5 p-1.5">
+      <div className="flex min-h-0 flex-1">
         {/* the outliner */}
         {shell.hasDock("left") && (
-          <div
+          <aside
             ref={leftRef}
-            className={`flex-none ${docks.left ? "hidden md:block" : "hidden"}`}
-            style={{ width: leftW }}
+            className={`fg-grained flex-none border-r ${docks.left ? "hidden md:block" : "hidden"}`}
+            style={{ width: leftW, borderColor: "var(--fg-line)" }}
           >
-            <DockPanel
-              tabs={[{ id: "outliner", label: "Outliner", icon: "account_tree" }]}
-              active="outliner"
-              onTab={() => undefined}
-              actions={
-                <OverflowMenu
-                  label="Outliner options"
-                  size="sm"
-                  items={[
-                    { label: "New game object", run: () => summon("create") },
-                    { label: "Save layout as…", kbd: "Ctrl Shift S", run: () => setLayoutMenu(true) },
-                    { label: "Hide the outliner", run: () => toggleDock("left") },
-                  ]}
-                />
-              }
-            >
-              <SceneOutliner session={session} onCreate={() => summon("create")} />
-            </DockPanel>
-          </div>
+            <SceneOutliner session={session} onCreate={() => summon("create")} />
+          </aside>
         )}
         {shell.hasDock("left") && docks.left && (
           <Divider
@@ -626,29 +602,18 @@ export function App(): React.JSX.Element {
         )}
 
         {/* the viewport and the dock under it */}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          {shell.has(SHELL.viewTabs) && (
-            <div
-              className="flex h-9 flex-none items-center gap-2 rounded-[var(--fg-radius)] px-2.5"
-              style={{ background: "var(--fg-canvas)" }}
-            >
-              <span className="truncate font-mono text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--fg-text-faint)" }}>
-                {FORGE_WORKSPACES.find((w) => w.id === forge)?.label ?? forge}
-              </span>
-              <span className="ml-auto flex items-center gap-0.5">
-                <ViewportOptions />
-              </span>
-            </div>
-          )}
-
-          {/* The stage: one surface, always on screen, with the modules
-              dock floating over its foot and whatever is summoned over
-              the whole of it. */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* The stage: the scene, edge to edge. It is the only view —
+              a workspace changes what is over it and what the dock shows,
+              never what is on it. */}
           {shell.has(SHELL.stage) && (
-            <div className="fg-grained relative min-h-0 flex-1 rounded-[var(--fg-radius)]">
+            <div className="relative min-h-0 flex-1" style={{ background: "var(--fg-viewport-bg)" }}>
               {/* The stage clips its own content, not the layer over it:
                   a menu opened from the dock has to be able to leave. */}
-              <div className="absolute inset-0 overflow-hidden rounded-[var(--fg-radius)]">{stage()}</div>
+              <div className="absolute inset-0 overflow-hidden">
+                <SceneStage session={session} />
+              </div>
+              {overlay()}
               <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
                 <ModulesDock node={session.node} onOpen={(widget) => summon(widget.id)} />
               </div>
@@ -661,11 +626,15 @@ export function App(): React.JSX.Element {
               title="Drag to resize the dock (double-click resets)"
               onLive={(dx, dy) => liveResize(bottomRef, "b", dx, dy)}
               onCommit={() => commitResize(bottomRef, "b")}
-              onReset={() => setBottomH(144)}
+              onReset={() => setBottomH(214)}
             />
           )}
           {shell.hasDock("bottom") && (
-            <div ref={bottomRef} className={docks.bottom ? "flex-none" : "hidden"} style={{ height: bottomH }}>
+            <div
+              ref={bottomRef}
+              className={`flex-none border-t ${docks.bottom ? "" : "hidden"}`}
+              style={{ height: bottomH, borderColor: "var(--fg-line)" }}
+            >
               <DockPanel
                 tabs={bottomTabs}
                 active={activeBottomTab}
@@ -699,43 +668,19 @@ export function App(): React.JSX.Element {
         )}
         {/* the inspector */}
         {shell.hasDock("right") && (
-          <div
+          <aside
             ref={rightRef}
-            className={`flex-none ${docks.right ? "hidden lg:block" : "hidden"}`}
-            style={{ width: rightW }}
+            className={`fg-grained flex-none border-l ${docks.right ? "hidden lg:block" : "hidden"}`}
+            style={{ width: rightW, borderColor: "var(--fg-line)" }}
           >
-            <DockPanel
-              tabs={[{ id: "inspector", label: "Inspector", icon: "tune" }]}
-              active="inspector"
-              onTab={() => undefined}
-              actions={
-                <OverflowMenu
-                  label="Inspector options"
-                  size="sm"
-                  items={[
-                    { label: "Delete the selected object", run: () => session.selected !== null && session.remove(session.selected) },
-                    { label: "Hide the inspector", run: () => toggleDock("right") },
-                  ]}
-                />
-              }
-            >
-              {playing ? (
-                <div className="flex flex-col gap-2">
-                  <p
-                    className="rounded-xl px-3 py-2 text-xs font-medium"
-                    style={{ background: "var(--m3-tertiary-container)", color: "var(--m3-on-tertiary-container)" }}
-                  >
-                    Playing — the inspector is read-only until play stops.
-                  </p>
-                  <fieldset disabled aria-disabled="true" style={{ minWidth: 0 }}>
-                    <SceneInspector session={session} onModule={summon} />
-                  </fieldset>
-                </div>
-              ) : (
-                <SceneInspector session={session} onModule={summon} />
-              )}
-            </DockPanel>
-          </div>
+            {playing ? (
+              <fieldset disabled aria-disabled="true" className="h-full" style={{ minWidth: 0 }}>
+                <SceneInspector session={session} onModule={summon} playing />
+              </fieldset>
+            ) : (
+              <SceneInspector session={session} onModule={summon} />
+            )}
+          </aside>
         )}
       </div>
 
@@ -808,32 +753,6 @@ function initialWorkspace(): ForgeWorkspace {
 // ---------------------------------------------------------------- viewport options
 
 /** The center header's viewport menu: Grid / Gizmos / Axis triad / Wireframe act on the active 3D viewport, Screenshot saves a PNG of it. */
-function ViewportOptions(): React.JSX.Element {
-  const vp = React.useSyncExternalStore(subscribeViewportActions, getViewportActions);
-  const flags = viewportFlags.useValue();
-  const toggle = (label: string, key: "grid" | "gizmos" | "wireframe" | "axes"): { label: string; checked: boolean; disabled?: string; run: () => void } => ({
-    label,
-    checked: flags[key],
-    ...(flagBlocked(key) !== null ? { disabled: flagBlocked(key) as string } : {}),
-    run: () => toggleViewportFlag(key),
-  });
-  void vp; // re-render when the active viewport changes
-  return (
-    <OverflowMenu
-      label="Viewport options"
-      size="sm"
-      items={[
-        toggle("Grid", "grid"),
-        toggle("Gizmos", "gizmos"),
-        toggle("Axis triad", "axes"),
-        toggle("Wireframe", "wireframe"),
-        "sep",
-        { label: "Screenshot viewport", run: () => void screenshotViewport(), ...(screenshotBlocked() !== null ? { disabled: screenshotBlocked() as string } : {}) },
-      ]}
-    />
-  );
-}
-
 // ---------------------------------------------------------------- menu bar
 
 /** The dialogs the Help menu used to open (EU15). The palette opens them now. */
