@@ -594,6 +594,104 @@ colours obey is a palette swap.**
   on a non-200 or a body under a kilobyte: a 404 paints nothing, and
   nothing is indistinguishable from a deliberate flat surface.
 
+- **EP3** — *the reference UI becomes the editor.* `EP1` had read the
+  reference as a new home for the forty-eight panels the modules
+  contribute; the owner's correction is that they do not get a new home:
+  "you ARE adding the new UI as the replacement for the old UI but in
+  terms of integrating old UI elements into the new UI, we aren't doing
+  that". So the catalogue above is history, not the shipped design, and
+  `widget-catalogue.ts` now describes four widgets rather than
+  forty-eight homes.
+
+  **The reference is one screen, not five.** Reading its own source is
+  what settled it: the five workspaces do not swap screens — Code and Git
+  only open the bottom dock on their tab, Runtime turns the viewport
+  live, UI Kit lays a panel over it. So the port is an outliner, a
+  viewport, an inspector, a four-tab dock and a status bar, and five
+  buttons that change what is on them. That is why it replaces far more
+  than it adds.
+
+  **One document, three views.** `ui/scene-session.ts` owns the open
+  scene — the `History` from `@mmo-engine/scene`, the selection, the
+  validator's issues and the save — so the outliner, the viewport and
+  the inspector are three views of one thing rather than three panels
+  that each fetch. Selecting in any of them selects in the others
+  because there is only one selection to set.
+
+  **The create button invents nothing, and that is the test of it.** A
+  game object is a scene node; its components come from the engine's own
+  `COMPONENTS` registry at the defaults that registry states; it is
+  written through the `/api/editor/scenes` save the editor already had.
+  A Create form that wrote a node `validateScene` refuses would
+  photograph exactly like one that works, so `test/new-object.test.ts`
+  checks every draft against the real registry and the real document
+  operations, and `capture-widgets.mjs` creates one against the running
+  dev server and fails unless the outliner grows by one, the inspector
+  opens on it carrying the component it was given, and the modules dock
+  names it.
+
+  **The context widgets are derived, not listed.** The reference draws
+  Transform · Physics · Script · VFX, which are labels over a prototype's
+  mock data and would have rotted the moment a module added a component.
+  `widgetsForNode` offers Transform and Script plus one widget per
+  component the selected object actually carries, labelled from the
+  registry — so a module that registers a new component gets a widget
+  for it with no change to the shell, and an unregistered component is
+  still offered rather than silently hidden.
+
+  **No route was added and no host was touched.** Everything the screen
+  does was already served: `/api/editor/scenes` for the document,
+  runtime discovery for Attach runtime, the VS Code handoff for Script,
+  the console / problems / source-control / integrations panels for the
+  dock, and `play-mode.ts` for the transport.
+
+  ### What this drops
+
+  Forty-five of the forty-eight contributed panels are mounted nowhere
+  now. Three survive, as the dock's own tabs: `ecs-console` (Console),
+  `changes` (Source Control) and `ecs-integrations` (Integrations). The
+  rest, in the catalogue's own groups:
+
+  - Stages: `authoring.design`, `ecs`, `terrain`, `play`,
+    `ecs-systems`, `hud.editor`
+  - Inspector: `ecs-forge`
+  - Scene documents: `scenes.document`, `flow.graph`
+  - Data: `grids`, `tables`, `rules`, `crafting`, `content`, `grid`,
+    `query`, `audit`
+  - Characters: `characters.records`, `characters.creation`
+  - Art and audio: `animation`, `materials`, `scale`, `audio.panel`,
+    `vfx.editor`, `assets`, `vfx.budgets`, `ecs-blender`
+  - Story: `story.editor`, `quests`, `strings`
+  - Procedural content: `dungeons`, `bake`, `graphs`, `runs`, `towns`
+  - A running world: `overview`, `console`, `telemetry`, `routes`,
+    `connections`
+  - Shipping it: `pipeline`, `playtests`, `valgrind`
+  - The project itself: `modules`, `game`
+
+  Two of those are replaced rather than simply gone: the ECS viewport by
+  `SceneViewport` on the stage, and `ecs-forge` by `SceneInspector` in
+  the right dock — the same job, drawn the reference's way. The owner's
+  instruction covers the other forty-three: they are not re-homed as
+  widgets, so a person who wants the crafting rules or the dungeon bakes
+  has no way to them from this UI. **Every route behind them is
+  untouched**, which is what makes bringing one back a UI decision
+  rather than a rebuild.
+
+  UI Kit is the one judgement call worth flagging. The reference fills
+  it with a gallery of its own mock widgets, which has nothing behind
+  it, and our nearest real thing — the HUD layout editor — is a module
+  panel that `rootDir` forbids `apps/editor` from importing. So the
+  workspace shows a `DockHint` that says what it was and where it went,
+  rather than a gallery of components that do nothing.
+
+  The measured consequence is that 110 files under `src/ui/`
+  (≈20,000 lines) are no longer reachable from `main.tsx`, 171 files
+  (≈27,000) counting the client-side models they pull in. Nothing was
+  deleted in this slice: the list goes to the owner first, because a
+  file that is unreachable today is a panel somebody may want back
+  tomorrow, and deleting it in the same PR that unmounted it would make
+  one decision look like two. `EP4` does the deletion.
+
 EU1–EU5 are presentation over data we already hold. EU6 onward is new
 capability and each needs its own PR with captures.
 

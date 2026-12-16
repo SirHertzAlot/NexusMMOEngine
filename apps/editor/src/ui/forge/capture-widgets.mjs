@@ -1,26 +1,26 @@
 /**
- * The ported shell and its widget layer (slice EP1).
+ * The replaced shell, driven for real (slices EP1, EP2, EP3).
  *
- * The port's claim is not "it looks like the reference". It is that
- * every function the editor had is still reachable, and that the ones
- * that used to be full-screen workspaces — the data grids, the
- * customization panes — now arrive as widgets scoped to a context.
+ * The claim EP3 makes is not "it looks like the reference". It is that
+ * the reference's own screen is the editor and that its parts are wired
+ * to routes we already serve. A screenshot cannot tell a wired control
+ * from a drawn one — a Create button that opens a form and writes
+ * nothing photographs exactly like one that works. So this harness
+ * drives the real editor against the real dev server and fails on what a
+ * picture would miss:
  *
- * A screenshot cannot tell those apart: a data grid drawn in a frame
- * looks the same whether it was summoned or routed to. So this harness
- * drives the real shell and fails on what a picture would miss:
- *
- *   - the five workspaces are on one strip, and each one's stage
- *     mounts something (an empty stage is a workspace with no module);
- *   - the data grid opens as a widget, in a frame that says what it is
- *     scoped to, with the viewport still underneath it;
- *   - Escape dismisses it and the editor is where it was;
+ *   - the five workspaces are on one strip and each one puts something
+ *     on the stage;
+ *   - the outliner lists the open scene's objects, from the scenes route;
+ *   - Create makes a game object: the form writes a node, the outliner
+ *     grows by one, and the inspector opens on what was made;
+ *   - selecting it draws the contextual modules dock, and nothing draws
+ *     it when nothing is selected;
+ *   - a module opens as a widget over the viewport, scoped to that
+ *     object by name, and Escape puts it back;
  *   - both surface textures resolved to a request that came back with
  *     image bytes, because a `url()` that 404s paints nothing and looks
- *     exactly like a decision not to have a texture;
- *   - the widget strip is contextual: with nothing selected it offers
- *     only what applies to the project, and the rest is one click away
- *     rather than gone.
+ *     exactly like a decision not to have a texture.
  *
  * Start the editor first:
  *   npm run dev --workspace apps/editor
@@ -48,9 +48,16 @@ tab.on("pageerror", (e) => errors.push(e.message));
 await tab.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
 await tab.waitForTimeout(3000);
 
-const nav = tab.getByRole("navigation", { name: "Workspaces" });
+const shot = async (name) => {
+  await tab.screenshot({ path: resolve(outDir, `${name}.png`) });
+  console.log(`wrote ${name}.png`);
+};
 
-// ---- one strip, five workspaces, each with a stage that mounts ----
+const nav = tab.getByRole("navigation", { name: "Workspaces" });
+const outliner = tab.locator('[data-fg="outliner"]');
+const rows = outliner.locator('[data-fg="outliner-row"]');
+
+// ---- one strip, five workspaces, each with something on the stage ----
 const labels = ["Design", "Runtime", "Code", "Git", "UI Kit"];
 const onStrip = await nav.getByRole("button").allInnerTexts();
 if (onStrip.length !== labels.length) {
@@ -58,56 +65,88 @@ if (onStrip.length !== labels.length) {
 }
 for (const label of labels) {
   await nav.getByRole("button", { name: label, exact: true }).click();
-  await tab.waitForTimeout(1600);
-  const empty = await tab.getByText(/No module contributes the .* surface/).count();
-  if (empty > 0) throw new Error(`the ${label} workspace opened with no stage`);
-  await tab.screenshot({ path: resolve(outDir, `ep1-${label.toLowerCase().replace(/\s+/g, "")}.png`) });
-  console.log(`wrote ep1-${label.toLowerCase().replace(/\s+/g, "")}.png`);
+  await tab.waitForTimeout(1500);
+  if ((await tab.locator('[data-fg="stage"], .fg-empty-stage').count()) === 0) {
+    throw new Error(`the ${label} workspace opened with nothing on the stage`);
+  }
+  await shot(`ep3-${label.toLowerCase().replace(/\s+/g, "")}`);
 }
 
-// ---- the data grid is summoned, not navigated to ----
 await nav.getByRole("button", { name: "Design", exact: true }).click();
 await tab.waitForTimeout(1200);
 
-const stripBefore = await tab.locator('[data-fg="widget-strip"]').count();
-if (stripBefore !== 1) throw new Error("the widget strip is not over the viewport");
+// ---- the outliner is the open scene, read through the scenes route ----
+if ((await outliner.count()) !== 1) throw new Error("the outliner is not on screen");
+const openScene = await outliner.getByLabel("Open scene").inputValue();
+if (openScene === "") throw new Error("the outliner opened no scene");
+const before = await rows.count();
+console.log(`outliner: ${openScene} with ${before} objects`);
 
-await tab.getByRole("button", { name: "All widgets" }).click();
-await tab.waitForTimeout(500);
-await tab.screenshot({ path: resolve(outDir, "ep1-all-widgets.png") });
-console.log("wrote ep1-all-widgets.png");
+// ---- nothing selected: no modules dock ----
+if ((await tab.locator('[data-fg="modules-dock"]').count()) !== 0) {
+  throw new Error("the modules dock is drawn with nothing selected");
+}
 
-await tab.getByRole("menuitem", { name: "Data grids" }).click();
-await tab.waitForTimeout(2500);
+// ---- Create writes a game object ----
+await tab.getByRole("button", { name: "New game object" }).first().click();
+await tab.waitForTimeout(600);
+const form = tab.locator('[data-fg="create-object"]');
+if ((await form.count()) !== 1) throw new Error("the create widget did not open");
+const name = `Capture_Brazier_${Date.now().toString(36)}`;
+await form.getByLabel("Name").fill(name);
+await form.getByRole("button", { name: "Light" }).click();
+await shot("ep3-create-object");
+await form.getByRole("button", { name: "Create", exact: true }).click();
+await tab.waitForTimeout(1200);
 
+if ((await tab.locator('[data-fg="create-object"]').count()) !== 0) {
+  throw new Error("the create widget stayed open after creating");
+}
+const after = await rows.count();
+if (after !== before + 1) throw new Error(`the outliner has ${after} objects, not ${before + 1}`);
+if ((await outliner.getByText(name).count()) === 0) throw new Error("the new object is not in the outliner");
+
+// The inspector opened on what was made, with the component it was given.
+const inspector = tab.locator('[data-fg="inspector"]');
+if ((await inspector.count()) !== 1) throw new Error("the inspector did not open on the new object");
+if ((await inspector.getByLabel("Object name").inputValue()) !== name) {
+  throw new Error("the inspector is not showing the object that was just created");
+}
+if ((await inspector.locator('[data-fg="component"]').count()) === 0) {
+  throw new Error("the new object carries no component, so the registry defaults never landed");
+}
+await shot("ep3-created");
+
+// ---- the selection summons its own modules ----
+const dock = tab.locator('[data-fg="modules-dock"]');
+if ((await dock.count()) !== 1) throw new Error("selecting an object did not draw the modules dock");
+if ((await dock.getByText(name).count()) === 0) throw new Error("the modules dock does not say what it is scoped to");
+await shot("ep3-modules-dock");
+
+await dock.getByRole("button", { name: "Transform" }).click();
+await tab.waitForTimeout(800);
 const frame = tab.locator('[data-fg="widget"]');
-if ((await frame.count()) !== 1) throw new Error("summoning the data grids opened no widget");
-const title = (await frame.getAttribute("aria-label")) ?? "";
-if (title !== "Data grids") throw new Error(`the widget frame is labelled "${title}"`);
-// The grid itself, not an empty frame around nothing.
-if ((await frame.getByText("content/rules/creatures.json").count()) === 0) {
-  throw new Error("the data grid did not render inside the widget");
+if ((await frame.count()) !== 1) throw new Error("the Transform module opened no widget");
+if ((await frame.getAttribute("aria-label")) !== "Transform") {
+  throw new Error(`the widget frame is labelled "${await frame.getAttribute("aria-label")}"`);
 }
-// The viewport is still there underneath, which is the whole point.
+if ((await frame.getByText(name).count()) === 0) throw new Error("the widget does not name the object it edits");
 if ((await tab.locator('[data-fg="widget-layer"]').count()) !== 1) {
-  throw new Error("the widget layer is not over a stage");
+  throw new Error("the widget layer is not over the stage");
 }
-await tab.screenshot({ path: resolve(outDir, "ep1-widget-data-grid.png") });
-console.log("wrote ep1-widget-data-grid.png");
+await shot("ep3-widget-transform");
 
 // ---- Escape puts it back ----
 await tab.keyboard.press("Escape");
 await tab.waitForTimeout(700);
-if ((await tab.locator('[data-fg="widget"]').count()) !== 0) {
-  throw new Error("Escape left the widget open");
-}
+if ((await tab.locator('[data-fg="widget"]').count()) !== 0) throw new Error("Escape left the widget open");
+
+// ---- the object can be taken back out again, so a capture leaves no litter ----
+await tab.locator('[data-fg="outliner"]').getByLabel("Delete the selected object").click();
+await tab.waitForTimeout(800);
+if ((await rows.count()) !== before) throw new Error("deleting the created object did not put the outliner back");
 
 // ---- the two surface textures actually loaded (EP2) ----
-//
-// A `url()` that 404s paints nothing, and nothing looks exactly like a
-// decision not to have a texture — which is the same trap EU17's
-// palette capture was written for. So: the browser resolved each one to
-// a request, and each request came back 200 with image bytes.
 const surfaces = await tab.evaluate(() => {
   const read = (el, pseudo) => (el === null ? null : getComputedStyle(el, pseudo).backgroundImage);
   return {
@@ -116,16 +155,20 @@ const surfaces = await tab.evaluate(() => {
   };
 });
 for (const [what, value] of Object.entries(surfaces)) {
-  if (value === null) throw new Error(`nothing on screen carries the ${what} surface`);
-  const url = /url\("([^"]+)"\)/.exec(value)?.[1];
-  if (url === undefined) throw new Error(`the ${what} resolved to ${value}, which names no image`);
-  const res = await tab.request.get(url);
-  if (!res.ok()) throw new Error(`the ${what} is ${res.status()} at ${url}`);
+  if (value === null) {
+    // The backdrop only shows where a surface is empty; Design is not.
+    console.log(`${what}: nothing on screen carries it right now`);
+    continue;
+  }
+  const resolved = /url\("([^"]+)"\)/.exec(value)?.[1];
+  if (resolved === undefined) throw new Error(`the ${what} resolved to ${value}, which names no image`);
+  const res = await tab.request.get(resolved);
+  if (!res.ok()) throw new Error(`the ${what} is ${res.status()} at ${resolved}`);
   const bytes = (await res.body()).length;
   if (bytes < 1024) throw new Error(`the ${what} came back ${bytes} bytes`);
   console.log(`${what}: ${Math.round(bytes / 1024)} KB`);
 }
 
 if (errors.length > 0) throw new Error(`the page threw: ${errors.slice(0, 3).join(" | ")}`);
-console.log("five workspaces, a summoned data grid, a stage still underneath it, and both textures loaded");
+console.log("five workspaces, an outliner over the real scene, a created game object, and its modules summoned over it");
 await browser.close();

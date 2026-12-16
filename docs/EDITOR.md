@@ -23,25 +23,55 @@ today (roadmap section 1c, EA1 to EA31):
 - **Build and ship.** Build and deploy profiles with a stage cache and health check (EA19), and the
   Modules workspace, where you enable modules and press **Apply modules** to restart the play server.
 
-**Where they are.** There are five workspaces on the command bar —
-**Design**, **Runtime**, **Code**, **Git** and **UI Kit** — and each one
-has a single stage that stays on screen. Everything else is a **widget**:
-summoned over the stage from the strip at its foot, scoped to whatever is
-selected, and dismissed with Escape. The data grids, the database grid,
-Tables, Rules, Crafting, Materials, Scale, Animation, Audio and the VFX
-editor all open that way.
+**Where they are.** The editor is **one screen**: an outliner down the
+left, the scene viewport in the middle, the inspector down the right, a
+four-tab dock along the bottom (Console, Problems, Source Control,
+Integrations) and a status bar. The five buttons on the command bar —
+**Design**, **Runtime**, **Code**, **Git** and **UI Kit** — change what is
+on that screen rather than taking you to five different screens: Design
+and Runtime both draw the scene (Runtime with the game running in it),
+Code and Git open the dock on their tab, UI Kit says what is not mounted
+there.
 
-Where each panel lands is `apps/editor/src/ui/widget-catalogue.ts` — one
-of four homes (a workspace's stage, the inspector, a bottom-dock tab, or a
-widget) for every panel the modules contribute. A test reads the modules'
-own editor entries and fails in both directions: a panel with no home, and
-a home with no panel. So a module that adds a panel without saying where it
-belongs is named by that test rather than quietly unreachable, and one that
-slips through anyway appears under **Unsorted** rather than nowhere.
+The outliner, the viewport and the inspector are three views of **one
+document**. `apps/editor/src/ui/scene-session.ts` owns it — the open
+scene, its undo history, the selection, the validator's issues and the
+save — so selecting an object anywhere selects it everywhere, and the
+toolbar's Save, Undo and Redo act on the same history the viewport does.
+Scenes load and save over `/api/editor/scenes`, the route the editor
+already had.
 
-The strip only offers what applies to what you are holding; everything else
-in that workspace is behind **All widgets** at its end. Nothing is more than
-one click away, and the command search (Ctrl K) opens any of them by name.
+**Making a game object.** The **Game object** button beside Save (or the
+outliner's footer, or the command search) opens the Create widget over
+the stage: a name, what kind of node it is, an optional prefab, a
+position, and a grid of the engine's components to switch on. What it
+writes is a scene node with those components at the defaults the
+engine's own `COMPONENTS` registry states — the editor invents no shape
+of its own — and the object appears in the outliner with the inspector
+open on it. `apps/editor/src/ui/new-object.ts` holds those rules, and
+nothing is offered there that the registry does not know about.
+
+**What pops up is decided by what you are holding.** With an object
+selected, the **MODULES** dock at the foot of the viewport offers
+Transform, Script, and one widget per component that object actually
+carries, each labelled from the registry; with nothing selected it draws
+nothing at all. A module that registers a new component gets a widget
+for it with no change to the shell, which a fixed list of widget names
+could not do. `apps/editor/src/ui/widget-catalogue.ts` holds the four
+fixed widgets and derives the rest; Escape dismisses whatever is open,
+and the command search (Ctrl K) reaches every widget, every object in
+the open scene and every scene by name.
+
+**What is not here.** This UI replaced the previous one rather than
+absorbing it, so forty-five of the forty-eight panels the modules
+contribute are mounted nowhere: the data grids, Tables, Rules, Crafting,
+Characters, Animation, Materials, Scale, Audio, the VFX editor, the
+story and quest editors, the dungeon and bake tools, liveops, network
+and release. Three survive as the dock's own tabs (Console, Source
+Control, Integrations), and two were replaced rather than dropped — the
+ECS viewport by the scene viewport, and the ECS inspector by this one.
+Every route behind the rest is untouched; `EDITOR-UI-2026.md` §6 names
+each panel and why.
 
 **The surfaces.** Two images in `apps/editor/src/ui/forge/surface/` give the
 panels a material: a grain under every panel surface, washed down to a tooth,
@@ -52,7 +82,10 @@ fails to load the surface is simply flat. They are the owner's own art,
 cleared for the public repo — unlike anything under `/assets/`, which is
 licensed and never committed.
 
-Each panel comes from a module with an `editor` entry. The ones that ship:
+Each module may contribute an `editor` entry, and the ones below still
+declare one — but declaring a panel is no longer the same as being on
+screen, and most of these are not mounted (see **What is not here**
+above). The modules that ship:
 
 | Module | What its workspace is |
 |---|---|
