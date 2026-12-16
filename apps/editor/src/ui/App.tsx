@@ -45,6 +45,7 @@ import { WidgetBody } from "./context-widgets.js";
 import { useSceneSession } from "./scene-session.js";
 import { SceneOutliner, outlineRows } from "./scene-outliner.js";
 import { SceneInspector } from "./scene-inspector.js";
+import { NexusMark } from "./nexus-mark.js";
 import { SceneStage, StageNote } from "./scene-stage.js";
 import { ForgeTransport, type RunMode } from "./forge-transport.js";
 import { dockTabs, resolveTab } from "./dock-tabs.js";
@@ -836,22 +837,10 @@ function MenuBar({ forge, onForge, onSearch, onDialog, onRuntime, attached = fal
     <>
     
         <div
-      className="flex h-12 flex-none items-center gap-1.5 px-3"
+      className="relative flex h-12 flex-none items-center gap-1.5 px-3"
       style={{ background: "var(--m3-surface-0)" }}
     >
-      <span
-        className="flex-none select-none text-[15px] font-extrabold"
-        style={{
-          letterSpacing: "0.18em",
-          background: "linear-gradient(135deg, var(--m3-primary), var(--m3-primary-bright) 55%, var(--m3-tertiary))",
-          WebkitBackgroundClip: "text",
-          backgroundClip: "text",
-          color: "transparent",
-        }}
-        aria-label="Nexus editor"
-      >
-        NEXUS
-      </span>
+      <NexusMark />
       {/* EU15: the File / Edit / View / Window / Help menus are gone.
           The mockups have no menu bar, and every one of their items has a
           place in the new chrome instead — ui/menu-map.ts names it, and
@@ -861,7 +850,10 @@ function MenuBar({ forge, onForge, onSearch, onDialog, onRuntime, attached = fal
       {showWorkspaces && (
         <nav
           aria-label="Workspaces"
-          className="mx-auto flex flex-none items-center gap-0.5 rounded-[var(--fg-radius)] border p-0.5"
+          /* Centred on the bar, not on what is left after the mark: the
+             two sides carry different amounts, so `mx-auto` put the
+             strip visibly off centre. */
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-[var(--fg-radius)] border p-0.5 md:flex"
           style={{ borderColor: "var(--fg-line)", background: "var(--fg-canvas)" }}
         >
           {FORGE_WORKSPACES.map((w) => {
@@ -885,6 +877,7 @@ function MenuBar({ forge, onForge, onSearch, onDialog, onRuntime, attached = fal
           })}
         </nav>
       )}
+      <span className="ml-auto" />
       <Button variant="outline" onClick={onRuntime} title="Find the servers running on this machine">
         <MIcon name="sensors" size={14} />
         <span className="hidden sm:inline">{attached ? "Runtime linked" : "Attach runtime"}</span>
