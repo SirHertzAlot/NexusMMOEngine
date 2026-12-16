@@ -11,6 +11,7 @@
     "@mmo-engine/rules": "0.1.0",
     "@mmo-engine/scene": "0.1.0",
     "@mmo-engine/settlement": "0.1.0",
+    "animejs": "^4.2.2",
     "dockview-react": "^8.8.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

@@ -1,33 +1,33 @@
 /**
- * Where every editor function lives in the ported shell (slice EP1).
+ * What the editor can summon over the viewport (slices EP1, EP3).
  *
- * The reference UI is not another skin over the same seventeen
- * workspaces: it has five, one viewport that is always on screen, and
- * everything else arrives as a widget summoned by what you have
- * selected. So the port has to answer one question for each of the
- * forty-eight panels the modules contribute — where does this land —
- * and that answer is data, here, not a decision scattered through the
- * shell.
+ * EP1 read the reference UI as a new home for the forty-eight panels the
+ * modules contributed. The owner corrected that on 2026-12-16: "you ARE
+ * adding the new UI as the replacement for the old UI but in terms of
+ * integrating old UI elements into the new UI, we aren't doing that."
+ * So this is no longer a map of where old panels went. It is the list of
+ * the new UI's own contextual widgets, and nothing else reaches the
+ * screen.
  *
- * Four homes, and the difference between them is what the person
- * looking at the screen is doing:
+ * Every widget here is summoned by what is selected, not chosen from a
+ * navigation, which is the whole point of the shape:
  *
- * - `stage`     the workspace's main surface. One per workspace; it is
- *               what you see when nothing is summoned.
- * - `inspector` the right dock, which follows the selection.
- * - `dock`      a tab of the bottom dock, for things that stream.
- * - `widget`    summoned over the viewport, scoped to a context, and
- *               dismissed. This is where the data grids and the
- *               customization panes went.
+ * - `project`   always available (the create form, attaching a runtime).
+ * - `selection` needs a game object; the dock over the viewport offers
+ *               these the moment one is picked.
  *
- * `catalogueProblems` fails in both directions: a contributed panel with
- * no home here, and a home here for a panel nothing contributes. A
- * catalogue that only caught the first would quietly rot as modules are
- * renamed.
+ * The component widgets are not listed: there is one per component the
+ * selected object carries, derived from the object itself by
+ * `widgetsForNode`. A fixed list would have to be edited every time a
+ * module registers a component, and the editor would quietly stop
+ * offering the new one — the failure EP1's catalogue test was written
+ * against, in a form a test cannot see.
  *
- * Pure: no React, no DOM, no registry. The shell reads it; the test
- * reads it against the modules' own source.
+ * Pure: no React, no DOM, no document. The shell renders it; the test
+ * reads it.
  */
+
+import { COMPONENTS, type SceneNode } from "@mmo-engine/scene";
 
 /** The five workspaces of the reference UI. */
 export type ForgeWorkspace = "design" | "runtime" | "code" | "git" | "uikit";
@@ -40,202 +40,72 @@ export const FORGE_WORKSPACES: ReadonlyArray<{ id: ForgeWorkspace; label: string
   { id: "uikit", label: "UI Kit", icon: "layers" },
 ];
 
-/**
- * What summons a widget. A widget is offered when its scope matches the
- * context the editor is in, which is why the strip over the viewport
- * changes as you select things rather than listing everything at once.
- */
-export type WidgetScope =
-  /** Something is selected in the scene. */
-  | "selection"
-  /** An asset is selected in the library. */
-  | "asset"
-  /** A content table or database table is in play. */
-  | "table"
-  /** A world or server is attached. */
-  | "world"
-  /** Always available for the open project. */
-  | "project";
+/** What has to be true for a widget to be offered. */
+export type WidgetScope = "project" | "selection";
 
-export type PanelHome =
-  | {
-      readonly where: "stage";
-      readonly workspace: ForgeWorkspace;
-      /**
-       * Where it sits in the workspace's viewport switch. A workspace
-       * with one stage shows no switch; `0` is what opens.
-       */
-      readonly order: number;
-      /**
-       * What the switch calls it. Two modules both contribute a panel
-       * titled "Viewport" — true of each on its own, useless beside the
-       * other — so the switch names them, not the panels.
-       */
-      readonly label: string;
-    }
-  | { readonly where: "inspector" }
-  | { readonly where: "dock"; readonly tab: string }
-  | {
-      readonly where: "widget";
-      readonly workspace: ForgeWorkspace;
-      readonly scope: WidgetScope;
-      /** The strip group it appears under. */
-      readonly group: string;
-    };
+export interface WidgetSpec {
+  readonly id: string;
+  readonly title: string;
+  readonly icon: string;
+  readonly scope: WidgetScope;
+  /** The dock groups these under, as the reference's own strip does. */
+  readonly group: string;
+}
 
-const stage = (workspace: ForgeWorkspace, label: string, order = 0): PanelHome =>
-  ({ where: "stage", workspace, order, label });
-const dock = (tab: string): PanelHome => ({ where: "dock", tab });
-const widget = (workspace: ForgeWorkspace, scope: WidgetScope, group: string): PanelHome =>
-  ({ where: "widget", workspace, scope, group });
+/** The widget id a component's editor is summoned by. */
+export const componentWidgetId = (component: string): string => `component:${component}`;
+
+/** The component a `component:` widget id names, or null for any other id. */
+export function componentOfWidget(id: string): string | null {
+  return id.startsWith("component:") ? id.slice("component:".length) : null;
+}
 
 /**
- * Every panel the modules contribute, by its contributed id.
+ * The widgets that do not depend on what a selected object carries.
  *
- * Ids are the modules' own and are unique across them; a module that
- * renames one fails the catalogue test rather than losing its panel.
+ * `create` is first because it is the one the owner asked for by name:
+ * "a create button that lets you just make a game object".
  */
-export const PANEL_HOMES: Readonly<Record<string, PanelHome>> = {
-  // ---- stages: the surface a workspace opens on, always on screen ----
-  //
-  // Design has three, which is the reference's own viewport switch
-  // (SCENE · GAME · PREFAB) read onto what we have: the authoring view,
-  // the ECS viewport and the terrain viewport are three ways of looking
-  // at the same world, not three places to be. Putting them in a modal
-  // would have been the catalogue's first obvious mistake.
-  "authoring.design": stage("design", "Authoring", 0),
-  ecs: stage("design", "Scene", 1),
-  terrain: stage("design", "World", 2),
-  play: stage("runtime", "Play"),
-  "ecs-systems": stage("code", "Systems"),
-  changes: stage("git", "Changes"),
-  "hud.editor": stage("uikit", "HUD layout"),
+export const WIDGETS: readonly WidgetSpec[] = [
+  { id: "create", title: "New game object", icon: "add_box", scope: "project", group: "Scene" },
+  { id: "runtime", title: "Attach runtime", icon: "sensors", scope: "project", group: "Scene" },
+  { id: "transform", title: "Transform", icon: "open_with", scope: "selection", group: "Modules" },
+  { id: "script", title: "Script", icon: "code", scope: "selection", group: "Modules" },
+];
 
-  // ---- the right dock, which follows the selection ----
-  "ecs-forge": { where: "inspector" },
-
-  // ---- the bottom dock, for what streams ----
-  "ecs-console": dock("console"),
-  "ecs-integrations": dock("integrations"),
-
-  // ---- widgets: summoned over the viewport, scoped, dismissed ----
-  // The scene's documents, beside the viewport rather than replacing it.
-  "scenes.document": widget("design", "project", "Scene"),
-  "flow.graph": widget("design", "project", "Scene"),
-
-  // Data. These were full workspaces with their own navigation; they are
-  // widgets now, which is the point of the slice.
-  grids: widget("design", "table", "Data"),
-  tables: widget("design", "table", "Data"),
-  rules: widget("design", "table", "Data"),
-  crafting: widget("design", "table", "Data"),
-  content: widget("design", "project", "Data"),
-  grid: widget("design", "table", "Data"),
-  query: widget("design", "table", "Data"),
-  audit: widget("design", "project", "Data"),
-
-  // Characters.
-  "characters.records": widget("design", "table", "Characters"),
-  "characters.creation": widget("design", "project", "Characters"),
-
-  // Art and audio: the customization panes. Each one edits the thing
-  // that is selected, so each one is scoped to the selection.
-  animation: widget("design", "selection", "Art"),
-  materials: widget("design", "selection", "Art"),
-  scale: widget("design", "selection", "Art"),
-  "audio.panel": widget("design", "selection", "Art"),
-  "vfx.editor": widget("design", "selection", "Art"),
-  assets: widget("design", "asset", "Art"),
-  "vfx.budgets": widget("design", "project", "Art"),
-  "ecs-blender": widget("design", "project", "Art"),
-
-  // Story.
-  "story.editor": widget("design", "project", "Story"),
-  quests: widget("design", "table", "Story"),
-  strings: widget("design", "table", "Story"),
-
-  // Procedural content.
-  dungeons: widget("design", "project", "PCG"),
-  bake: widget("design", "project", "PCG"),
-  graphs: widget("design", "project", "PCG"),
-  runs: widget("design", "project", "PCG"),
-  towns: widget("design", "project", "PCG"),
-
-  // A running world: offered in Runtime, where there is one to look at.
-  overview: widget("runtime", "world", "Live"),
-  console: widget("runtime", "world", "Live"),
-  telemetry: widget("runtime", "world", "Live"),
-  routes: widget("runtime", "world", "Live"),
-  connections: widget("runtime", "world", "Live"),
-
-  // Shipping it.
-  pipeline: widget("runtime", "project", "Release"),
-  playtests: widget("runtime", "project", "Release"),
-  valgrind: widget("runtime", "project", "Release"),
-
-  // The project itself.
-  modules: widget("design", "project", "Project"),
-  game: widget("design", "project", "Project"),
-};
+export function widgetById(id: string): WidgetSpec | null {
+  return WIDGETS.find((w) => w.id === id) ?? null;
+}
 
 /**
- * The home of a contributed panel.
+ * Everything summonable for one selected object: the fixed
+ * selection-scoped widgets, then one for each component it carries.
  *
- * A panel with no entry is not dropped: it comes back as a project-scoped
- * widget under `Unsorted`, which is a name a person will see and report.
- * A silent default here would be a panel nobody could reach and nobody
- * would miss.
+ * A component the registry does not know still gets a widget — the
+ * document can carry it, so the editor has to be able to show it rather
+ * than hide what is in the file.
  */
-export function homeFor(panelId: string): PanelHome {
-  return PANEL_HOMES[panelId] ?? widget("design", "project", "Unsorted");
+export function widgetsForNode(node: SceneNode | undefined): WidgetSpec[] {
+  if (node === undefined) return [];
+  const fixed = WIDGETS.filter((w) => w.scope === "selection");
+  const components = Object.keys(node.components ?? {}).map<WidgetSpec>((name) => ({
+    id: componentWidgetId(name),
+    title: COMPONENTS[name]?.label ?? name,
+    icon: "tune",
+    scope: "selection",
+    group: "Components",
+  }));
+  return [...fixed, ...components];
 }
 
-/** True when this panel has a home of its own rather than the fallback. */
-export function isCatalogued(panelId: string): boolean {
-  return Object.hasOwn(PANEL_HOMES, panelId);
+/** Everything summonable right now, selection included. */
+export function widgetsFor(node: SceneNode | undefined): WidgetSpec[] {
+  return [...WIDGETS.filter((w) => w.scope === "project"), ...widgetsForNode(node)];
 }
 
-/** Widgets offered for a context, in catalogue order, grouped. */
-export function widgetsFor(
-  panels: ReadonlyArray<{ id: string; title: string; icon: string }>,
-  context: { workspace: ForgeWorkspace; scopes: ReadonlySet<WidgetScope> },
-): Array<{ id: string; title: string; icon: string; group: string; scope: WidgetScope }> {
-  const out: Array<{ id: string; title: string; icon: string; group: string; scope: WidgetScope }> = [];
-  for (const panel of panels) {
-    const home = homeFor(panel.id);
-    if (home.where !== "widget") continue;
-    if (home.workspace !== context.workspace) continue;
-    if (!context.scopes.has(home.scope)) continue;
-    out.push({ id: panel.id, title: panel.title, icon: panel.icon, group: home.group, scope: home.scope });
-  }
-  return out;
-}
-
-/** A workspace's stages, in switch order. Empty when no module contributes one. */
-export function stagesOf(workspace: ForgeWorkspace): string[] {
-  return Object.entries(PANEL_HOMES)
-    .filter(([, home]) => home.where === "stage" && home.workspace === workspace)
-    .sort((a, b) => (a[1] as { order: number }).order - (b[1] as { order: number }).order)
-    .map(([id]) => id);
-}
-
-/** The stage a workspace opens on. */
-export function stageOf(workspace: ForgeWorkspace): string | null {
-  return stagesOf(workspace)[0] ?? null;
-}
-
-/**
- * Both directions: a contributed panel with no home, and a home with no
- * panel behind it.
- */
-export function catalogueProblems(contributed: ReadonlyArray<string>): string[] {
-  const problems: string[] = [];
-  const have = new Set(contributed);
-  for (const id of contributed) {
-    if (!isCatalogued(id)) problems.push(`the module panel "${id}" has no home in the catalogue`);
-  }
-  for (const id of Object.keys(PANEL_HOMES)) {
-    if (!have.has(id)) problems.push(`the catalogue gives "${id}" a home, but no module contributes it`);
-  }
-  return problems;
+/** The widget a title belongs to, for the command palette's own list. */
+export function widgetTitle(id: string): string {
+  const component = componentOfWidget(id);
+  if (component !== null) return COMPONENTS[component]?.label ?? component;
+  return widgetById(id)?.title ?? id;
 }

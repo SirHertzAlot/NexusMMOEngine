@@ -45,6 +45,11 @@
   --fg-accent: #22d3ee;
   --fg-accent-text: #53eafd;
   --fg-accent-wash: rgba(0, 210, 239, 0.1);
+  /* The highlight that travels across the product logo (EP3). It is
+     the one place the language wants something brighter than the
+     accent: a sweep reads as light only if it out-shines what it
+     crosses. */
+  --fg-logo-shine: #f2fdff;
   --fg-ok: #34d399;
   --fg-warn: #ffd236;
   --fg-bad: #fb7185;

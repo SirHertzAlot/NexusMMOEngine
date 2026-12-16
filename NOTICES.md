@@ -121,12 +121,12 @@ what that file and this one do together.
 
 ## npm packages in the production tree
 
-190 packages resolve into the production dependency tree of this
+191 packages resolve into the production dependency tree of this
 repository. Their licences, counted:
 
 | Licence | Packages |
 | --- | --- |
-| MIT | 153 |
+| MIT | 154 |
 | Apache-2.0 | 22 |
 | ISC | 8 |
 | BSD-3-Clause | 2 |
@@ -140,7 +140,7 @@ Each package's own licence text travels inside the package, under
 `node_modules/<name>/`, and is reproduced there by `npm install`.
 
 <details>
-<summary>Full list (190 packages)</summary>
+<summary>Full list (191 packages)</summary>
 
 | Package | Version | Licence |
 | --- | --- | --- |
@@ -182,6 +182,7 @@ Each package's own licence text travels inside the package, under
 | `@use-gesture/core` | 10.3.1 | MIT |
 | `@use-gesture/react` | 10.3.1 | MIT |
 | `accepts` | 2.0.0 | MIT |
+| `animejs` | 4.2.2 | MIT |
 | `animouse` | 0.8.0 | MIT |
 | `argon2` | 0.45.1 | MIT |
 | `astronomy-engine` | 2.1.19 | MIT |

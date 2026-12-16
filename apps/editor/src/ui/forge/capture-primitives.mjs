@@ -1,12 +1,12 @@
 /**
- * The shared primitives, across four workspaces (slice EU18).
+ * The shared primitives, where they live now (slices EU18, EP3).
  *
- * `EU12`–`EU16` ported the editor's chrome. The panels inside it kept
+ * `EU12`–`EU16` ported the editor's chrome. The surfaces inside it kept
  * the shapes and sizes of the twelve primitives in `ui/components.tsx`
  * — 40px pill buttons, 6px radii, 14px text — so the chrome read as the
- * reference and the panel interiors did not. This shoots four
- * workspaces that between them mount most of those primitives, so the
- * change can be looked at rather than argued about.
+ * reference and the interiors did not. This shoots the surfaces that
+ * between them mount most of those primitives, so the change can be
+ * looked at rather than argued about.
  *
  * It asserts what a picture cannot: that the primitives are reading the
  * language's own metrics rather than their old fixed ones. A radius or
@@ -35,18 +35,17 @@ const tag = process.argv[4] ?? "after";
 mkdirSync(outDir, { recursive: true });
 
 /**
- * [name, the workspace, the widget to summon].
+ * [name, the widget to summon, or null for the bare screen].
  *
- * `EP1` replaced the mode tabs and the workspace strip these used to
- * press with five workspaces and a widget layer, so the same four
- * panels are reached by summoning them. The panels themselves are
- * unchanged, which is what keeps the before/after pair comparable.
+ * `EP3` dropped the four panels this used to shoot, so it measures the
+ * primitives where they live now: the create form mounts an input, a
+ * select and buttons together, which is where the metrics are read,
+ * and the bare screen carries the outliner and the inspector around it.
  */
 const SHOTS = [
-  ["tables", "Design", "Data grids"],
-  ["database", "Design", "Data grid"],
-  ["modules", "Design", "Modules"],
-  ["release", "Runtime", "Pipeline"],
+  ["screen", null],
+  ["create", "New game object"],
+  ["runtime", "Attach runtime"],
 ];
 
 const browser = await chromium.launch({
@@ -60,29 +59,28 @@ await tab.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
 await tab.waitForTimeout(2500);
 
 let measured = null;
-for (const [name, workspace, widget] of SHOTS) {
+for (const [name, widget] of SHOTS) {
   await tab.keyboard.press("Escape");
-  await tab.getByRole("navigation", { name: "Workspaces" }).getByRole("button", { name: workspace, exact: true }).click();
-  await tab.waitForTimeout(600);
-  await tab.getByRole("button", { name: "All widgets" }).click();
-  await tab.waitForTimeout(350);
-  await tab.getByRole("menuitem", { name: widget, exact: true }).click();
-  await tab.waitForTimeout(1800);
+  await tab.waitForTimeout(400);
+  if (widget !== null) {
+    await tab.getByRole("button", { name: widget }).first().click();
+    await tab.waitForTimeout(1200);
+  }
   await tab.screenshot({ path: resolve(outDir, `eu18-${name}-${tag}.png`) });
   console.log(`wrote eu18-${name}-${tag}.png`);
-  // The tables widget is the one that mounts all three controls at
-  // once, so it is where they are measured.
-  if (name === "tables") measured = await metricsOf(tab);
+  // The create form is the one that mounts all three controls at once,
+  // so it is where they are measured.
+  if (name === "create") measured = await metricsOf(tab);
 }
 
 // ---- the primitives read the language, not their own fixed metrics ----
 // Only on the `after` run: on `before` these are expected to be the old
 // values, which is the point of taking the pair.
 if (tag === "after") {
-  if (measured === null) throw new Error("the tables panel never came up, so nothing was measured");
+  if (measured === null) throw new Error("the create form never came up, so nothing was measured");
   const { token, ...controls } = measured;
   for (const [what, m] of Object.entries(controls)) {
-    if (m === null) throw new Error(`no ${what} rendered in the tables panel, so the metrics went unchecked`);
+    if (m === null) throw new Error(`no ${what} rendered in the create form, so the metrics went unchecked`);
     if (m.radius !== token.radius && m.radius !== token.chip) {
       throw new Error(`the ${what} has a ${m.radius}px radius; the language says ${token.radius} or ${token.chip}`);
     }

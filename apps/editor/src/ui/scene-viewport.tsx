@@ -14,8 +14,9 @@ import { usePlaceables } from "./placeables-store.js";
 import { fetchSceneVisuals } from "../scene-visuals-client.js";
 import { loadTerrain } from "../terrain/terrain-api.js";
 import { SceneView, type GizmoMode } from "./scene-view.js";
-import { Button, CheckField } from "./components.js";
-import { clearViewportActions, registerViewportActions, viewportFlags } from "./viewport-actions.js";
+import { Button, CheckField, MIcon, OverflowMenu } from "./components.js";
+import { clearViewportActions, flagBlocked, getViewportActions, registerViewportActions, screenshotBlocked, subscribeViewportActions, toggleViewportFlag, viewportFlags } from "./viewport-actions.js";
+import { screenshotViewport } from "./shell-actions.js";
 import { setSceneCameraPos } from "./camera-position.js";
 import { parseGoTo } from "./scene-camera.js";
 import { setTool, useTool } from "./tool-store.js";
@@ -31,6 +32,16 @@ export interface SceneViewportProps {
   onTransform(id: string, t: LiveTransform): void;
   onPlace(prefab: string, position: Vec3): void;
   onDelete(id: string): void;
+  /**
+   * How the viewport wears its own controls (EP3).
+   *
+   * `"bar"` is the panel chrome this viewport has always drawn: one
+   * toolbar across the top of the canvas. `"hud"` is the reference UI's
+   * shape — the canvas is the screen, so the tools ride its left edge as
+   * a rail and the camera controls sit in the top-right corner, leaving
+   * the middle and the foot clear for the scene and the modules dock.
+   */
+  chrome?: "bar" | "hud";
 }
 
 const MODES: Array<[GizmoMode, string, string]> = [
@@ -41,6 +52,63 @@ const MODES: Array<[GizmoMode, string, string]> = [
 
 /** Select is a tool too: it is how you put the gizmo away and just look. */
 const SELECT_KEY = "v";
+
+/**
+ * Grid, gizmos, axes, wireframe and the screenshot — what you draw rather
+ * than what you edit, so it rides the viewport's own corner (EP3) instead
+ * of a shell bar over it.
+ */
+function ViewOptions(): React.JSX.Element {
+  const vp = React.useSyncExternalStore(subscribeViewportActions, getViewportActions);
+  const flags = viewportFlags.useValue();
+  const toggle = (label: string, key: "grid" | "gizmos" | "wireframe" | "axes"): { label: string; checked: boolean; disabled?: string; run: () => void } => ({
+    label,
+    checked: flags[key],
+    ...(flagBlocked(key) !== null ? { disabled: flagBlocked(key) as string } : {}),
+    run: () => toggleViewportFlag(key),
+  });
+  void vp; // re-render when the active viewport changes
+  return (
+    <OverflowMenu
+      label="View options"
+      size="sm"
+      items={[
+        toggle("Grid", "grid"),
+        toggle("Gizmos", "gizmos"),
+        toggle("Axis triad", "axes"),
+        toggle("Wireframe", "wireframe"),
+        "sep",
+        { label: "Screenshot viewport", run: () => void screenshotViewport(), ...(screenshotBlocked() !== null ? { disabled: screenshotBlocked() as string } : {}) },
+      ]}
+    />
+  );
+}
+
+/** One square button on the viewport's own furniture (EP3). */
+function RailButton({ on = false, icon, label, onClick }: {
+  on?: boolean;
+  icon: string;
+  label: string;
+  onClick: () => void;
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={onClick}
+      className="m3-focus grid h-8 w-8 place-items-center rounded-[var(--fg-radius-chip)] border backdrop-blur"
+      style={{
+        background: on ? "var(--fg-accent-wash)" : "var(--fg-popup-bg)",
+        borderColor: on ? "var(--fg-accent-line)" : "var(--fg-line)",
+        color: on ? "var(--fg-accent-text)" : "var(--fg-text-dim)",
+      }}
+    >
+      <MIcon name={icon} size={16} />
+    </button>
+  );
+}
 
 export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -177,10 +245,12 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
   };
   const statusLine = [note, goToError, art ? null : "Stand-in sizes (no art pack)"].filter(Boolean) as string[];
 
+  const hud = props.chrome === "hud";
+
   return (
     <div
-      className="relative h-full min-h-0 overflow-hidden rounded-md border"
-      style={{ borderColor: "var(--m3-outline-variant)", background: "var(--fg-viewport-bg)" }}
+      className={hud ? "relative h-full min-h-0 w-full overflow-hidden" : "relative h-full min-h-0 overflow-hidden rounded-md border"}
+      style={hud ? { background: "var(--fg-viewport-bg)" } : { borderColor: "var(--m3-outline-variant)", background: "var(--fg-viewport-bg)" }}
       data-testid="scene-viewport"
       tabIndex={0}
       onKeyDown={onKey}
@@ -202,9 +272,66 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
           }}
         />
       )}
-      {/* EB4: the canvas is the workspace, so the controls sit on it rather
-          than pushing it down the page. Only the controls take the pointer. */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1.5">
+      {/* EP3: in the reference's shape the canvas IS the screen, so the
+          tools ride its left edge and the camera controls its top-right
+          corner. Same tools, same handlers — only the furniture moves. */}
+      {hud ? (
+        <>
+          <div
+            className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1"
+            role="toolbar"
+            aria-label="Viewport tools"
+          >
+            <RailButton on={gizmo === null} icon="near_me" label="Select (V) — click to pick, drag to box-select, shift adds, ctrl or cmd takes away, alt-drag orbits" onClick={() => setTool("select")} />
+            {MODES.map(([m, label, key]) => (
+              <RailButton
+                key={m}
+                on={gizmo === m}
+                icon={m === "translate" ? "open_with" : m === "rotate" ? "rotate_right" : "height"}
+                label={`${label} (${key.toUpperCase()})`}
+                onClick={() => setMode(m)}
+              />
+            ))}
+            <span className="my-1 h-px w-8 self-center" style={{ background: "var(--fg-line)" }} aria-hidden="true" />
+            <RailButton on={snapTerrain} icon="terrain" label="Snap to terrain" onClick={() => setSnapTerrain(!snapTerrain)} />
+            <RailButton on={snapGrid} icon="grid_4x4" label="Grid snap" onClick={() => setSnapGrid(!snapGrid)} />
+          </div>
+
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+            <label
+              className="flex h-7 items-center gap-1.5 rounded-[var(--fg-radius-chip)] border px-2 font-mono text-[9px]"
+              style={{ background: "var(--fg-popup-bg)", borderColor: "var(--fg-line)", color: "var(--fg-text-faint)" }}
+            >
+              <span className="uppercase tracking-[0.14em]">Go to x, z</span>
+              <input
+                aria-label="Go to x, z"
+                aria-invalid={goToError ? true : undefined}
+                data-testid="scene-goto"
+                value={goTo}
+                placeholder="344, 576"
+                onChange={(e) => setGoTo(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") goToPoint();
+                }}
+                className="w-20 bg-transparent outline-none"
+                style={{ color: "var(--fg-text)" }}
+              />
+            </label>
+            <RailButton icon="my_location" label="Move the view to that ground point" onClick={goToPoint} />
+            <RailButton icon="filter_center_focus" label="Frame selection (F)" onClick={() => viewRef.current?.frame()} />
+            <RailButton on={flying} icon="flight" label="Free camera: W/S forward and back, A/D left and right, Q/E down and up, Shift faster, Esc to stop" onClick={toggleFly} />
+            <span
+              className="grid h-8 w-8 place-items-center rounded-[var(--fg-radius-chip)] border backdrop-blur"
+              style={{ background: "var(--fg-popup-bg)", borderColor: "var(--fg-line)" }}
+            >
+              <ViewOptions />
+            </span>
+          </div>
+        </>
+      ) : (
+        /* EB4: the canvas is the workspace, so the controls sit on it
+           rather than pushing it down the page. */
+        <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1.5">
         <div
           className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1.5 shadow-lg backdrop-blur"
           style={{
@@ -256,6 +383,7 @@ export function SceneViewport(props: SceneViewportProps): React.JSX.Element {
           <Button size="sm" variant="outline" disabled={props.selection.ids.length === 0} title="Delete (Del)" onClick={() => props.selection.primary && props.onDelete(props.selection.primary)}>Delete</Button>
         </div>
       </div>
+      )}
       {statusLine.length > 0 && (
         <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap gap-2">
           <span

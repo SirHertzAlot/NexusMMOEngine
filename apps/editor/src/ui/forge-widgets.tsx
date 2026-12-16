@@ -1,106 +1,57 @@
 /**
- * The widget layer and the strip that summons it (slice EP1).
+ * The widget layer and the dock that summons it (slices EP1, EP3).
  *
- * This is the shape the reference UI is built on and the one piece of
- * it the editor did not already have in some form. Everything that is
- * not the viewport arrives here: scoped to a context, over the scene,
- * dismissed when it is done. The data grids and the customization panes
- * that used to be full-screen workspaces with their own navigation are
- * the first things through it.
+ * This is the shape the reference UI is built on: one viewport that
+ * never goes away, and everything else summoned over it, scoped to what
+ * is selected, dismissed when it is done.
  *
  * Two components, and the split matters:
  *
- *   - `WidgetStrip` is the contextual bar that floats over the
- *     viewport. It lists the widgets whose scope is live — select a
- *     prop and the ones that edit a prop appear — so it is short, and
- *     it says what it is reacting to rather than listing all
- *     forty-eight panels at once.
- *   - `WidgetLayer` draws what is open. It renders the panel the module
- *     contributed, untouched, inside a frame that states the scope. No
- *     panel was rewritten for this: a panel is a React element, and
- *     this is somewhere else to put it.
+ *   - `ModulesDock` is the reference's own contextual strip, floating at
+ *     the foot of the viewport. It is drawn only while a game object is
+ *     selected and it lists that object's modules — Transform, Script,
+ *     and one per component it carries — so it says what it is reacting
+ *     to rather than listing the editor at large.
+ *   - `WidgetLayer` draws what is open, in a frame that states what the
+ *     edits are scoped to.
  *
- * Both take a `panels` reader rather than reaching for the module
- * registry themselves, which is how the capture harness and the tests
- * render them with no modules loaded.
+ * EP3 changed what goes through them. EP1 fed them the forty-eight
+ * panels the modules contributed; the owner's call on 2026-12-16 was
+ * that the new UI replaces the old rather than re-homing it, so the
+ * layer renders the new UI's own widgets (ui/context-widgets.tsx) and a
+ * module panel reaches the screen nowhere.
+ *
+ * Both take their content as a `render` function rather than reaching
+ * for a registry, which is how the tests and the capture harness render
+ * them with nothing behind them.
  */
 
 import * as React from "react";
 import { Button, IconButton, MIcon } from "./components.js";
 import {
-  closeTopWidget, closeWidget, openWidget, useWidgetStack, type OpenWidget,
+  closeTopWidget, closeWidget, useWidgetStack, type OpenWidget,
 } from "./widget-stack.js";
-import { homeFor, widgetsFor, type ForgeWorkspace, type WidgetScope } from "./widget-catalogue.js";
-
-/** A panel as the shell knows it: what a module contributed. */
-export interface WidgetPanel {
-  id: string;
-  title: string;
-  icon: string;
-  render: () => React.ReactNode;
-}
-
-export interface WidgetContext {
-  workspace: ForgeWorkspace;
-  /** The scopes that are live right now. `project` is always among them. */
-  scopes: ReadonlySet<WidgetScope>;
-  /** What the live scopes are, named for a person: "Player_Avatar", "creatures". */
-  label: string | null;
-}
+import { widgetsForNode, type WidgetSpec } from "./widget-catalogue.js";
+import type { SceneNode } from "@mmo-engine/scene";
 
 /**
- * The strip over the viewport.
+ * The contextual dock over the viewport.
  *
- * It is deliberately not a menu of everything: a widget appears when
- * its scope is live. That is the difference between this and the
- * workspace nav it replaces — the nav asked you to know where a thing
- * lived, and this offers what applies to what you are holding.
+ * Nothing selected, nothing drawn: the reference puts the project-wide
+ * actions (create, attach a runtime) on the bars, and keeps this strip
+ * for the object in hand.
  */
-const EVERY_SCOPE: ReadonlySet<WidgetScope> = new Set(["selection", "asset", "table", "world", "project"]);
-
-export function WidgetStrip({ panels, context, onOpen }: {
-  panels: readonly WidgetPanel[];
-  context: WidgetContext;
-  onOpen?: (panel: WidgetPanel) => void;
+export function ModulesDock({ node, onOpen }: {
+  node: SceneNode | undefined;
+  onOpen: (widget: WidgetSpec) => void;
 }): React.JSX.Element | null {
-  // Everything this workspace can summon, so nothing is unreachable;
-  // what is live decides which of them is on the strip rather than in
-  // the overflow behind it.
-  const offered = widgetsFor(panels, { workspace: context.workspace, scopes: EVERY_SCOPE });
-  if (offered.length === 0) return null;
-
-  // The strip stays short on purpose: what is scoped to something you
-  // are holding is on it, and what applies to the project as a whole is
-  // behind the one overflow at its end. A strip that listed both would
-  // be the seventeen-tab strip again, floating.
-  const live = (w: { scope: WidgetScope }): boolean => w.scope !== "project" && context.scopes.has(w.scope);
-  const scoped = offered.filter(live);
-  const wide = offered.filter((w) => !live(w));
-  const byGroup = new Map<string, typeof offered>();
-  for (const w of scoped) {
-    const list = byGroup.get(w.group) ?? [];
-    list.push(w);
-    byGroup.set(w.group, list);
-  }
-
-  const summon = (id: string): void => {
-    const panel = panels.find((p) => p.id === id);
-    if (panel === undefined) return;
-    const home = homeFor(panel.id);
-    const scoped = home.where === "widget" && home.scope !== "project";
-    openWidget({
-      panelId: panel.id,
-      title: panel.title,
-      icon: panel.icon,
-      scopeLabel: scoped ? context.label : null,
-    });
-    onOpen?.(panel);
-  };
+  const widgets = widgetsForNode(node);
+  if (node === undefined || widgets.length === 0) return null;
 
   return (
     <div
-      data-fg="widget-strip"
-      aria-label="Widgets"
+      data-fg="modules-dock"
+      aria-label="Modules"
       className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[var(--fg-radius)] border px-2 py-1.5"
       style={{
         background: "var(--fg-popup-bg)",
@@ -108,36 +59,26 @@ export function WidgetStrip({ panels, context, onOpen }: {
         boxShadow: "var(--fg-shadow-menu)",
       }}
     >
-      {[...byGroup].map(([group, list], index) => (
-        <React.Fragment key={group}>
-          {index > 0 && <span className="h-4 w-px flex-none" style={{ background: "var(--fg-line)" }} />}
-          <span
-            className="flex-none font-mono text-[9px] uppercase tracking-[0.18em]"
-            style={{ color: "var(--fg-text-faint)" }}
-          >
-            {group}
-          </span>
-          {list.map((w) => (
-            <Button key={w.id} size="sm" variant="ghost" onClick={() => summon(w.id)}>
-              <MIcon name={w.icon} size={13} />
-              {w.title}
-            </Button>
-          ))}
-        </React.Fragment>
-      ))}
-      {wide.length > 0 && (
-        <>
-          {byGroup.size > 0 && <span className="h-4 w-px flex-none" style={{ background: "var(--fg-line)" }} />}
-          <AllWidgets widgets={wide} onPick={summon} />
-        </>
-      )}
       <span
-        className="ml-auto flex flex-none items-center gap-1.5 pl-2 font-mono text-[9px] uppercase tracking-[0.18em]"
-        style={{ color: context.label === null ? "var(--fg-text-faint)" : "var(--fg-ok)" }}
-        title={context.label === null ? "No selection: project-wide widgets only" : `Scoped to ${context.label}`}
+        className="flex-none font-mono text-[9px] uppercase tracking-[0.18em]"
+        style={{ color: "var(--fg-text-faint)" }}
+      >
+        Modules
+      </span>
+      {widgets.map((widget) => (
+        <Button key={widget.id} size="sm" variant="ghost" onClick={() => onOpen(widget)}>
+          <MIcon name={widget.icon} size={13} />
+          {widget.title}
+        </Button>
+      ))}
+      <span className="h-4 w-px flex-none" style={{ background: "var(--fg-line)" }} />
+      <span
+        className="flex flex-none items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em]"
+        style={{ color: "var(--fg-ok)" }}
+        title={`Scoped to ${node.name ?? node.id}`}
       >
         <span className="h-1.5 w-1.5 rounded-full" style={{ background: "currentColor" }} />
-        {context.label ?? "contextual"}
+        {node.name ?? node.id}
       </span>
     </div>
   );
@@ -151,10 +92,9 @@ export function WidgetStrip({ panels, context, onOpen }: {
  * loses its scroll position and its half-typed edits, which is exactly
  * the thing that made the old full-screen panes feel heavy.
  */
-export function WidgetLayer({ panels, emptyNote }: {
-  panels: readonly WidgetPanel[];
-  /** Shown in place of a panel the modules no longer contribute. */
-  emptyNote?: string;
+export function WidgetLayer({ render }: {
+  /** The body of one widget, by id. */
+  render: (id: string) => React.ReactNode;
 }): React.JSX.Element | null {
   const stack = useWidgetStack();
   React.useEffect(() => {
@@ -176,20 +116,18 @@ export function WidgetLayer({ panels, emptyNote }: {
         <WidgetFrame
           key={open.panelId}
           open={open}
-          panel={panels.find((p) => p.id === open.panelId)}
           covered={index < stack.length - 1}
-          emptyNote={emptyNote}
+          body={render(open.panelId)}
         />
       ))}
     </div>
   );
 }
 
-function WidgetFrame({ open, panel, covered, emptyNote }: {
+function WidgetFrame({ open, covered, body }: {
   open: OpenWidget;
-  panel: WidgetPanel | undefined;
   covered: boolean;
-  emptyNote?: string;
+  body: React.ReactNode;
 }): React.JSX.Element {
   return (
     <div
@@ -198,7 +136,7 @@ function WidgetFrame({ open, panel, covered, emptyNote }: {
       aria-label={open.title}
       data-fg="widget"
       data-covered={covered ? "true" : undefined}
-      className="fg-grained pointer-events-auto absolute left-1/2 top-1/2 flex max-h-[82vh] w-[min(1100px,88vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[var(--fg-radius)] border"
+      className="fg-grained pointer-events-auto absolute left-1/2 top-1/2 flex max-h-[82vh] w-[min(720px,88vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[var(--fg-radius)] border"
       style={{
         // The widget sits on the popup surface, not the panel one.
         ["--fg-grained-base" as string]: "var(--fg-popup-bg)",
@@ -235,15 +173,7 @@ function WidgetFrame({ open, panel, covered, emptyNote }: {
         </span>
       </header>
 
-      <div className="m3-scroll min-h-0 flex-1 overflow-auto p-3">
-        {panel === undefined ? (
-          <p className="font-mono text-[length:var(--fg-data-size)]" style={{ color: "var(--fg-text-faint)" }}>
-            {emptyNote ?? `No module contributes "${open.panelId}" any more.`}
-          </p>
-        ) : (
-          panel.render()
-        )}
-      </div>
+      <div className="m3-scroll min-h-0 flex-1 overflow-auto p-3">{body}</div>
 
       <footer
         className="flex flex-none items-center gap-2 border-t px-3 py-2 font-mono text-[9px]"
@@ -261,65 +191,5 @@ function WidgetFrame({ open, panel, covered, emptyNote }: {
         </span>
       </footer>
     </div>
-  );
-}
-
-/**
- * Everything this workspace can summon that is not scoped to what you
- * are holding.
- *
- * It is a popup rather than more buttons on the strip because the strip
- * has to stay readable at a glance; and it exists at all because
- * "contextual" must not mean "unreachable". A widget whose scope is not
- * live is one click further away, never gone.
- */
-function AllWidgets({ widgets, onPick }: {
-  widgets: ReadonlyArray<{ id: string; title: string; icon: string; group: string }>;
-  onPick: (id: string) => void;
-}): React.JSX.Element {
-  const [open, setOpen] = React.useState(false);
-  const byGroup = new Map<string, typeof widgets>();
-  for (const w of widgets) byGroup.set(w.group, [...(byGroup.get(w.group) ?? []), w]);
-
-  return (
-    <span className="relative flex-none">
-      <Button size="sm" variant="ghost" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
-        <MIcon name="apps" size={13} />
-        All widgets
-      </Button>
-      {open && (
-        <>
-          <span className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setOpen(false)} />
-          <menu
-            aria-label="All widgets"
-            className="m3-scroll absolute bottom-[calc(100%+6px)] left-1/2 z-50 max-h-[60vh] w-64 -translate-x-1/2 overflow-auto rounded-[var(--fg-radius)] border p-1.5"
-            style={{ background: "var(--fg-popup-bg)", borderColor: "var(--fg-line)", boxShadow: "var(--fg-shadow-menu)" }}
-          >
-            {[...byGroup].map(([group, list]) => (
-              <li key={group} className="list-none">
-                <p className="px-2 pb-0.5 pt-1.5 font-mono text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--fg-text-faint)" }}>
-                  {group}
-                </p>
-                {list.map((w) => (
-                  <button
-                    key={w.id}
-                    role="menuitem"
-                    onClick={() => {
-                      setOpen(false);
-                      onPick(w.id);
-                    }}
-                    className="m3-focus flex w-full items-center gap-2 rounded-[var(--fg-radius-chip)] px-2 py-1 text-left text-[length:var(--fg-body-size)]"
-                    style={{ color: "var(--fg-text)" }}
-                  >
-                    <MIcon name={w.icon} size={14} />
-                    {w.title}
-                  </button>
-                ))}
-              </li>
-            ))}
-          </menu>
-        </>
-      )}
-    </span>
   );
 }

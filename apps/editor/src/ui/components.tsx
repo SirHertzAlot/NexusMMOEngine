@@ -448,7 +448,9 @@ export function DockPanel({
 }): React.JSX.Element {
   return (
     <section
-      className="fg-grained flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--fg-radius)]"
+      // h-full, because every dock gives this a sized box: without it a
+      // long panel grows past the box and paints over the status bar.
+      className="fg-grained flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--fg-radius)]"
     >
       <div
         className="flex h-[28px] flex-none items-center gap-0.5 px-1"
