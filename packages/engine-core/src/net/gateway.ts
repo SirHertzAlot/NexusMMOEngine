@@ -739,6 +739,39 @@ const TICK_HZ = 30;
 const BODY_EVERY_TICKS = 6;
 /** How often a player's skills are checked for a change worth sending (0x1b, M4). */
 const SKILLS_EVERY_TICKS = 30;
+
+/** The parts of a stats message that decide whether it goes out again. */
+interface StatsSent {
+  version: number;
+  needs: StatsMessage["needs"];
+  skills: StatsMessage["skills"];
+}
+
+/** Same display numbers as last sent (a NaN equals a NaN, as its text did). */
+const sameNumber = (a: number, b: number): boolean => a === b || (a !== a && b !== b);
+
+function sameStats(
+  last: StatsSent | undefined,
+  version: number,
+  needs: StatsMessage["needs"],
+  skills: StatsMessage["skills"],
+): boolean {
+  if (last === undefined || last.version !== version) return false;
+  const a = last.needs;
+  if (a === undefined || needs === undefined) {
+    if (a !== needs) return false;
+  } else if (
+    !sameNumber(a.hunger, needs.hunger) || !sameNumber(a.hungerMax, needs.hungerMax) ||
+    !sameNumber(a.thirst, needs.thirst) || !sameNumber(a.thirstMax, needs.thirstMax)
+  ) return false;
+  const k = last.skills;
+  if (k === undefined || skills === undefined) return k === skills;
+  if (k.length !== skills.length) return false;
+  for (let i = 0; i < k.length; i++) {
+    if (!sameNumber(k[i].value, skills[i].value) || !sameNumber(k[i].peak, skills[i].peak)) return false;
+  }
+  return true;
+}
 /** Admin command log keeps the last N entries (roadmap A1). */
 const ADMIN_LOG_SIZE = 200;
 /**
@@ -1049,7 +1082,8 @@ export class Gateway {
   private readonly handoffArrivals = new Map<string, { migrationId: string; ticketHash: string }>();
   private acceptMigration: ((migrationId: string, verify: (m: MigrationRecord) => boolean) => Promise<boolean>) | null = null;
   /** The stats version last sent to each session (see sendStats). */
-  private readonly statsSent = new WeakMap<ClientSession, string>();
+  /** What each session was last sent on its stats message, compared field by field (no per-tick key string). */
+  private readonly statsSent = new WeakMap<ClientSession, StatsSent>();
   /** Usernames allowed admin commands (GatewayOptions.admins). */
   private readonly admins: Set<string>;
   /** Development server: every account is an admin (GatewayOptions.devServer). */
@@ -1592,6 +1626,7 @@ export class Gateway {
             ...(h.disarmed ? { disarmed: true } : {}),
       }));
       this.dropDisarmed(sim, hits);
+      const envs: (Uint8Array | undefined)[] = [];
       for (const r of this.sessions.values()) {
         if (!r.welcomed || r.playerEntity === null) continue;
         for (let i = 0; i < msgs.length; i++) {
@@ -1601,7 +1636,7 @@ export class Gateway {
             const foe = sim.wireId(h.source) === r.playerEntity ? h.target : sim.wireId(h.target) === r.playerEntity ? h.source : -1;
             if (foe >= 0) (r.combatPins ??= new Map()).set(sim.wireId(foe), this.tick + COMBAT_PIN_TICKS);
           }
-          if (this.sees(r, h.source, h.target)) this.sendEnvelope(r, MessageType.Hit, encodeControl(msgs[i]));
+          if (this.sees(r, h.source, h.target)) this.sendShared(r, envs, i, MessageType.Hit, msgs[i]);
         }
       }
       all.push(...msgs);
@@ -1730,10 +1765,11 @@ export class Gateway {
         }
         msgs.push(m);
       }
+      const envs: (Uint8Array | undefined)[] = [];
       for (const r of this.sessions.values()) {
         if (!r.welcomed || r.playerEntity === null) continue;
         for (let i = 0; i < msgs.length; i++) {
-          if (this.sees(r, events[i].target, events[i].killer ?? -1)) this.sendEnvelope(r, MessageType.Life, encodeControl(msgs[i]));
+          if (this.sees(r, events[i].target, events[i].killer ?? -1)) this.sendShared(r, envs, i, MessageType.Life, msgs[i]);
         }
       }
       all.push(...msgs);
@@ -1755,9 +1791,10 @@ export class Gateway {
         state: e.state,
         ...(e.reason ? { reason: e.reason } : {}),
       }));
+      const envs: (Uint8Array | undefined)[] = [];
       for (const r of this.sessions.values()) {
         if (!r.welcomed || r.playerEntity === null) continue;
-        for (let i = 0; i < msgs.length; i++) if (this.sees(r, events[i].entity)) this.sendEnvelope(r, MessageType.Ability, encodeControl(msgs[i]));
+        for (let i = 0; i < msgs.length; i++) if (this.sees(r, events[i].entity)) this.sendShared(r, envs, i, MessageType.Ability, msgs[i]);
       }
       all.push(...msgs);
     }
@@ -1780,10 +1817,11 @@ export class Gateway {
         ...(e.ticksUntilHit !== undefined ? { ticksUntilHit: e.ticksUntilHit } : {}),
         ...(e.hits ? { hits: e.hits.map((h) => ({ target: String(sim.wireId(h.target)), amount: h.amount })) } : {}),
       }));
+      const envs: (Uint8Array | undefined)[] = [];
       for (const r of this.sessions.values()) {
         if (!r.welcomed || r.playerEntity === null) continue;
         for (let i = 0; i < msgs.length; i++) {
-          if (this.sees(r, events[i].source, ...(events[i].hits ?? []).map((h) => h.target))) this.sendEnvelope(r, MessageType.Telegraph, encodeControl(msgs[i]));
+          if (this.sees(r, events[i].source, ...(events[i].hits ?? []).map((h) => h.target))) this.sendShared(r, envs, i, MessageType.Telegraph, msgs[i]);
         }
       }
       all.push(...msgs);
@@ -1805,9 +1843,10 @@ export class Gateway {
         state: c.state,
         ...(c.stacks !== undefined ? { stacks: c.stacks } : {}),
       }));
+      const envs: (Uint8Array | undefined)[] = [];
       for (const r of this.sessions.values()) {
         if (!r.welcomed || r.playerEntity === null) continue;
-        for (let i = 0; i < msgs.length; i++) if (this.sees(r, changes[i].entity)) this.sendEnvelope(r, MessageType.Status, encodeControl(msgs[i]));
+        for (let i = 0; i < msgs.length; i++) if (this.sees(r, changes[i].entity)) this.sendShared(r, envs, i, MessageType.Status, msgs[i]);
       }
       all.push(...msgs);
     }
@@ -3249,9 +3288,9 @@ export class Gateway {
     if (version === 0) return;
     const needs = this.needsLine(eid);
     const skills = this.skillLines(eid);
-    const key = `${version}|${needs ? `${needs.hunger},${needs.hungerMax},${needs.thirst},${needs.thirstMax}` : ""}|${skills ? skills.map((k) => `${k.value}/${k.peak}`).join(",") : ""}`;
-    if (!force && this.statsSent.get(s) === key) return;
-    this.statsSent.set(s, key);
+    // Checked every tick for every session: compare the numbers, don't format them.
+    if (!force && sameStats(this.statsSent.get(s), version, needs, skills)) return;
+    this.statsSent.set(s, { version, needs, skills });
     const sheet = this.world.stats.sheet(eid)!;
     // Display values: 4 decimals is plenty, and keeps float noise off the wire.
     const round = (v: number): number => Math.round(v * 1e4) / 1e4;
@@ -5330,6 +5369,15 @@ export class Gateway {
   }
 
   // ------------------------------------------------------------ outbound
+
+  /**
+   * Send event `i` of a tick's fan-out: encoded for the first recipient that
+   * sees it and the same bytes for the rest (nothing mutates a sent frame;
+   * the uWS batch copies, ws only writes it).
+   */
+  private sendShared(s: ClientSession, envs: (Uint8Array | undefined)[], i: number, type: MessageType, msg: object): void {
+    if (s.socket && s.socket.isOpen) s.socket.send((envs[i] ??= encodeEnvelope(type, encodeControl(msg))));
+  }
 
   private sendEnvelope(
     s: ClientSession,
