@@ -4694,364 +4694,364 @@
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1578",
+      "source": "packages/engine-core/src/net/gateway.ts:1612",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:6715",
+      "source": "packages/engine-core/src/net/gateway.ts:6763",
       "to": "field:Action.move"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1882",
-      "to": "field:Appearance.look"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2188",
-      "to": "field:CharacterRef.idHi"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2188",
-      "to": "field:CharacterRef.idLo"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1588",
-      "to": "field:Health.current"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1589",
-      "to": "field:Health.max"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2013",
-      "to": "field:Mana.current"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2118",
-      "to": "field:Mana.max"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3274",
-      "to": "field:Needs.hunger"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3275",
-      "to": "field:Needs.hungerMax"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3276",
-      "to": "field:Needs.thirst"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3277",
-      "to": "field:Needs.thirstMax"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1923",
-      "to": "field:Stamina.current"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2115",
-      "to": "field:Stamina.max"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1919",
-      "to": "field:Transform.px"
-    },
-    {
-      "confidence": "extracted",
-      "from": "system:infra-net-gateway",
-      "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1920",
-      "to": "field:Transform.py"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
       "source": "packages/engine-core/src/net/gateway.ts:1921",
+      "to": "field:Appearance.look"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:2227",
+      "to": "field:CharacterRef.idHi"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:2227",
+      "to": "field:CharacterRef.idLo"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:1622",
+      "to": "field:Health.current"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:1623",
+      "to": "field:Health.max"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:2052",
+      "to": "field:Mana.current"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:2157",
+      "to": "field:Mana.max"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:3313",
+      "to": "field:Needs.hunger"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:3314",
+      "to": "field:Needs.hungerMax"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:3315",
+      "to": "field:Needs.thirst"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:3316",
+      "to": "field:Needs.thirstMax"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:1962",
+      "to": "field:Stamina.current"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:2154",
+      "to": "field:Stamina.max"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:1958",
+      "to": "field:Transform.px"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:1959",
+      "to": "field:Transform.py"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:infra-net-gateway",
+      "kind": "reads",
+      "source": "packages/engine-core/src/net/gateway.ts:1960",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7115",
+      "source": "packages/engine-core/src/net/gateway.ts:7163",
       "to": "component:Action"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7119",
+      "source": "packages/engine-core/src/net/gateway.ts:7167",
       "to": "component:CharacterRef"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7091",
+      "source": "packages/engine-core/src/net/gateway.ts:7139",
       "to": "component:Health"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7094",
+      "source": "packages/engine-core/src/net/gateway.ts:7142",
       "to": "component:Locomotion"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7093",
+      "source": "packages/engine-core/src/net/gateway.ts:7141",
       "to": "component:Needs"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7090",
+      "source": "packages/engine-core/src/net/gateway.ts:7138",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7092",
+      "source": "packages/engine-core/src/net/gateway.ts:7140",
       "to": "component:Stamina"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7088",
+      "source": "packages/engine-core/src/net/gateway.ts:7136",
       "to": "component:Transform"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7089",
+      "source": "packages/engine-core/src/net/gateway.ts:7137",
       "to": "component:Velocity"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7116",
+      "source": "packages/engine-core/src/net/gateway.ts:7164",
       "to": "field:Action.move"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7120",
+      "source": "packages/engine-core/src/net/gateway.ts:7168",
       "to": "field:CharacterRef.idHi"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7121",
+      "source": "packages/engine-core/src/net/gateway.ts:7169",
       "to": "field:CharacterRef.idLo"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2114",
+      "source": "packages/engine-core/src/net/gateway.ts:2153",
       "to": "field:Health.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7108",
+      "source": "packages/engine-core/src/net/gateway.ts:7156",
       "to": "field:Health.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7096",
+      "source": "packages/engine-core/src/net/gateway.ts:7144",
       "to": "field:Locomotion.abilities"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7097",
+      "source": "packages/engine-core/src/net/gateway.ts:7145",
       "to": "field:Locomotion.breath"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7095",
+      "source": "packages/engine-core/src/net/gateway.ts:7143",
       "to": "field:Locomotion.mode"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2118",
+      "source": "packages/engine-core/src/net/gateway.ts:2157",
       "to": "field:Mana.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:6438",
+      "source": "packages/engine-core/src/net/gateway.ts:6486",
       "to": "field:Needs.hunger"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7112",
+      "source": "packages/engine-core/src/net/gateway.ts:7160",
       "to": "field:Needs.hungerMax"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:6439",
+      "source": "packages/engine-core/src/net/gateway.ts:6487",
       "to": "field:Needs.thirst"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7113",
+      "source": "packages/engine-core/src/net/gateway.ts:7161",
       "to": "field:Needs.thirstMax"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2115",
+      "source": "packages/engine-core/src/net/gateway.ts:2154",
       "to": "field:Stamina.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7110",
+      "source": "packages/engine-core/src/net/gateway.ts:7158",
       "to": "field:Stamina.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2177",
+      "source": "packages/engine-core/src/net/gateway.ts:2216",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2179",
+      "source": "packages/engine-core/src/net/gateway.ts:2218",
       "to": "field:Transform.py"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2178",
+      "source": "packages/engine-core/src/net/gateway.ts:2217",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7105",
+      "source": "packages/engine-core/src/net/gateway.ts:7153",
       "to": "field:Transform.qw"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7105",
+      "source": "packages/engine-core/src/net/gateway.ts:7153",
       "to": "field:Transform.qx"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7105",
+      "source": "packages/engine-core/src/net/gateway.ts:7153",
       "to": "field:Transform.qy"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7105",
+      "source": "packages/engine-core/src/net/gateway.ts:7153",
       "to": "field:Transform.qz"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7106",
+      "source": "packages/engine-core/src/net/gateway.ts:7154",
       "to": "field:Transform.sx"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7106",
+      "source": "packages/engine-core/src/net/gateway.ts:7154",
       "to": "field:Transform.sy"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7106",
+      "source": "packages/engine-core/src/net/gateway.ts:7154",
       "to": "field:Transform.sz"
     },
     {
@@ -7555,7 +7555,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "1d29d77b1ef632c0ea80f4ea784c3d3a395a4154",
+    "builtFromCommit": "0247a4fa49d0195de7e597582856c81323d34eac",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 38,
@@ -7636,7 +7636,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "3a9c6585fa8e0d892127df74fa26adf22b0081b7dcff5e4c94008d62ffa426a8",
+    "graphHash": "c870431c1277b155177813a584a45f74f8a3fa823e541adb93a3dc106385778e",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7777,7 +7777,7 @@
       "packages/engine-core/src/net/channel-transport.ts": "ba0553f86a3ef9b4d32c80af1838fd8c2758804a0088015a427f5291e7e3f453",
       "packages/engine-core/src/net/debug-source.ts": "e7a553eb63df5b6012e4cca6cc2762603a9dfb670210496f7d0ef88d290de662",
       "packages/engine-core/src/net/extension.ts": "459dd7a5452223a8f2662fef82e3e67914093dfc174b021cd0b6fb447a9e60aa",
-      "packages/engine-core/src/net/gateway.ts": "52156b038cb315e6ad3b542a236c49f572b8407d960b05b901dcf4df2661ed44",
+      "packages/engine-core/src/net/gateway.ts": "09d47d520fa27024bcae622885eee1103ff88571432ab75793732491915d661c",
       "packages/engine-core/src/net/health.ts": "c948dff73fda0816ca0dd64b403a227e70ed9947722228d6e172e3576ab26e6d",
       "packages/engine-core/src/net/intent.ts": "33c0cbcef59870c980c864a95744492cee5889a552e9030ec58a8929c292df76",
       "packages/engine-core/src/net/interest.ts": "0554d26dd7bb2469133c05501f2520861e6e35a091767b8dfc5017695d02e3cd",

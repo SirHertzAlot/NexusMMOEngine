@@ -45,6 +45,8 @@ What is in that 1,000-player tick, after the work so far ([Performance and const
 | Socket sends | about **22 ms** | the largest piece now; `ws.send` outside a uWS callback is one syscall each |
 | Interest management | about 15% of the profile | native version is a listed follow-up |
 
+**The real server, with the game's systems running** (measured 2026-12-21, `PF8`, 2-core codespace, Node 24.21). The figures above come from benchmark worlds. This run is `server.js` itself, with its content, 100 bots, and 100 socket players walking, profiled with `--cpu-prof` and `perf` (flame graph). The tick averaged 8.0 ms (p99 24.8 ms). Socket writes were the largest single cost, at about 10% of the process. The physics character controller came next (Jolt's `followCharacters`, 3.6%, with spikes to 21 ms), then building and sending each player's own messages. The per-player stats check had been formatting every skill into a text key, every tick, only to compare it with the last one. With that and the event encoding fixed, the tick averaged **6.8 ms (p99 20.2 ms)** over three alternating rounds. **Hits are sent before the tick's send batch opens**, so turning batching on (`PF6`) would not cover them as the code stands.
+
 **Reading it:** at 1,000 players the simulation is nowhere near the limit and the network fan-out is. The fan-out work still open in the roadmap (the PF2 follow-ups, such as a native `interestEntries`, about 15% of the 1,000-player profile) and the send-batching gate are aimed at exactly this. Binary mirror frames (E5a), dropping the old base64 stream (E5c) and interest management (IM) are done.
 
 ## Scaling out: regions
