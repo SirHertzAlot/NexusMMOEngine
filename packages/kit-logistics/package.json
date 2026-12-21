@@ -10,6 +10,7 @@
   },
   "description": "The civic logistics this engine ships: restoration sites that wear with traffic, finite ore veins you have to survey for, settlement foundries that specialise, escrow contracts, and a provenance trail on every crafted item. Swap it or fork it.",
   "devDependencies": {
+    "@mmo-engine/kit-combat": "0.1.0",
     "@mmo-engine/kit-economy": "0.1.0",
     "@mmo-engine/world-server": "0.1.0",
     "@types/better-sqlite3": "^9.6.0"
@@ -18,7 +19,7 @@
   "name": "@mmo-engine/kit-logistics",
   "private": true,
   "scripts": {
-    "build": "node ../../scripts/dep-build.mjs @mmo-engine/engine-core && tsc -p tsconfig.json",
+    "build": "node ../../scripts/dep-build.mjs @mmo-engine/engine-core && node ../../scripts/dep-build.mjs @mmo-engine/kit-combat && node ../../scripts/dep-build.mjs @mmo-engine/kit-economy && tsc -p tsconfig.json",
     "test": "npm run build && node --expose-gc --test \"dist/test/**/*.test.js\""
   },
   "sideEffects": false,
