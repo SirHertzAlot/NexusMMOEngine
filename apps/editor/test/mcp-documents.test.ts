@@ -166,4 +166,22 @@ describe("MCP document kinds", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("a recipes save that changes the other section is refused, not silently dropped", async () => {
+    const root = fakeRepo();
+    try {
+      const file = DOCUMENT_KINDS.gameplay.file(root, "refining");
+      const before = readFileSync(file);
+      const recipes = (await DOCUMENT_KINDS.gameplay.read(root, "refining")) as Record<string, unknown>;
+      const edited = { ...recipes, reagents: { ...(recipes.reagents as object), "mcp-new-reagent": {} } };
+      await assert.rejects(saveGuarded(root, "gameplay", "refining", edited, versionOf(file)), (e: { status: number; issues: Array<{ message: string }> }) => {
+        assert.equal(e.status, 400);
+        assert.match(e.issues.map((i) => i.message).join(" "), /save it as gameplay\/reagents/);
+        return true;
+      });
+      assert.deepEqual(readFileSync(file), before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

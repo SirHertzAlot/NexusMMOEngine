@@ -126,4 +126,17 @@ describe("MCP content tools", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("save_document tells clients it overwrites files", async () => {
+    const root = fakeRepo();
+    const client = await connect(root);
+    try {
+      const save = (await client.listTools()).tools.find((t) => t.name === "save_document");
+      assert.equal(save?.annotations?.destructiveHint, true);
+      assert.equal(save?.annotations?.readOnlyHint, false);
+    } finally {
+      await client.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

@@ -46,7 +46,7 @@ The document kinds are:
 |---|---|
 | `scene` | `content/scenes/<name>.scene.json` |
 | `rules` | `content/rules/<name>.json` (an absent file reads as the engine default) |
-| `gameplay` | `species` (`content/species/species.json`), `refining` and `reagents` (`content/crafting/recipes.json`) |
+| `gameplay` | `species` (`content/species/species.json`), `refining` and `reagents` (both read the whole `content/crafting/recipes.json`; a save writes only its own section and is refused if it changes the other) |
 | `prefab` | `content/prefabs/<name>.prefab.json` |
 | `playtest` | `content/playtests/<name>.playtest.json` |
 
@@ -60,7 +60,8 @@ environment if the editor runs anywhere other than
 A playtest can take longer than a client waits for one call, so
 `run_playtest` returns as soon as the run starts. `playtest_status`
 answers `running: true` until it ends, then returns the run with its
-assertion results. Only one run happens at a time.
+assertion results. If the editor's reply is lost on the way, it reads the
+run from the editor's own history instead. Only one run happens at a time.
 
 ## Saving is checked, and versioned
 

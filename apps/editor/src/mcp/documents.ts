@@ -17,6 +17,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { PREFAB_NAME_RE } from "@mmo-engine/scene";
 import { listScenes, readScene, resolveScenePath, saveScene } from "../scenes-host.js";
 import { readRuleFile, resolveRulePath, ruleFileNames, saveRuleFile } from "../rules-host.js";
@@ -51,6 +52,25 @@ function gameplayFile(repo: string, name: string): string {
     throw notFound(`unknown gameplay table "${name}" (expected one of: ${GAMEPLAY_NAMES.join(", ")})`);
   }
   return name === "species" ? join(repo, "content", "species", "species.json") : join(repo, "content", "crafting", "recipes.json");
+}
+
+/**
+ * refining and reagents share content/crafting/recipes.json, and a save as
+ * one writes that section alone. Reading either returns the whole file, so
+ * an edit to the other section would be dropped without a word: refuse it.
+ */
+function refuseOtherRecipeSections(file: string, name: string, content: unknown): void {
+  if (content === null || typeof content !== "object" || Array.isArray(content)) return; // the host refuses that itself
+  const disk = (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}) as Record<string, unknown>;
+  const next = content as Record<string, unknown>;
+  const changed = [...new Set([...Object.keys(disk), ...Object.keys(next)])].filter((k) => k !== name && !isDeepStrictEqual(disk[k], next[k]));
+  if (changed.length === 0) return;
+  const issues = changed.map((k) => ({
+    file: "recipes.json",
+    path: k,
+    message: `a save as gameplay/${name} writes only "${name}"; this changes "${k}" too — ${(GAMEPLAY_NAMES as readonly string[]).includes(k) ? `save it as gameplay/${k}` : "leave it as read"}`,
+  }));
+  throw Object.assign(new Error(`invalid ${name}: ${issues.length} problem${issues.length === 1 ? "" : "s"}`), { status: 400, issues });
 }
 
 function prefabFile(repo: string, name: string): string {
@@ -93,7 +113,8 @@ export const DOCUMENT_KINDS: Record<DocKind, DocumentKind> = {
       return (await readGameplay(repo)).tables[name as (typeof GAMEPLAY_NAMES)[number]];
     },
     save: async (repo, name, content) => {
-      gameplayFile(repo, name);
+      const file = gameplayFile(repo, name);
+      if (name !== "species") refuseOtherRecipeSections(file, name, content);
       await saveGameplay(repo, name as (typeof GAMEPLAY_NAMES)[number], content);
     },
   },

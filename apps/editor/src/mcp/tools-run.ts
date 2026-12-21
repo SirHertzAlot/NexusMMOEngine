@@ -120,15 +120,18 @@ export function registerRunTools(server: McpServer, opts: EditorMcpOptions): voi
       if (!PLAYTEST_NAME.test(name)) return badName(name);
       if (running === name) return jsonResult({ running: true });
       const mine = finished.get(name);
-      if (mine?.error !== undefined) return errorResult(mine.error, { running: false });
-      if (mine) return jsonResult({ running: false, run: mine.run });
+      if (mine && mine.error === undefined) return jsonResult({ running: false, run: mine.run });
+      // No reply of our own (or it was lost): the editor records every run it finishes.
       try {
         const reply = await editorRequest(opts, "GET", "/api/editor/playtests");
         const scenarios = ((reply.body as { scenarios?: Array<{ name: string; history?: unknown[] }> })?.scenarios ?? []);
         const newest = scenarios.find((s) => s.name === name)?.history?.[0];
+        if (mine?.error !== undefined) {
+          return newest === undefined ? errorResult(mine.error, { running: false }) : jsonResult({ running: false, run: newest, lostReply: mine.error });
+        }
         return jsonResult(newest === undefined ? { running: false, runs: 0 } : { running: false, run: newest });
       } catch (e) {
-        return errorResult(message(e));
+        return errorResult(mine?.error ?? message(e));
       }
     },
   );

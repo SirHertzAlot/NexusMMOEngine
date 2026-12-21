@@ -74,7 +74,7 @@ export function registerContentTools(server: McpServer, opts: EditorMcpOptions):
         "Save a document through the editor's own validation. A new document: omit `version` or pass \"absent\". An existing one: pass the `version` read_document returned. " +
         "A refusal writes nothing and lists every issue; a conflict (`conflict: true`) means the file changed since you read it — read it again. There is no delete or rename.",
       inputSchema: { kind: kindSchema, name: z.string(), content: z.unknown(), version: z.string().optional() },
-      annotations: { destructiveHint: false, idempotentHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
     async ({ kind, name, content, version }) => {
       let doc = content;

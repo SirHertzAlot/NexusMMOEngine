@@ -11,6 +11,7 @@ import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createEditorMcpServer } from "../src/mcp/server.js";
+import { editorRequest } from "../src/mcp/editor-link.js";
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 
@@ -160,6 +161,38 @@ describe("MCP run tools", () => {
         assert.equal((await call(client, "playtest_status", { name })).isError, true, name);
       }
       assert.deepEqual(ed.seen, []);
+    } finally {
+      await client.close();
+      await ed.close();
+    }
+  });
+
+  it("a slow editor is reported as still working, not as missing", async () => {
+    const ed = await fakeEditor((_req, res) => setTimeout(() => json(res, { ok: true }), 1000));
+    try {
+      await assert.rejects(editorRequest({ repoRoot: ".", editorUrl: ed.url }, "POST", "/api/editor/server/start", 100), (e: Error) => {
+        assert.match(e.message, /still working/);
+        assert.doesNotMatch(e.message, /npm run dev/);
+        return true;
+      });
+    } finally {
+      await ed.close();
+    }
+  });
+
+  it("when a run's reply is lost, playtest_status reads the run from the editor's history", async () => {
+    const ed = await fakeEditor((req, res) => {
+      if (req.url === "/api/editor/playtests/smoke/run") req.socket.destroy();
+      else json(res, { ok: true, scenarios: [{ name: "smoke", content: {}, history: [{ id: "smoke-finished", ok: true }] }] });
+    });
+    const client = await connect(ed.url);
+    try {
+      await call(client, "run_playtest", { name: "smoke" });
+      await sleep(300);
+      const r = await call(client, "playtest_status", { name: "smoke" });
+      assert.ok(!r.isError, JSON.stringify(r.body));
+      assert.equal((r.body.run as { id: string }).id, "smoke-finished");
+      assert.ok(String(r.body.lostReply).length > 0);
     } finally {
       await client.close();
       await ed.close();

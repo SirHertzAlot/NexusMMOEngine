@@ -20,8 +20,6 @@ export interface EditorMcpOptions {
   repoRoot: string;
   /** Where the running editor answers, e.g. http://localhost:5174. */
   editorUrl: string;
-  /** Injected in tests. */
-  fetchImpl?: typeof fetch;
 }
 
 export const SERVER_NAME = "nexus-editor";
