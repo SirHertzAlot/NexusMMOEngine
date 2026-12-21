@@ -112,23 +112,27 @@ The engine's policy is a **4 ms budget per tick** for ragdolls, which admits **4
 
 ## Per-system cost
 
-Instruction counts under Valgrind's callgrind, which are repeatable run to run and independent of the machine's speed. Measured 2026-11-11 on Node 24.21. A count is not a time: use it to compare a system with itself over time and to see relative weight.
+Instruction counts under Valgrind's callgrind, which are repeatable run to run and independent of the machine's speed. Measured 2026-12-21 on Node 24.21 (`PF8`); this is the stored baseline (`perf/callgrind-baseline.json`). A count is not a time: use it to compare a system with itself over time and to see relative weight.
 
 | Workload | Instructions |
 |---|---:|
-| Sim tick, 1,000 entities | 14.0 M per tick |
+| Sim tick, 1,000 entities | 15.0 M per tick |
+| Gateway tick, 100 signed-in players (everything a tick sends them) | 14.0 M per tick |
 | Physics step, 200 bodies | 2.4 M per step |
-| Crowd tick, 100 agents | 4.4 M per tick |
-| Prop collision, 500 props | 5.9 M per tick |
-| Prop collision, 5,000 props | 8.8 M per tick |
-| Prop bridge (character controllers) | 3.0 M per tick |
-| Residents | 3.7 M per second |
-| Path batch of 100 | 6.1 M per batch |
+| Crowd tick, 100 agents | 3.9 M per tick |
+| Prop collision, 500 props | 3.8 M per tick |
+| Prop collision, 5,000 props | 9.1 M per tick |
+| Prop bridge (character controllers) | 1.5 M per tick |
+| Residents | 4.7 M per second |
+| Path batch of 100 | 5.5 M per batch |
+| The tick's own timing bookkeeping, 38 systems | 61 k per tick |
 | One world chunk (procedural) | 68 k per chunk |
-| One dungeon shell | 586 M per shell |
+| One dungeon shell | 538 M per shell |
 | Channel push | 7.0 M per push |
 
-The stored baseline is from Node 22, so `npm run valgrind:perf` reports its comparison as "not comparable" on Node 24. A re-baseline on one Node version is owed.
+**Measure on a quiet machine.** The counts include threads waiting for each other, so other work on the same cores inflates them. With the root test suite running alongside, `sim-tick-1000` read 18.5 M and 29.1 M, against 15.0 M alone. Run nothing else while `valgrind:perf` runs, and compare an A/B on the same machine rather than against a number from elsewhere.
+
+The timing bookkeeping is the one figure that moved with Node rather than with code: 9.8 k on Node 22 and 61 k on Node 24.21, on the same source. That is still about 20 µs of a 33 ms tick.
 
 ## Persistence
 
