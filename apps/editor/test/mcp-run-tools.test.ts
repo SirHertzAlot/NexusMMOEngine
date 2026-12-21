@@ -63,6 +63,23 @@ describe("MCP run tools", () => {
     }
   });
 
+  it("play_mode_start never hands the login to the agent either", async () => {
+    const ed = await fakeEditor((_req, res) =>
+      json(res, { ok: true, pid: 7, port: 7777, url: "ws://x", username: "u", password: "p", loadUsers: ["u-load1"], loadPassword: "q" }),
+    );
+    const client = await connect(ed.url);
+    try {
+      const r = await call(client, "play_mode_start");
+      assert.ok(!r.isError);
+      assert.equal(r.body.port, 7777);
+      for (const secret of ["username", "password", "loadUsers", "loadPassword"]) assert.equal(r.body[secret], undefined, secret);
+      assert.ok(!JSON.stringify(r.body).includes("u-load1"));
+    } finally {
+      await client.close();
+      await ed.close();
+    }
+  });
+
   it("start and stop go to the editor's own routes", async () => {
     const ed = await fakeEditor((_req, res) => json(res, { ok: true }));
     const client = await connect(ed.url);

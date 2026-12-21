@@ -18,13 +18,20 @@ import { registerRunTools } from "./tools-run.js";
 export interface EditorMcpOptions {
   /** The repository the content lives in. */
   repoRoot: string;
-  /** Where the running editor answers, e.g. http://127.0.0.1:5174. */
+  /** Where the running editor answers, e.g. http://localhost:5174. */
   editorUrl: string;
   /** Injected in tests. */
   fetchImpl?: typeof fetch;
 }
 
 export const SERVER_NAME = "nexus-editor";
+
+/**
+ * Where the editor's dev server answers unless MMO_EDITOR_URL says
+ * otherwise. `localhost`, not 127.0.0.1: Vite binds "localhost", which on
+ * some machines is the IPv6 loopback alone.
+ */
+export const DEFAULT_EDITOR_URL = "http://localhost:5174";
 
 export function createEditorMcpServer(opts: EditorMcpOptions): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: "0.1.0" });

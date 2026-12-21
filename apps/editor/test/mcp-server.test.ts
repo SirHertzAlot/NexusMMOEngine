@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { createEditorMcpServer } from "../src/mcp/server.js";
+import { createEditorMcpServer, DEFAULT_EDITOR_URL } from "../src/mcp/server.js";
 import { errorResult, jsonResult } from "../src/mcp/results.js";
 
 describe("editor MCP server", () => {
@@ -27,5 +27,10 @@ describe("editor MCP server", () => {
     const bad = errorResult("nope", { issues: [1] });
     assert.equal(bad.isError, true);
     assert.deepEqual(JSON.parse((bad.content[0] as { text: string }).text), { error: "nope", issues: [1] });
+  });
+
+  it("looks for the editor where Vite serves it: localhost, which may be IPv6 only", () => {
+    // Vite binds "localhost"; on a machine where that is ::1 alone, 127.0.0.1 gets no answer.
+    assert.equal(DEFAULT_EDITOR_URL, "http://localhost:5174");
   });
 });

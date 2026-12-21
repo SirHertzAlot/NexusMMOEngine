@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "nexus-editor": {
+      "command": "node",
+      "args": [
+        "scripts/editor-mcp.mjs"
+      ]
+    }
+  }
+}

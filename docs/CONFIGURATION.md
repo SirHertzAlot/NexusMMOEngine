@@ -274,6 +274,7 @@ never printed; only its argon2id hash is stored. 8–128 characters.
 | `?preview=character` | Client URL | The character creator with no server, for working on looks and the creation UI. |
 | Port | `npm run client -- --port <n>` | Vite's port (default 5173). |
 | Screen effects | HUD button | **effects off** renders without post-processing, for weak GPUs. |
+| `MMO_EDITOR_URL` | Environment of `npm run mcp` | Where the editor MCP server finds the running editor for its play-mode and playtest tools (default `http://localhost:5174`). See [EDITOR-MCP.md](EDITOR-MCP.md). |
 
 The editor's Play Mode and Terrain panels use the same world folder as
 `npm run server` (`packages/engine-core/data`).

@@ -23,6 +23,19 @@ function relay(reply: EditorReply): ReturnType<typeof jsonResult> {
   return jsonResult(reply.body);
 }
 
+/**
+ * A play-mode reply without the editor's one-session admin login (and the
+ * load-test accounts that share it): those are for the editor's own
+ * panels, never for an agent.
+ */
+function withoutLogin(reply: EditorReply): EditorReply {
+  if (reply.body === null || typeof reply.body !== "object") return reply;
+  const body = Object.fromEntries(
+    Object.entries(reply.body as Record<string, unknown>).filter(([k]) => !/password|username|loadusers/i.test(k)),
+  );
+  return { ...reply, body };
+}
+
 const badName = (name: string): ReturnType<typeof errorResult> =>
   errorResult(`not a scenario name: "${name}" (lowercase letters, digits and dashes, starting with a letter)`);
 
@@ -40,10 +53,7 @@ export function registerRunTools(server: McpServer, opts: EditorMcpOptions): voi
     },
     async () => {
       try {
-        const reply = await editorRequest(opts, "GET", "/api/editor/server/status");
-        // The one-session admin login is for the editor's own panels, not for an agent.
-        const { username: _u, password: _p, ...rest } = (reply.body ?? {}) as Record<string, unknown>;
-        return relay({ ...reply, body: rest });
+        return relay(withoutLogin(await editorRequest(opts, "GET", "/api/editor/server/status")));
       } catch (e) {
         return errorResult(message(e));
       }
@@ -55,7 +65,7 @@ export function registerRunTools(server: McpServer, opts: EditorMcpOptions): voi
     { description: "Start the editor's play-mode game server (one only; the editor refuses a second)." },
     async () => {
       try {
-        return relay(await editorRequest(opts, "POST", "/api/editor/server/start", 60_000));
+        return relay(withoutLogin(await editorRequest(opts, "POST", "/api/editor/server/start", 60_000)));
       } catch (e) {
         return errorResult(message(e));
       }
@@ -67,7 +77,7 @@ export function registerRunTools(server: McpServer, opts: EditorMcpOptions): voi
     { description: "Stop the play-mode game server the editor started." },
     async () => {
       try {
-        return relay(await editorRequest(opts, "POST", "/api/editor/server/stop", 30_000));
+        return relay(withoutLogin(await editorRequest(opts, "POST", "/api/editor/server/stop", 30_000)));
       } catch (e) {
         return errorResult(message(e));
       }
