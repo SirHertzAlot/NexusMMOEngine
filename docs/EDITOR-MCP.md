@@ -96,7 +96,7 @@ next time it reads the file.
   the editor's own panels still save whatever they hold. If you have a
   scene open with unsaved changes and the agent saves that scene, your
   next save replaces the agent's change. The same check for the
-  editor's panels is `EM2` on the [roadmap](ROADMAP.md).
+  editor's panels is `MCP2` on the [roadmap](ROADMAP.md).
 - No viewport screenshots or rendering, and no other document kinds
   beyond the five above. The others are readable only through the
   catalog and the problems list.

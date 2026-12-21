@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run mcp` — the editor as an MCP server over stdio (roadmap EM1,
+ * `npm run mcp` — the editor as an MCP server over stdio (roadmap MCP1,
  * docs/EDITOR-MCP.md). `.mcp.json` runs this file with node directly:
  * through npm, npm's own banner would land on stdout ahead of the protocol.
  *

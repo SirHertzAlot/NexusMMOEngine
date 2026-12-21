@@ -1,5 +1,5 @@
 /**
- * How the MCP server reaches the running editor (EM1): its loopback HTTP
+ * How the MCP server reaches the running editor (MCP1): its loopback HTTP
  * API, the same routes the editor's own panels call. The editor owns the
  * play-mode server, so the MCP server asks it rather than spawning one.
  *

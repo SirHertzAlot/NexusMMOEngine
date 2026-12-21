@@ -1,5 +1,5 @@
 /**
- * Run tools of the editor MCP server (EM1): play mode and playtests, in the
+ * Run tools of the editor MCP server (MCP1): play mode and playtests, in the
  * running editor. A playtest run can take minutes, longer than an MCP
  * client waits for one call, so run_playtest starts it and playtest_status
  * is how the agent learns how it went.

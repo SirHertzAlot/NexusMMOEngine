@@ -1,5 +1,5 @@
 /**
- * MCP Run tools (EM1) against a stand-in editor on loopback: the login
+ * MCP Run tools (MCP1) against a stand-in editor on loopback: the login
  * never reaches the agent, a missing editor is a clear error, playtests
  * start and are polled, one at a time, and a bad name never leaves.
  */

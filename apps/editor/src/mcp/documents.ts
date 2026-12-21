@@ -1,5 +1,5 @@
 /**
- * The kinds of document the editor MCP server reads and saves (EM1), each
+ * The kinds of document the editor MCP server reads and saves (MCP1), each
  * one a thin table over the host functions the editor's own panels use —
  * so an agent's save is checked exactly as a person's is, and refused the
  * same way, with every issue and nothing written.

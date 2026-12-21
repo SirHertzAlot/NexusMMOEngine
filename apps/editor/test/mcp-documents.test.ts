@@ -1,5 +1,5 @@
 /**
- * MCP document kinds (EM1): every kind lists and reads through the editor's
+ * MCP document kinds (MCP1): every kind lists and reads through the editor's
  * own host functions, saves are validated and version-guarded, and no name
  * can reach outside content/. Writes go to a throwaway repo root that holds
  * copies of the real content and a link to the built packages.

@@ -1,5 +1,5 @@
 /**
- * `npm run mcp` (EM1): the launcher builds the editor and then speaks MCP on
+ * `npm run mcp` (MCP1): the launcher builds the editor and then speaks MCP on
  * stdout — and nothing else, because a stray line there (npm's banner, a
  * build message, a host module's console.log) breaks the client.
  */
