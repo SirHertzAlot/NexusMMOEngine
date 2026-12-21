@@ -59,6 +59,29 @@ function readJson<T>(file: string, fallback: T): T {
   }
 }
 
+/** Where scenario `name` lives; the name must match PLAYTEST_NAME (throws { status: 404 } otherwise). */
+export function playtestScenarioFile(repo: string, name: string): string {
+  if (!PLAYTEST_NAME.test(name)) throw Object.assign(new Error(`not a scenario name: "${name}"`), { status: 404 });
+  return scenarioFile(repo, name);
+}
+
+/** One scenario as stored. Throws { status: 404 } when there is none. */
+export function readPlaytestScenario(repo: string, name: string): unknown {
+  const file = playtestScenarioFile(repo, name);
+  if (!existsSync(file)) throw Object.assign(new Error(`no scenario ${name}`), { status: 404 });
+  return JSON.parse(readFileSync(file, "utf8")) as unknown;
+}
+
+/** Validate, then write. Throws { status: 400, issues } (and writes nothing) when the scenario is invalid. */
+export function savePlaytestScenario(repo: string, name: string, content: unknown): void {
+  const file = playtestScenarioFile(repo, name);
+  const issues = validatePlaytest(content, name);
+  if (issues.length > 0) {
+    throw Object.assign(new Error(`invalid scenario: ${issues.length} problem${issues.length === 1 ? "" : "s"}`), { status: 400, issues });
+  }
+  writeJson(file, content);
+}
+
 export function listPlaytests(repo: string): string[] {
   const dir = scenarioDir(repo);
   if (!existsSync(dir)) return [];
@@ -161,9 +184,12 @@ export async function handlePlaytestRoute(
       }
       if (typeof parsed !== "object" || parsed === null || !("content" in parsed)) return bad(400, 'need a JSON body shaped like {"content": …}');
       const content = (parsed as { content: unknown }).content;
-      const issues = validatePlaytest(content, name);
-      if (issues.length > 0) return bad(400, `invalid scenario: ${issues.length} problem${issues.length === 1 ? "" : "s"}`, { issues });
-      writeJson(scenarioFile(repoRoot, name), content);
+      try {
+        savePlaytestScenario(repoRoot, name, content);
+      } catch (e) {
+        const { message, issues } = e as Error & { issues?: unknown[] };
+        return bad(400, message, issues ? { issues } : {});
+      }
       return { status: 200, body: { ok: true } };
     }
     if (method === "DELETE" && verb === undefined) {

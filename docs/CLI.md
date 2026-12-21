@@ -44,6 +44,7 @@ npm passes flags to a script only after `--`, as in
 | `npm run client` | The player's client alone (http://localhost:5173) |
 | `npm run editor` | The editor: inspectors, play mode with the game view and debugger, rules and gameplay tables, dungeon view, world map, art pipeline |
 | `npm run editor:build` | Build the editor |
+| `npm run mcp` | The editor as an MCP server over stdio, for an AI agent ([EDITOR-MCP.md](EDITOR-MCP.md)). Clients run `node scripts/editor-mcp.mjs` directly |
 | `MMO_DEV_PASSWORD=<pw> npm run seed:user -w @mmo-engine/engine-core -- <name>` | Create an account without the client. The password comes only from the environment (8 to 128 characters) |
 
 The setup that `npm start` does, each step only when it is missing:

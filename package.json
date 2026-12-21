@@ -30,6 +30,7 @@
     "editor": "npm run dev --workspace=@mmo-engine/editor",
     "editor:build": "npm run build --workspace=@mmo-engine/editor",
     "editor:test": "npm test --workspace=@mmo-engine/editor",
+    "mcp": "node scripts/editor-mcp.mjs",
     "edge": "npm run server --workspace=@mmo-engine/edge",
     "server": "npm run server --workspace=@mmo-engine/engine-core",
     "bake:world": "npm run bake:world --workspace=@mmo-engine/engine-core",

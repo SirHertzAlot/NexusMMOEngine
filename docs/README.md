@@ -60,6 +60,7 @@ a worked example; they are not a specification you must keep.
 | [WORLD-SERVER.md](WORLD-SERVER.md) | The world server: registry, leases, hand-offs, the durable record |
 | [ADMIN-COOKBOOK.md](ADMIN-COOKBOOK.md) | Placing and managing authorable things in-game as an admin |
 | [BLENDER-LINK.md](BLENDER-LINK.md) | Sending a model from Blender to the running editor: the add-on, where models land, what the host refuses |
+| [EDITOR-MCP.md](EDITOR-MCP.md) | The editor as an MCP server: connecting an AI agent, its tools, versioned saves, what it refuses |
 
 ## Project
 
