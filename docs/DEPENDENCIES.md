@@ -156,6 +156,7 @@ in a shipped artefact, and dynamically loaded in any case.
 | `@react-three/drei` | MIT | C | client |
 | `@react-three/fiber` | MIT | C | client |
 | `@react-three/postprocessing` | MIT | C | client |
+| `@modelcontextprotocol/sdk` | MIT | E | editor (`npm run mcp`, the MCP server for outside agents; pulls `express`, `hono`, `ajv` and `jose` into the editor's tree) |
 | `@surrealdb/node` | Apache-2.0 | S | engine-core, world-server |
 | `@takram/three-atmosphere` | MIT | C | client |
 | `@takram/three-geospatial` | MIT | C | client |

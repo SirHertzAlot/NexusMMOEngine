@@ -1,0 +1,29 @@
+/**
+ * The editor's MCP server (roadmap EM1, docs/EDITOR-MCP.md).
+ *
+ * Lets an outside agent work on the game the way a person does in the
+ * editor: read content, save it through the host's own validation, and
+ * run it. Content tools call the host functions directly, so they work
+ * with or without the editor open and share its validation by
+ * construction; run tools talk to the running editor, which owns the
+ * play-mode server.
+ *
+ * Node only, like every `*-host.ts`: it never imports a view.
+ */
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+
+export interface EditorMcpOptions {
+  /** The repository the content lives in. */
+  repoRoot: string;
+  /** Where the running editor answers, e.g. http://127.0.0.1:5174. */
+  editorUrl: string;
+  /** Injected in tests. */
+  fetchImpl?: typeof fetch;
+}
+
+export const SERVER_NAME = "nexus-editor";
+
+export function createEditorMcpServer(_opts: EditorMcpOptions): McpServer {
+  return new McpServer({ name: SERVER_NAME, version: "0.1.0" });
+}

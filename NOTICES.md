@@ -121,16 +121,17 @@ what that file and this one do together.
 
 ## npm packages in the production tree
 
-191 packages resolve into the production dependency tree of this
+209 packages resolve into the production dependency tree of this
 repository. Their licences, counted:
 
 | Licence | Packages |
 | --- | --- |
-| MIT | 154 |
+| MIT | 169 |
 | Apache-2.0 | 22 |
-| ISC | 8 |
-| BSD-3-Clause | 2 |
+| ISC | 9 |
+| BSD-3-Clause | 3 |
 | MPL-2.0 | 1 |
+| BSD-2-Clause | 1 |
 | Zlib | 1 |
 | 0BSD | 1 |
 | (MIT OR CC0-1.0) | 1 |
@@ -140,7 +141,7 @@ Each package's own licence text travels inside the package, under
 `node_modules/<name>/`, and is reproduced there by `npm install`.
 
 <details>
-<summary>Full list (191 packages)</summary>
+<summary>Full list (209 packages)</summary>
 
 | Package | Version | Licence |
 | --- | --- | --- |
@@ -148,7 +149,9 @@ Each package's own licence text travels inside the package, under
 | `@dgreenheck/ez-tree` | 1.1.0 | MIT |
 | `@dimforge/rapier3d-compat` | 0.12.0 | Apache-2.0 |
 | `@epic-web/invariant` | 1.0.0 | MIT |
+| `@hono/node-server` | 2.1.13 | MIT |
 | `@mediapipe/tasks-vision` | 0.10.17 | Apache-2.0 |
+| `@modelcontextprotocol/sdk` | 1.32.3 | MIT |
 | `@monogrid/gainmap-js` | 3.4.0 | MIT |
 | `@petamoriken/float16` | 3.9.3 | MIT |
 | `@phc/format` | 1.0.0 | MIT |
@@ -182,6 +185,8 @@ Each package's own licence text travels inside the package, under
 | `@use-gesture/core` | 10.3.1 | MIT |
 | `@use-gesture/react` | 10.3.1 | MIT |
 | `accepts` | 2.0.0 | MIT |
+| `ajv` | 8.20.0 | MIT |
+| `ajv-formats` | 3.0.1 | MIT |
 | `animejs` | 4.2.2 | MIT |
 | `animouse` | 0.8.0 | MIT |
 | `argon2` | 0.45.1 | MIT |
@@ -202,6 +207,7 @@ Each package's own licence text travels inside the package, under
 | `content-type` | 2.1.0 | MIT |
 | `cookie` | 0.7.2 | MIT |
 | `cookie-signature` | 1.2.2 | MIT |
+| `cors` | 2.8.6 | MIT |
 | `cross-env` | 10.1.0 | MIT |
 | `cross-env` | 7.0.3 | MIT |
 | `cross-spawn` | 7.0.6 | MIT |
@@ -223,7 +229,12 @@ Each package's own licence text travels inside the package, under
 | `escape-html` | 1.0.3 | MIT |
 | `etag` | 1.8.1 | MIT |
 | `eventail` | 0.2.12 | MIT |
+| `eventsource` | 3.0.7 | MIT |
+| `eventsource-parser` | 3.1.1 | MIT |
 | `express` | 5.2.1 | MIT |
+| `express-rate-limit` | 8.7.6 | MIT |
+| `fast-deep-equal` | 3.1.3 | MIT |
+| `fast-uri` | 3.1.9 | BSD-3-Clause |
 | `fflate` | 0.6.11 | MIT |
 | `fflate` | 0.8.3 | MIT |
 | `finalhandler` | 2.1.1 | MIT |
@@ -239,16 +250,21 @@ Each package's own licence text travels inside the package, under
 | `has-symbols` | 1.1.0 | MIT |
 | `hasown` | 2.0.4 | MIT |
 | `hls.js` | 1.7.3 | Apache-2.0 |
+| `hono` | 4.13.27 | MIT |
 | `http-errors` | 2.0.1 | MIT |
 | `iconv-lite` | 0.7.3 | MIT |
 | `ieee754` | 1.2.1 | BSD-3-Clause |
 | `immediate` | 3.0.6 | MIT |
 | `inherits` | 2.0.4 | ISC |
+| `ip-address` | 10.7.7 | MIT |
 | `ipaddr.js` | 1.9.1 | MIT |
 | `is-promise` | 2.2.2 | MIT |
 | `is-promise` | 4.0.0 | MIT |
 | `isexe` | 2.0.0 | ISC |
 | `its-fine` | 2.1.1 | MIT |
+| `jose` | 6.3.1 | MIT |
+| `json-schema-traverse` | 1.0.0 | MIT |
+| `json-schema-typed` | 8.0.2 | BSD-2-Clause |
 | `lie` | 3.3.0 | MIT |
 | `lil-gui` | 0.21.0 | MIT |
 | `maath` | 0.10.8 | MIT |
@@ -264,6 +280,7 @@ Each package's own licence text travels inside the package, under
 | `negotiator` | 1.1.0 | MIT |
 | `node-addon-api` | 8.9.2 | MIT |
 | `node-gyp-build` | 4.8.4 | MIT |
+| `object-assign` | 4.1.1 | MIT |
 | `object-inspect` | 1.13.4 | MIT |
 | `on-finished` | 2.4.1 | MIT |
 | `once` | 1.4.0 | ISC |
@@ -271,6 +288,7 @@ Each package's own licence text travels inside the package, under
 | `path-key` | 3.1.1 | MIT |
 | `path-to-regexp` | 8.4.2 | MIT |
 | `physx-js-webidl` | 2.9.1 | MIT |
+| `pkce-challenge` | 5.0.2 | MIT |
 | `postprocessing` | 6.39.5 | Zlib |
 | `potpack` | 1.0.2 | ISC |
 | `promise-worker-transferable` | 1.0.4 | Apache-2.0 |
@@ -333,6 +351,7 @@ Each package's own licence text travels inside the package, under
 | `wrappy` | 1.0.2 | ISC |
 | `ws` | 8.22.0 | MIT |
 | `zod` | 4.6.7 | MIT |
+| `zod-to-json-schema` | 3.25.2 | ISC |
 | `zustand` | 4.5.7 | MIT |
 | `zustand` | 5.0.15 | MIT |
 
