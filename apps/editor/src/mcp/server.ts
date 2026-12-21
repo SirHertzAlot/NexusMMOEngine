@@ -1,5 +1,5 @@
 /**
- * The editor's MCP server (roadmap EM1, docs/EDITOR-MCP.md).
+ * The editor's MCP server (roadmap MCP1, docs/EDITOR-MCP.md).
  *
  * Lets an outside agent work on the game the way a person does in the
  * editor: read content, save it through the host's own validation, and

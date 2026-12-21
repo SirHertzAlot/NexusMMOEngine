@@ -1,5 +1,5 @@
 /**
- * MCP Look and Change tools (EM1), through a real MCP client: the read →
+ * MCP Look and Change tools (MCP1), through a real MCP client: the read →
  * save round trip with versions, conflicts, refusals with issues, and
  * content sent as a JSON string.
  */

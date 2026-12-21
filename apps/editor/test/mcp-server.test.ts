@@ -1,5 +1,5 @@
 /**
- * The editor's MCP server (roadmap EM1): it starts, names itself, and the
+ * The editor's MCP server (roadmap MCP1): it starts, names itself, and the
  * result helpers shape tool replies the way every tool group relies on.
  */
 

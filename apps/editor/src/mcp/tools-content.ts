@@ -1,5 +1,5 @@
 /**
- * Look and Change tools of the editor MCP server (EM1): read what the game
+ * Look and Change tools of the editor MCP server (MCP1): read what the game
  * is made of, and save it through the editor's own validation.
  */
 
