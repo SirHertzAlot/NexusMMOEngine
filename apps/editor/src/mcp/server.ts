@@ -12,6 +12,7 @@
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerContentTools } from "./tools-content.js";
 
 export interface EditorMcpOptions {
   /** The repository the content lives in. */
@@ -24,6 +25,8 @@ export interface EditorMcpOptions {
 
 export const SERVER_NAME = "nexus-editor";
 
-export function createEditorMcpServer(_opts: EditorMcpOptions): McpServer {
-  return new McpServer({ name: SERVER_NAME, version: "0.1.0" });
+export function createEditorMcpServer(opts: EditorMcpOptions): McpServer {
+  const server = new McpServer({ name: SERVER_NAME, version: "0.1.0" });
+  registerContentTools(server, opts);
+  return server;
 }
