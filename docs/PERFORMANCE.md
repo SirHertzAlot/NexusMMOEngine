@@ -108,6 +108,17 @@ The engine's policy is a **4 ms budget per tick** for ragdolls, which admits **4
 
 **Prop collision** (walkers blocked by trees and rocks) costs about **5.9 M instructions per tick** for 500 props and 100 walkers, and 8.8 M for 5,000 props on a 200 m square. It was 55.9 M before a grid fix on 2026-11-11 ([roadmap PF4](ROADMAP.md)).
 
+**Character controllers** (the walkers' Jolt capsules, moved each tick by the character bridge) were the real server's largest cost after socket writes: 15.6 % of its CPU at 100 players and 100 bots, nearly all of it the capsule's sweep against the terrain height field. A character standing still now skips the sweep once it has settled: when a tick repeats the last one exactly and nothing near the character changed, the addon returns the position the sweep returned last time, which Jolt, being deterministic, would return again ([roadmap PF9](ROADMAP.md)). A character with a dynamic body in reach keeps sweeping, because its update can push that body. For 100 characters on a 64 m height field (`bench/addon-character-settle.mjs` in the physics addon, median of three runs), one tick of the bridge's call costs:
+
+| Standing still | Before | After |
+|---:|---:|---:|
+| none | 0.60 ms | 0.63 ms (run-to-run spread ±0.08 ms) |
+| half | 0.46 ms | 0.28 ms |
+| 80 % | 0.39 ms | 0.13 ms |
+| all | 0.32 ms | 0.030 ms |
+
+Walking characters cost what they did. The callgrind gate cannot measure terrain: Valgrind does not decode one AVX instruction in Jolt's triangle collider, so its character workload (`prop-bridge-tick`) uses boxes and rocks only; there it went from 1.52 M to 1.26 M instructions per tick.
+
 ## Per-system cost
 
 Instruction counts under Valgrind's callgrind, which are repeatable run to run and independent of the machine's speed. Measured 2026-11-11 on Node 24.21. A count is not a time: use it to compare a system with itself over time and to see relative weight.
