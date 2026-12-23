@@ -985,6 +985,7 @@ async function main(): Promise<void> {
           isCreature: (e) => creaturesOf().isCreature(e),
           spawnPack: (sim, k, x, z, size, spread) => creaturesOf().spawnPack(sim, k, x, z, size ?? editedPack(speciesRoster, k), spread),
         },
+        packSizeOf: (k) => editedPack(speciesRoster, k),
         seed: ecologySeed32(worldSeed),
         chunkWorldSize: CHUNK_SIZE,
         biomeAt,
@@ -1001,12 +1002,14 @@ async function main(): Promise<void> {
       // The chunks already loaded spawn their packs on attach, which needs the creature system: that is
       // assembled below, so the hook goes on once it is (startWild).
       startWild = () => {
+        // With the presence service, the packs are its records: a chunk's packs sleep until a player comes near (PR1).
+        if (presence?.kindById("creature")) wild.usePresence(presence);
         streamer.attachContents(sim, wild);
         const kinds = new Set(Object.values(biomes.biomes).flatMap((b) => b.creatures.table.map((c) => c.kind)));
         const waiting = [...kinds].filter((k) => !(k in game.rules.creatures.creatures));
         const st = wild.stats();
         console.log(
-          `[biomes] wild packs on: ${st.packs} pack(s), ${st.creatures} creature(s) round the spawn area` +
+          `[biomes] wild packs on: ${st.packs} pack(s), ${st.creatures} creature(s)${presence?.kindById("creature") ? `, ${st.spawned} pack(s) recorded` : ""} round the spawn area` +
             (waiting.length > 0 ? `; no creature rules yet for ${waiting.join(", ")}` : ""),
         );
       };
