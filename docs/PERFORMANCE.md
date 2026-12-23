@@ -121,12 +121,33 @@ Instruction counts under Valgrind's callgrind, which are repeatable run to run a
 | Prop collision, 5,000 props | 8.8 M per tick |
 | Prop bridge (character controllers) | 3.0 M per tick |
 | Residents | 3.7 M per second |
+| Presence check, 5,000 records, 20 observers walking (2026-12-23, Node 24) | 12.7 M per check |
 | Path batch of 100 | 6.1 M per batch |
 | One world chunk (procedural) | 68 k per chunk |
 | One dungeon shell | 586 M per shell |
 | Channel push | 7.0 M per push |
 
 The stored baseline is from Node 22, so `npm run valgrind:perf` reports its comparison as "not comparable" on Node 24. A re-baseline on one Node version is owed.
+
+### Presence: what sleeping objects save
+
+The presence service (`docs/ARCHITECTURE.md`, Presence) keeps creatures nobody can see out of the world. Measured
+2026-12-23 on the real server with a scratch scene of 400 goblin camps spread over 2 km, 20 idle players and 100
+bots (60 s, two rounds each, `MMO_PRESENCE=0` against the default):
+
+| | Presence off | Presence on |
+|---|---:|---:|
+| Tick avg | 93 ms | 8 ms |
+| Tick p99 | 740 ms | 22 ms |
+| Creature systems (creatures, crowd, needs, character-bridge) | 9.5 ms | 1.2 ms |
+| Chunks loaded / live entities at the end | 20,271 / 51,841 | 1,278 / 7,053 |
+| The service itself | — | 0.03 ms |
+
+Most of the saving is not the creatures' own systems: every live creature carries `PlayerIntent`, so the chunk
+streamer loads terrain round it as if it were a player, and prop collision, physics and the character system pay
+for those chunks. A sleeping pack loads nothing. The `presence-step` workload (callgrind, above) is the service's
+own cost under stress: a full budget, observers moving 4 m per check, wakes and sleeps every check; at one check
+every 15 ticks that is about 0.04 ms per tick.
 
 ## Persistence
 

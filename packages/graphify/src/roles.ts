@@ -9,6 +9,7 @@ export const SYSTEM_ROLES: Readonly<Record<string, SystemRole>> = {
   // core module
   reloader: "infrastructure",
   streamer: "infrastructure",
+  presence: "infrastructure",
   gathering: "simulation",
   chests: "simulation",
   breaks: "simulation",
@@ -81,6 +82,7 @@ export const MAX_UNANNOTATED_SIM_SYSTEMS = INFERRED_SIM_ALLOWLIST.length;
 export const ROSTER_TO_CLASS_HINTS: Readonly<Record<string, { className: string; simName: string }>> = {
   reloader: { className: "RulesReloader", simName: "rules" },
   streamer: { className: "ChunkStreamer", simName: "chunk-streamer" },
+  presence: { className: "PresenceSystem", simName: "presence" },
   collider: { className: "ColliderSystem", simName: "colliders" },
   navigation: { className: "NavigationSystem", simName: "NavigationSystem" },
   obstacles: { className: "NavObstacleSystem", simName: "nav-obstacles" },
