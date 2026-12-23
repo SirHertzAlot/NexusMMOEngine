@@ -95,3 +95,15 @@ test("same inputs give the same sequence of wakes and sleeps", () => {
   };
   assert.equal(once(), once());
 });
+
+test("with the budget full, a check looks at no dormant record", () => {
+  const { sim, observers, presence, rules, run } = setup({ budgetUnits: 1 });
+  presence.registerKind(fakeKind());
+  const first = presence.add("fake", "first", 5, 0, 1, 1);
+  for (let i = 0; i < 50; i++) presence.add("fake", "w" + i, 10 + i, 0, 2 + i, 1);
+  observers.push(observerAt(sim, 0, 0));
+  run(rules.everyTicks);
+  assert.equal(presence.liveEids(first).length, 1);
+  run(rules.everyTicks);
+  assert.equal(presence.lastWakeScan, 0);
+});

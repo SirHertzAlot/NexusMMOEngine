@@ -80,7 +80,15 @@ export class PresenceSystem implements SimSystem {
   /** Records emptied by another system (an admin despawn): they wake again only once no observer is near. */
   private readonly rearm = new Set<RecordId>();
   // Scratch, reused each check.
-  private readonly candDist = new Map<RecordId, number>();
+  /** Wake candidates: nearest observer distance per record, stamped per pass (no clearing, no allocation). */
+  private candD = new Float64Array(0);
+  private candStamp = new Uint32Array(0);
+  private stamp = 0;
+  private readonly byCandDist = (a: RecordId, b: RecordId): number => this.candD[a]! - this.candD[b]! || a - b;
+  /** The cheapest a record of any registered kind can be (one member): below this much room, nothing can wake. */
+  private minCost = Number.POSITIVE_INFINITY;
+  /** Dormant records the last wake pass looked at (diagnostics: 0 when the budget had no room). */
+  lastWakeScan = 0;
   private readonly candList: RecordId[] = [];
   private readonly sleepList: RecordId[] = [];
   private readonly evictDist = new Map<RecordId, number>();
@@ -92,6 +100,8 @@ export class PresenceSystem implements SimSystem {
 
   constructor(private readonly opts: PresenceOptions) {
     this.store = new PresenceStore(opts.capacity ?? 65_536);
+    this.candD = new Float64Array(this.store.capacity);
+    this.candStamp = new Uint32Array(this.store.capacity);
   }
 
   get rules(): PresenceRules {
@@ -102,6 +112,7 @@ export class PresenceSystem implements SimSystem {
     if (this.kindIndex.has(kind.id)) throw new Error(`presence kind "${kind.id}" is already registered`);
     const i = this.kinds.length;
     this.kinds.push(kind);
+    this.minCost = Math.min(this.minCost, kind.costUnits);
     this.kindIndex.set(kind.id, i);
     return i;
   }
@@ -263,11 +274,20 @@ export class PresenceSystem implements SimSystem {
 
   private wakePass(sim: SimWorld, tick: number, observers: readonly number[]): void {
     const s = this.store;
-    const cand = this.candDist;
-    cand.clear();
+    this.lastWakeScan = 0;
+    let units = this.awakeUnits();
+    const budget = this.budgetUnits;
+    // No room for even the cheapest record: nothing can wake, so look at nothing (a full budget is the busy case).
+    if (budget - units < this.minCost) return;
+    const order = this.candList;
+    order.length = 0;
+    const stamp = ++this.stamp;
+    const candD = this.candD;
+    const candStamp = this.candStamp;
     const cellM = this.opts.rules.cellM;
     const reach = Math.ceil(this.maxRadius / cellM);
-    for (const o of observers) {
+    for (let oi = 0; oi < observers.length; oi++) {
+      const o = observers[oi]!;
       if (!entityExists(sim.ecs, o)) continue;
       const ox = C.Transform.px[o]!;
       const oz = C.Transform.pz[o]!;
@@ -277,30 +297,32 @@ export class PresenceSystem implements SimSystem {
         for (let cz = ocz - reach; cz <= ocz + reach; cz++) {
           const list = this.grid.get(cellKey(cx, cz));
           if (!list) continue;
-          for (const r of list) {
+          for (let li = 0; li < list.length; li++) {
+            const r = list[li]!;
+            this.lastWakeScan++;
             if (s.state[r] !== PresenceState.Dormant || this.rearm.has(r)) continue;
             const dx = s.homeX[r]! - ox;
             const dz = s.homeZ[r]! - oz;
             const d = Math.sqrt(dx * dx + dz * dz);
             if (d > this.radius[r]!) continue;
-            const prev = cand.get(r);
-            if (prev === undefined || d < prev) cand.set(r, d);
+            if (candStamp[r] !== stamp) {
+              candStamp[r] = stamp;
+              candD[r] = d;
+              order.push(r);
+            } else if (d < candD[r]!) candD[r] = d;
           }
         }
       }
     }
-    if (cand.size === 0) return;
-    const order = this.candList;
-    order.length = 0;
-    for (const r of cand.keys()) order.push(r);
-    order.sort((a, b) => cand.get(a)! - cand.get(b)! || a - b);
-    let units = this.awakeUnits();
-    const budget = this.budgetUnits;
-    for (const r of order) {
+    if (order.length === 0) return;
+    order.sort(this.byCandDist);
+    for (let i = 0; i < order.length; i++) {
+      const r = order[i]!;
       const cost = this.kinds[s.kind[r]!]!.costUnits * s.members[r]!;
       if (units + cost > budget) continue; // waits for room; a nearer one already took it
       this.wake(sim, r, tick, "observer");
       units += cost;
+      if (budget - units < this.minCost) break;
     }
   }
 
