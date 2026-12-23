@@ -7,6 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { entityExists } from "bitecs";
+import * as C from "../src/components.js";
 import { engineDefaults } from "@mmo-engine/rules";
 import { Transform } from "../src/index.js";
 import { fakeKind, INTEREST, observerAt, setup, TICK_HZ } from "./presence-helpers.js";
@@ -109,4 +110,34 @@ test("a member removed by another system leaves the record; emptied, it is dorma
   Transform.px[observers[0]!] = 0; // and comes back
   run(rules.everyTicks);
   assert.equal(presence.liveEids(r).length, 1, "woken on the next visit");
+});
+
+test("a record waits for its ground: no wake while its home chunk is not loaded", () => {
+  let ready = false;
+  const { sim, observers, presence, rules, run } = setup({}, { groundReady: () => ready });
+  presence.registerKind(fakeKind());
+  const r = presence.add("fake", "a", 10, 0, 1, 1);
+  observers.push(observerAt(sim, 0, 0));
+  run(rules.everyTicks * 3);
+  assert.equal(presence.liveEids(r).length, 0);
+  ready = true;
+  run(rules.everyTicks);
+  assert.equal(presence.liveEids(r).length, 1);
+});
+
+test("a member id another entity has taken over is not the pack's: its sleep leaves that entity alone", () => {
+  const { sim, observers, presence, rules, run } = setup({ stillnessSeconds: 0 });
+  presence.registerKind(fakeKind());
+  const r = presence.add("fake", "a", 10, 0, 1, 2);
+  const o = observerAt(sim, 0, 0);
+  observers.push(o);
+  run(rules.everyTicks);
+  const [gone] = presence.liveEids(r);
+  sim.despawn(gone!);
+  const stranger = sim.spawn();
+  assert.equal(stranger, gone, "precondition: the id was recycled");
+  C.Transform.px[o] = 5000;
+  run(rules.everyTicks * 2);
+  assert.equal(presence.liveEids(r).length, 0, "the pack slept");
+  assert.ok(entityExists(sim.ecs, stranger), "the stranger is still there");
 });

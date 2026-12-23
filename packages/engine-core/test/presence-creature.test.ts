@@ -95,7 +95,7 @@ test("a woken pack stands where the formula says, at full health", () => {
   }
 });
 
-test("a fight cannot be escaped: a hurt creature does not sleep", () => {
+test("a hurt creature whose fight is over sleeps (it heals while dormant)", () => {
   const { sim, presence, observers, run, presRules } = world(0.5);
   const r = addCreatureRecord(presence, "deer:a", "deer", 0, 0, 1, 3, true);
   const o = observerAt(sim, 0, 0);
@@ -104,8 +104,20 @@ test("a fight cannot be escaped: a hurt creature does not sleep", () => {
   const e = presence.liveEids(r)[0]!;
   C.Health.current[e] = C.Health.max[e]! - 1;
   C.Transform.px[o] = 5000;
-  run(20 * TICK_HZ);
-  assert.ok(presence.liveEids(r).length > 0);
+  run((presRules.stillnessSeconds + 2) * TICK_HZ);
+  assert.equal(presence.liveEids(r).length, 0);
+});
+
+test("a fight cannot be escaped: a raiding creature does not sleep", () => {
+  const town: RaidSettlement = { x: 300, z: 0, size: 5, radius: 40 };
+  const { presence, creatures, run, presRules } = world(0.5, [town]);
+  const r = addCreatureRecord(presence, "raider:a", "raider", 0, 0, 7, 1, false);
+  run(11 * TICK_HZ);
+  const e = presence.liveEids(r)[0]!;
+  assert.equal(creatures.modeOf(e), "raid");
+  run((presRules.stillnessSeconds + 2) * TICK_HZ);
+  assert.equal(creatures.modeOf(e), "raid", "still raiding (precondition)");
+  assert.equal(presence.liveEids(r).length, 1, "not slept mid-raid");
 });
 
 test("a dead creature waits for its respawn, then sleeps", () => {

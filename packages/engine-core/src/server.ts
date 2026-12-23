@@ -1537,6 +1537,8 @@ async function main(): Promise<void> {
         observers: () => presenceObservers(gwRef?.playerEids() ?? [], creaturesRef?.bots?.entities ?? [], game.rules.presence.botsObserve),
         tickHz: 30,
         meta: store,
+        // Nothing wakes over a chunk that is not loaded (its terrain colliders are in once it is).
+        groundReady: (x, z) => streamer.isLoaded(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)),
       })
     : null;
   const assembled = await assembleServerSystems({
@@ -2008,6 +2010,8 @@ async function main(): Promise<void> {
     gw.saveCharacters();
     if (gw.serverTick >= nextSaveTick) {
       const result = store.saveWorld(gw.serverTick, sim);
+      // The snapshot holds exactly what is live now: the presence list shrinks to match (PR1).
+      presence?.onSaved(sim);
       try {
         saveSpawnPoolToDisk(respawnPoolPath, respawnPool);
       } catch (err) {
@@ -2077,6 +2081,7 @@ async function main(): Promise<void> {
   installShutdownHook(store, () => ({ tick: gw.serverTick, sim }), {
     onSaved: (result, signal) => {
       logServerShutdownSave(worldLog, signal, result.tick);
+      presence?.onSaved(sim);
       try {
         saveSpawnPoolToDisk(respawnPoolPath, respawnPool);
       } catch {

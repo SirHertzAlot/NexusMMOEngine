@@ -40,6 +40,11 @@ export interface PresenceOptions {
    * boot removes the ones the region snapshot restored (as scene spawns do), and the records wake them fresh.
    */
   meta?: { getMeta(key: string): string | null; setMeta(key: string, value: string): void };
+  /**
+   * Whether the ground at (x, z) is in (its chunk loaded): a record whose home is not waits to wake, so
+   * nothing is spawned over missing terrain. Due wakes (raids) do not wait. Default: always.
+   */
+  groundReady?: (x: number, z: number) => boolean;
   /** Every wake and sleep, for tests and diagnostics. */
   onEvent?: (tick: number, r: RecordId, what: "wake" | "sleep") => void;
 }
@@ -77,6 +82,10 @@ export class PresenceSystem implements SimSystem {
   private readonly wokenTick = new Map<RecordId, number>();
   private nextCheck = 0;
   private liveDirty = false;
+  /** The wire ids on the meta list: every creature woken since the last save (a snapshot may hold any of them). */
+  private readonly listed = new Set<string>();
+  /** Each awake record's members' wire ids, beside `live`: a recycled eid is not the member any more. */
+  private readonly liveWires = new Map<RecordId, bigint[]>();
   /** Records emptied by another system (an admin despawn): they wake again only once no observer is near. */
   private readonly rearm = new Set<RecordId>();
   // Scratch, reused each check.
@@ -90,6 +99,7 @@ export class PresenceSystem implements SimSystem {
   /** Dormant records the last wake pass looked at (diagnostics: 0 when the budget had no room). */
   lastWakeScan = 0;
   private readonly candList: RecordId[] = [];
+  private readonly victimList: RecordId[] = [];
   private readonly sleepList: RecordId[] = [];
   private readonly evictDist = new Map<RecordId, number>();
   private budgetOverride: number | null = null;
@@ -131,6 +141,14 @@ export class PresenceSystem implements SimSystem {
   /** The registered kinds, in registration order. */
   registeredKinds(): readonly PresenceKind[] {
     return this.kinds;
+  }
+
+  /** A world snapshot was just saved: the meta list may shrink to what is live now. */
+  onSaved(sim: SimWorld): void {
+    this.listed.clear();
+    for (const eids of this.live.values()) for (const e of eids) this.listed.add(sim.wireId(e).toString());
+    this.opts.meta?.setMeta(META_KEY, JSON.stringify([...this.listed]));
+    this.liveDirty = false;
   }
 
   /** A registered kind by id. */
@@ -257,11 +275,9 @@ export class PresenceSystem implements SimSystem {
     // After eviction, so a due wake is not undone in its own check; once awake a raider is busy (raid mode), which keeps it.
     this.duePass(sim, tick);
     this.wakePass(sim, tick, observers);
-    if (this.liveDirty && this.opts.meta) {
-      const wires: string[] = [];
-      for (const eids of this.live.values()) for (const e of eids) wires.push(sim.wireId(e).toString());
-      this.opts.meta.setMeta(META_KEY, JSON.stringify(wires));
-    }
+    // Only additions are written between saves: a creature that slept may still be in the last snapshot,
+    // so it stays listed until the next save (onSaved) and a crash in between cannot leave it unmanaged.
+    if (this.liveDirty && this.opts.meta) this.opts.meta.setMeta(META_KEY, JSON.stringify([...this.listed]));
     this.liveDirty = false;
   }
 
@@ -277,8 +293,16 @@ export class PresenceSystem implements SimSystem {
     this.lastWakeScan = 0;
     let units = this.awakeUnits();
     const budget = this.budgetUnits;
-    // No room for even the cheapest record: nothing can wake, so look at nothing (a full budget is the busy case).
-    if (budget - units < this.minCost) return;
+    // A full budget: a waiting record can wake only by displacing an idle one further from every observer than
+    // it is (least relevant first). With nothing to displace, look at nothing.
+    let victims: RecordId[] | null = null;
+    let bound = Number.POSITIVE_INFINITY;
+    if (budget - units < this.minCost) {
+      victims = this.evictOrder(sim, observers);
+      if (victims.length === 0) return;
+      bound = this.evictDist.get(victims[0]!)!;
+    }
+    const ground = this.opts.groundReady;
     const order = this.candList;
     order.length = 0;
     const stamp = ++this.stamp;
@@ -304,25 +328,44 @@ export class PresenceSystem implements SimSystem {
             const dx = s.homeX[r]! - ox;
             const dz = s.homeZ[r]! - oz;
             const d = Math.sqrt(dx * dx + dz * dz);
-            if (d > this.radius[r]!) continue;
+            if (d > this.radius[r]! || d >= bound) continue;
             if (candStamp[r] !== stamp) {
+              // Its ground first: nothing wakes over a chunk that is not loaded (asked once per record per check).
               candStamp[r] = stamp;
+              if (ground && !ground(s.homeX[r]!, s.homeZ[r]!)) { candD[r] = Number.NaN; continue; }
               candD[r] = d;
               order.push(r);
-            } else if (d < candD[r]!) candD[r] = d;
+            } else if (d < candD[r]!) candD[r] = d; // NaN (no ground) never compares less: stays out
           }
         }
       }
     }
     if (order.length === 0) return;
     order.sort(this.byCandDist);
+    let vi = 0;
     for (let i = 0; i < order.length; i++) {
       const r = order[i]!;
       const cost = this.kinds[s.kind[r]!]!.costUnits * s.members[r]!;
-      if (units + cost > budget) continue; // waits for room; a nearer one already took it
+      if (units + cost > budget) {
+        // Room from records further than this one, if enough of it can be had; otherwise it waits.
+        victims ??= this.evictOrder(sim, observers);
+        let free = 0;
+        let j = vi;
+        for (; j < victims.length && units - free + cost > budget; j++) {
+          const v = victims[j]!;
+          if (this.evictDist.get(v)! <= candD[r]!) break;
+          if (this.live.has(v) && this.wokenTick.get(v) !== tick) free += this.costOf(v);
+        }
+        if (units - free + cost > budget) continue;
+        for (; vi < j; vi++) {
+          const v = victims[vi]!;
+          if (!this.live.has(v) || this.wokenTick.get(v) === tick) continue;
+          units -= this.costOf(v);
+          this.sleep(sim, v, tick);
+        }
+      }
       this.wake(sim, r, tick, "observer");
       units += cost;
-      if (budget - units < this.minCost) break;
     }
   }
 
@@ -353,6 +396,23 @@ export class PresenceSystem implements SimSystem {
     const budget = this.budgetUnits;
     let units = this.awakeUnits();
     if (units <= budget) return;
+    for (const r of this.evictOrder(sim, observers)) {
+      if (units <= budget) break;
+      units -= this.costOf(r);
+      this.sleep(sim, r, tick);
+    }
+  }
+
+  /** What an awake record costs the budget now. */
+  private costOf(r: RecordId): number {
+    return this.kinds[this.store.kind[r]!]!.costUnits * (this.live.get(r)?.length ?? 0);
+  }
+
+  /**
+   * The awake records that may be put back to sleep for room, least relevant first: idle, and further than
+   * `neverEvictM` from every observer; furthest first, then longest unseen, then id. Distances in evictDist.
+   */
+  private evictOrder(sim: SimWorld, observers: readonly number[]): RecordId[] {
     const s = this.store;
     const keep = this.opts.rules.neverEvictM;
     const dist = this.evictDist;
@@ -374,15 +434,11 @@ export class PresenceSystem implements SimSystem {
       for (const e of eids) if (!kind.isIdle(sim, e)) { idle = false; break; }
       if (idle) dist.set(r, d);
     }
-    const order = this.candList;
+    const order = this.victimList;
     order.length = 0;
     for (const r of dist.keys()) order.push(r);
     order.sort((a, b) => dist.get(b)! - dist.get(a)! || s.lastSeenTick[a]! - s.lastSeenTick[b]! || a - b);
-    for (const r of order) {
-      if (units <= budget) break;
-      units -= this.kinds[s.kind[r]!]!.costUnits * (this.live.get(r)?.length ?? 0);
-      this.sleep(sim, r, tick);
-    }
+    return order;
   }
 
   private heapLess(ta: number, ra: number, tb: number, rb: number): boolean {
@@ -415,15 +471,20 @@ export class PresenceSystem implements SimSystem {
     const toSleep = this.sleepList;
     toSleep.length = 0;
     for (const [r, eids] of this.live) {
-      // Members another system removed (a kill, an admin despawn) leave the record.
+      // Members another system removed (a kill, an admin despawn) leave the record; so does an eid
+      // recycled into another entity meanwhile, which the pack lets go of without touching.
+      const wires = this.liveWires.get(r)!;
       for (let i = eids.length - 1; i >= 0; i--) {
-        if (!entityExists(sim.ecs, eids[i]!)) {
-          this.recordByEid.delete(eids[i]!);
+        const e = eids[i]!;
+        if (!entityExists(sim.ecs, e) || sim.wireId(e) !== wires[i]) {
+          if (this.recordByEid.get(e) === r) this.recordByEid.delete(e);
           eids.splice(i, 1);
+          wires.splice(i, 1);
         }
       }
       if (eids.length === 0) {
         this.live.delete(r);
+        this.liveWires.delete(r);
         s.state[r] = PresenceState.Dormant;
         this.rearm.add(r);
         continue;
@@ -471,9 +532,16 @@ export class PresenceSystem implements SimSystem {
     s.state[r] = PresenceState.Awake;
     s.lastSeenTick[r] = tick;
     this.wokenTick.set(r, tick);
-    this.liveDirty = true;
     this.live.set(r, eids.slice());
-    for (const e of eids) this.recordByEid.set(e, r);
+    const wires: bigint[] = [];
+    this.liveWires.set(r, wires);
+    for (const e of eids) {
+      this.recordByEid.set(e, r);
+      const w = sim.wireId(e);
+      wires.push(w);
+      const key = w.toString();
+      if (!this.listed.has(key)) { this.listed.add(key); this.liveDirty = true; }
+    }
     this.opts.onEvent?.(tick, r, "wake");
   }
 
@@ -482,10 +550,10 @@ export class PresenceSystem implements SimSystem {
     const kind = this.kinds[s.kind[r]!]!;
     const eids = this.live.get(r) ?? [];
     kind.sleep(sim, s, r, eids, tick);
-    for (const e of eids) this.recordByEid.delete(e);
+    for (const e of eids) if (this.recordByEid.get(e) === r) this.recordByEid.delete(e);
     this.live.delete(r);
+    this.liveWires.delete(r);
     s.state[r] = PresenceState.Dormant;
-    this.liveDirty = true;
     this.opts.onEvent?.(tick, r, "sleep");
   }
 }

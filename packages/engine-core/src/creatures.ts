@@ -382,11 +382,15 @@ export class CreatureSystem implements SimSystem {
     if (b) b.hungryAt = 0;
   }
 
-  /** Whether creature `e` may go to sleep (presence): idle (not chasing, fleeing, warning, raiding or walking home) and at full health. */
+  /**
+   * Whether creature `e` may go to sleep (presence): idle (not chasing, fleeing, warning, raiding or walking
+   * home) and alive. A hurt creature whose fight is over may sleep: it wakes healed, as it would have healed
+   * while nobody watched. A corpse waiting on its respawn may not (the respawn puts it back first).
+   */
   isIdleCreature(e: number): boolean {
     const b = this.brains.get(e);
     if (!b) return true;
-    return b.mode === "idle" && C.Health.current[e]! >= C.Health.max[e]!;
+    return b.mode === "idle" && C.Health.current[e]! > 0;
   }
 
   /** The settlements being raided now (a creature in raid mode is on its way or fighting there), for the townspeople to take cover. */

@@ -6,6 +6,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as C from "../src/components.js";
 import { engineDefaults } from "@mmo-engine/rules";
 import { SimWorld, Transform } from "../src/index.js";
 import { PresenceSystem } from "../src/presence/presence-system.js";
@@ -106,4 +107,20 @@ test("with the budget full, a check looks at no dormant record", () => {
   assert.equal(presence.liveEids(first).length, 1);
   run(rules.everyTicks);
   assert.equal(presence.lastWakeScan, 0);
+});
+
+test("with the budget full, a pack next to a player displaces a further idle one", () => {
+  const { sim, observers, presence, rules, run } = setup({ budgetUnits: 1 });
+  presence.registerKind(fakeKind());
+  const far = presence.add("fake", "far", 300, 0, 1, 1);
+  const a = observerAt(sim, 300, 0);
+  observers.push(a);
+  run(rules.everyTicks);
+  assert.equal(presence.liveEids(far).length, 1);
+  C.Transform.px[a] = 380; // 80 m off: still in sight, beyond neverEvictM
+  const near = presence.add("fake", "near", 0, 0, 2, 1);
+  observers.push(observerAt(sim, 0, 0));
+  run(rules.everyTicks);
+  assert.equal(presence.liveEids(near).length, 1, "the pack beside the new player woke");
+  assert.equal(presence.liveEids(far).length, 0, "the further idle one made room");
 });

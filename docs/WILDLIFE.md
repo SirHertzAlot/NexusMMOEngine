@@ -98,8 +98,8 @@ formula (`creaturePlacement`, `src/presence/creature-kind.ts`), so the pack is w
   `behavior.wanderM` of home.
 
 Woken creatures start at full health with fresh needs (never starving, never asleep at noon). A pack sleeps again
-only when every player is well out of range and all its members are idle and unhurt, so a chase is never cut
-short. A raider is woken without anyone near once it is hungry (`behavior.raid.hungerSeconds`) and a settlement of
+only when every player is well out of range and all its members are idle and alive, so a chase is never cut
+short; a creature hurt in a fight that is over wakes healed next time, and a dead one waits for its respawn. A raider is woken without anyone near once it is hungry (`behavior.raid.hungerSeconds`) and a settlement of
 `minStructures` lies within `rangeM`: the raid happens whether or not a player is there to see it. Chunk unloads
 never drop a pack. Numbers: `content/rules/presence.json`; design: `docs/ARCHITECTURE.md` (Presence).
 

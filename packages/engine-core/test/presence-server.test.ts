@@ -87,3 +87,22 @@ test("woken creatures are remembered in the meta table, and cleared at the next 
   second.clearPrevious(sim);
   for (const e of eids) assert.equal(entityExists(sim.ecs, e), false, "the restored creature is gone");
 });
+
+test("a creature that slept stays on the meta list until the next save (a crash in between leaves no ghost)", () => {
+  const kv = new Map<string, string>();
+  const meta: SceneMeta = { getMeta: (k) => kv.get(k) ?? null, setMeta: (k, v) => void kv.set(k, v) };
+  const { sim, presence, observers, deps, run, rules } = setup(meta);
+  const rec = spawnScene(doc([camp]) as never, deps).spawned.find((s) => s.id === "camp")!.record!;
+  const o = observerAt(sim, 20, -10);
+  observers.push(o);
+  run(rules.everyTicks);
+  const wires = presence.liveEids(rec).map((e) => sim.wireId(e).toString()).sort();
+  assert.ok(wires.length >= 1);
+  observers.length = 0;
+  run((rules.stillnessSeconds + 2) * 30);
+  assert.equal(presence.liveEids(rec).length, 0, "precondition: the pack slept");
+  const listed = JSON.parse(kv.get("presence:live") ?? "[]") as string[];
+  for (const w of wires) assert.ok(listed.includes(w), "still listed: the last snapshot may hold it");
+  presence.onSaved(sim);
+  assert.deepEqual(JSON.parse(kv.get("presence:live") ?? "[]"), [], "after a save, only what is live");
+});

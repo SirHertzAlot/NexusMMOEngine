@@ -46,11 +46,11 @@ export function observerAt(sim: SimWorld, x: number, z: number): number {
   return e;
 }
 
-export function setup(over: Partial<ReturnType<typeof engineDefaults>["presence"]> = {}) {
+export function setup(over: Partial<ReturnType<typeof engineDefaults>["presence"]> = {}, extra: { groundReady?: (x: number, z: number) => boolean } = {}) {
   const sim = new SimWorld();
   const observers: number[] = [];
   const rules = { ...engineDefaults().presence, ...over };
-  const presence = new PresenceSystem({ rules, interest: INTEREST, observers: () => observers, tickHz: TICK_HZ });
+  const presence = new PresenceSystem({ rules, interest: INTEREST, observers: () => observers, tickHz: TICK_HZ, ...extra });
   const run = (ticks: number) => {
     for (let i = 0; i < ticks; i++) {
       sim.currentTick++;
