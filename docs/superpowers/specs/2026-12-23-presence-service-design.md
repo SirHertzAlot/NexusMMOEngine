@@ -1,6 +1,6 @@
 # Presence service: objects nobody can see leave the world
 
-Date: 2026-12-23. Status: design approved in conversation and reviewed; awaiting approval of this document.
+Date: 2026-12-23. Status: approved 2026-12-23 (with the wild-pack change: packs are picked up, never dropped).
 
 ## Why
 
@@ -155,10 +155,13 @@ no dormancy. It is a developer tool, so it lives in the editor, not the client (
 
 - **The open-world wild packs** (`procgen/wild-creatures.ts`, `MMO_WILD_CREATURES=1`) are a second,
   chunk-keyed dormancy today: a pack is removed when its chunk unloads, wherever it is, mid-fight
-  included, which breaks the anti-goals. From now on chunk load **creates the pack's records**
-  (from `planChunkPacks`, which is pure) and chunk unload **drops records only of packs that are
-  dormant**; the presence service alone decides who is awake. A pack still awake when its chunk
-  unloads keeps its record until it sleeps.
+  included, which breaks the anti-goals. **Packs never just vanish (decided): the presence service
+  picks them up for re-instantiation.** Chunk load creates a pack's records only if the service does
+  not already hold them, keyed by the pack's identity from `planChunkPacks` (pure: the same chunk
+  always plans the same packs). Chunk unload drops nothing: a dormant pack keeps its record and is
+  re-instantiated by the ordinary wake rule when a player comes in range. An awake pack in a chunk
+  about to unload would lose the ground under it, so the chunk's unload waits until its awake
+  managed objects have gone dormant (the streamer already holds chunks back for terrain colliders).
 - **Who wakes objects (observers):** players, and bots by default, because bots stand in for players
   in load tests and measurements must mean something; a rules flag turns bots off as observers.
   Residents, livestock and caravans are not observers.
