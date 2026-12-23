@@ -366,6 +366,24 @@ export class CreatureSystem implements SimSystem {
     return this.brains.get(e)?.mode;
   }
 
+  /** A new pack id (the presence service's packs: members share it and alert each other). */
+  newGroup(): number {
+    return this.nextGroup++;
+  }
+
+  /** Makes creature `e` hungry now: a raider enters raid mode on its next step if a settlement qualifies (presence: a raid wakes it). */
+  makeHungry(e: number): void {
+    const b = this.brains.get(e);
+    if (b) b.hungryAt = 0;
+  }
+
+  /** Whether creature `e` may go to sleep (presence): idle (not chasing, fleeing, warning, raiding or walking home) and at full health. */
+  isIdleCreature(e: number): boolean {
+    const b = this.brains.get(e);
+    if (!b) return true;
+    return b.mode === "idle" && C.Health.current[e]! >= C.Health.max[e]!;
+  }
+
   /** The settlements being raided now (a creature in raid mode is on its way or fighting there), for the townspeople to take cover. */
   raids(): RaidSettlement[] {
     const list = this.opts.settlements?.();

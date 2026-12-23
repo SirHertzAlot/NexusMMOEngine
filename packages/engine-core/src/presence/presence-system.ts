@@ -63,6 +63,7 @@ export class PresenceSystem implements SimSystem {
   private readonly grid = new Map<number, number[]>();
   private readonly live = new Map<RecordId, number[]>();
   private readonly recordByEid = new Map<number, RecordId>();
+  private readonly wokenTick = new Map<RecordId, number>();
   private nextCheck = 0;
   /** Records emptied by another system (an admin despawn): they wake again only once no observer is near. */
   private readonly rearm = new Set<RecordId>();
@@ -91,6 +92,12 @@ export class PresenceSystem implements SimSystem {
     this.kinds.push(kind);
     this.kindIndex.set(kind.id, i);
     return i;
+  }
+
+  /** A registered kind by id. */
+  kindById(id: string): PresenceKind | undefined {
+    const i = this.kindIndex.get(id);
+    return i === undefined ? undefined : this.kinds[i];
   }
 
   /** The default wake radius: what can be seen (interest leaveM, or farM for far-visible objects) plus the margin. */
@@ -159,6 +166,11 @@ export class PresenceSystem implements SimSystem {
   /** The record's live members (empty while dormant). */
   liveEids(r: RecordId): readonly number[] {
     return this.live.get(r) ?? EMPTY;
+  }
+
+  /** The tick record `r` last woke at (its formula's time), or -1. */
+  wokenAt(r: RecordId): number {
+    return this.wokenTick.get(r) ?? -1;
   }
 
   /** The record a live eid belongs to, or -1. */
@@ -402,6 +414,7 @@ export class PresenceSystem implements SimSystem {
     const eids = kind.wake(sim, s, r, tick, reason);
     s.state[r] = PresenceState.Awake;
     s.lastSeenTick[r] = tick;
+    this.wokenTick.set(r, tick);
     this.live.set(r, eids.slice());
     for (const e of eids) this.recordByEid.set(e, r);
     this.opts.onEvent?.(tick, r, "wake");
