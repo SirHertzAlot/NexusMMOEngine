@@ -351,6 +351,11 @@ export class CreatureSystem implements SimSystem {
     return this.brains.keys();
   }
 
+  /** How many creatures are live now. */
+  count(): number {
+    return this.brains.size;
+  }
+
   /** What a creature swings, or null if `e` is not one. */
   weaponOf(e: number): Weapon | null {
     return this.brains.get(e)?.weapon ?? null;

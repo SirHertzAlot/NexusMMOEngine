@@ -347,6 +347,11 @@ export function PlayDebugger({ client, url, lastStateAt, onHud }: PlayDebuggerPr
       content: <ResidentsPanel client={client} />,
     },
     {
+      id: "presence",
+      title: "presence",
+      content: <PresencePanel client={client} />,
+    },
+    {
       id: "controls",
       title: "controls",
       content: (
@@ -442,6 +447,60 @@ function ResidentsPanel({ client }: { client: MirrorClient }): React.JSX.Element
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+interface PresenceReport {
+  records: number;
+  awake: number;
+  dormant: number;
+  awakeUnits: number;
+  budgetUnits: number;
+  byKind: Record<string, { awake: number; dormant: number; awakeMembers: number; estimatedMs: number }>;
+  flags: string[];
+  thresholdMs: number;
+}
+
+/** Presence (PR1): each kind's awake and dormant objects, the awake budget, and the costly systems no kind manages yet (in red). */
+function PresencePanel({ client }: { client: MirrorClient }): React.JSX.Element {
+  const [r, setR] = React.useState<PresenceReport | null>(null);
+  const [off, setOff] = React.useState(false);
+  React.useEffect(() => {
+    const poll = (): void => {
+      void client.admin("presence").then((a) => setR(JSON.parse(a.message) as PresenceReport)).catch(() => setOff(true));
+    };
+    poll();
+    const id = setInterval(poll, 2000);
+    return () => clearInterval(id);
+  }, [client]);
+  if (off && !r) return <div className="text-xs text-muted-foreground">the presence service is off on this server</div>;
+  if (!r) return <div className="text-xs text-muted-foreground">asking the server…</div>;
+  const kinds = Object.entries(r.byKind).sort((a, b) => a[0].localeCompare(b[0]));
+  return (
+    <div className="flex flex-col gap-1 text-xs">
+      <div className="text-muted-foreground">
+        {r.awake} awake, {r.dormant} asleep · {r.awakeUnits} / {r.budgetUnits} units
+      </div>
+      <table className="w-full tabular-nums">
+        <thead><tr className="text-left text-muted-foreground"><th>kind</th><th>awake</th><th>asleep</th><th>members</th><th>ms</th></tr></thead>
+        <tbody>
+          {kinds.map(([id, k]) => (
+            <tr key={id}>
+              <td>{id}</td>
+              <td>{k.awake}</td>
+              <td>{k.dormant}</td>
+              <td>{k.awakeMembers}</td>
+              <td>{k.estimatedMs.toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {r.flags.length > 0 ? (
+        <div className="text-red-400">over {r.thresholdMs} ms, no kind: {r.flags.join(", ")}</div>
+      ) : (
+        <div className="text-muted-foreground">no unmanaged system over {r.thresholdMs} ms</div>
+      )}
     </div>
   );
 }

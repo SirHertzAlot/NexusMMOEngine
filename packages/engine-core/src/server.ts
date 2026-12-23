@@ -213,6 +213,8 @@ import { expandPrefabs, worldNodes } from "@mmo-engine/scene";
 import { loadPrefabs, loadScenes, spawnSceneOnBoot } from "./scene-spawn.js";
 import { PresenceSystem, presenceObservers } from "./presence/presence-system.js";
 import { addCreaturePack, createCreatureKind } from "./presence/creature-kind.js";
+import { presenceReport } from "./presence/report.js";
+import type { AdminExtension } from "./net/extension.js";
 import type { SceneDoc } from "@mmo-engine/scene";
 import { editedPack, loadServerRoster, type ServerRoster } from "./species-roster.js";
 import { EMPTY_CRAFTING_RULES, loadCraftingRules, type CraftingRules } from "@mmo-engine/crafting";
@@ -1796,6 +1798,24 @@ async function main(): Promise<void> {
   // E3b: with MMO_EDGE=1 the players' sockets are the edge's, relayed over the core channel (started below).
   const toEdge: { push: EdgePush } = { push: () => {} };
   const edgeRelay = EDGE_MODE ? new ChannelTransport((type, payload) => toEdge.push(type, payload), coreChannelPort()) : null;
+  // The play debugger's presence panel (PR1): `presence` in the console answers the threshold report.
+  const presenceConsole: AdminExtension | null = presence
+    ? {
+        kind: "presence",
+        onMessage: () => {},
+        adminCommand: "presence",
+        runAdminCommand: () => ({
+          ok: true,
+          message: JSON.stringify(presenceReport({
+            stats: presence.stats(),
+            timings: gwRef?.getTickTimings().systems ?? [],
+            kinds: presence.registeredKinds(),
+            thresholdMs: game.rules.presence.reportThresholdMs,
+            entitiesOf: (sys) => (sys === "creatures" && creaturesRef ? creaturesRef.creatures.count() : undefined),
+          })),
+        }),
+      }
+    : null;
   const gw: Gateway = new Gateway({
     authRateLimit: {
       maxFailures: Number(process.env.MMO_AUTH_RATE_LIMIT_MAX ?? 100),
@@ -1843,7 +1863,7 @@ async function main(): Promise<void> {
     systems: assembled.systems,
     // Each one is here only while its module is: an absent extension is a
     // feature the gateway answers "unsupported" for, not a null to guard.
-    extensions: [quests, dungeons, craftingService, civic].filter((x): x is NonNullable<typeof x> => x !== null),
+    extensions: [quests, dungeons, craftingService, civic, presenceConsole].filter((x): x is NonNullable<typeof x> => x !== null),
     ...(itemsRef ? { items: itemsRef } : {}),
     // Players spawn standing on the terrain (a baked world's ground is
     // anywhere from a swamp floor below 0 to mountain tops).

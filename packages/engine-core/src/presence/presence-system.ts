@@ -117,6 +117,11 @@ export class PresenceSystem implements SimSystem {
     this.opts.meta!.setMeta(META_KEY, "[]");
   }
 
+  /** The registered kinds, in registration order. */
+  registeredKinds(): readonly PresenceKind[] {
+    return this.kinds;
+  }
+
   /** A registered kind by id. */
   kindById(id: string): PresenceKind | undefined {
     const i = this.kindIndex.get(id);
