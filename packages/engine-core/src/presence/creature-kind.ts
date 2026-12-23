@@ -108,6 +108,19 @@ export function addCreatureRecord(presence: PresenceSystem, key: string, kind: s
   return presence.add("creature", key, x, z, seed, Math.max(1, Math.min(255, members)), [i, grazing ? 1 : 0, 0, far ? 1 : 0]);
 }
 
+/**
+ * Adds a pack the way spawnPack would spawn it, as a record: its size drawn from the kind's pack
+ * range (or `size`) with a seed from the key, so the same key always holds the same pack.
+ */
+export function addCreaturePack(presence: PresenceSystem, key: string, kind: string, x: number, z: number, opts: { size?: readonly [number, number]; grazing?: boolean } = {}): RecordId {
+  const ck = presence.kindById("creature") as CreatureKind | undefined;
+  if (!ck) throw new Error("presence: the creature kind is not registered");
+  const [min, max] = opts.size ?? ck.rules[kind]?.pack ?? [1, 1];
+  const seed = fnv1a32(key);
+  const members = min + Math.floor(unit(seed, 0, 9) * (max - min + 1));
+  return addCreatureRecord(presence, key, kind, x, z, seed, members, opts.grazing === true);
+}
+
 export function createCreatureKind(deps: CreatureKindDeps): CreatureKind {
   const names = kindNames(deps.rules);
   const def = (s: PresenceStore, r: RecordId) => deps.rules[names[s.data0[r]!]!]!;

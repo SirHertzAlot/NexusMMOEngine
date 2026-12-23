@@ -211,6 +211,8 @@ import { hasComponent } from "bitecs";
 import { CharacterRef, God, Health, Transform } from "./components.js";
 import { expandPrefabs, worldNodes } from "@mmo-engine/scene";
 import { loadPrefabs, loadScenes, spawnSceneOnBoot } from "./scene-spawn.js";
+import { PresenceSystem, presenceObservers } from "./presence/presence-system.js";
+import { addCreaturePack, createCreatureKind } from "./presence/creature-kind.js";
 import type { SceneDoc } from "@mmo-engine/scene";
 import { editedPack, loadServerRoster, type ServerRoster } from "./species-roster.js";
 import { EMPTY_CRAFTING_RULES, loadCraftingRules, type CraftingRules } from "@mmo-engine/crafting";
@@ -1293,6 +1295,7 @@ async function main(): Promise<void> {
       {
         sim,
         creatures: creaturesOf(),
+        presence: presence?.kindById("creature") ? { addPack: (key, kind, x, z, size) => addCreaturePack(presence, key, kind, x, z, { size }) } : undefined,
         table: () => loadScatterContent().table,
         scale,
         bounds: fs.existsSync(ART_CATALOG) ? catalogBounds(ART_CATALOG) : undefined,
@@ -1333,6 +1336,10 @@ async function main(): Promise<void> {
       `[scene] ${scenes.map((s) => s.name).join(", ")}: ${r.spawned.length} node(s) spawned (${r.spawned.map((s) => `${s.id}=${s.what}`).join(", ")})` +
         (r.skipped.length > 0 ? `; skipped ${r.skipped.map((s) => `${s.id} (${s.reason})`).join(", ")}` : ""),
     );
+    if (presence) {
+      const st = presence.stats();
+      console.log(`[presence] ${st.records} record(s) dormant until a player comes near (budget ${st.budgetUnits} units)`);
+    }
   }
   };
   // Dungeon instances (D4): the gateway's "dungeon" extension starts a
@@ -1515,6 +1522,18 @@ async function main(): Promise<void> {
    * meant.
    */
   const lessonTermsOf = (): LessonTerms | null => (moduleCtx.stores?.lessonTerms as LessonTerms | undefined) ?? null;
+  // The presence service (PR1): objects nobody can see sleep. MMO_PRESENCE=0 turns it off (scene packs spawn at boot as before).
+  const presenceOn = process.env.MMO_PRESENCE !== "0";
+  let gwRef: Gateway | null = null;
+  const presence = presenceOn
+    ? new PresenceSystem({
+        rules: game.rules.presence,
+        interest: game.rules.interest,
+        observers: () => presenceObservers(gwRef?.playerEids() ?? [], creaturesRef?.bots?.entities ?? [], game.rules.presence.botsObserve),
+        tickHz: 30,
+        meta: store,
+      })
+    : null;
   const assembled = await assembleServerSystems({
     modulesDir: GAME.paths.modulesDir,
     setFile: GAME.paths.modulesSetFile,
@@ -1522,6 +1541,7 @@ async function main(): Promise<void> {
       core: {
         reloader,
         streamer,
+        presence: presence ?? { name: "presence", step: () => {} },
         collapse,
       },
     },
@@ -1571,6 +1591,19 @@ async function main(): Promise<void> {
         crowd: services.optional("crowd") ?? null,
       }
     : null;
+  if (presence && creatureSystem) {
+    presence.registerKind(createCreatureKind({
+      creatures: creatureSystem,
+      rules: game.rules.creatures.creatures,
+      settlements: () => wildlifeSettlements,
+      timeOfDay: (tick) => (dayClock ? timeOfDayAt(dayClock, tick, 30) : null),
+      tickHz: 30,
+      legSeconds: game.rules.presence.creatureLegSeconds,
+      raidRescanSeconds: game.rules.creatures.ai.raidRescanSeconds,
+      wakeRadiusM: (far) => presence.defaultWakeRadiusM(far),
+    }));
+    presence.clearPrevious(sim);
+  }
   (startWild as (() => void) | null)?.();
   // Physics domain (slice 8): the streamer holds a chunk back until its
   // terrain colliders are in, so this one the server cannot do without.
@@ -1860,6 +1893,7 @@ async function main(): Promise<void> {
       loadedTileBounds: () => chunkNavmeshRef!.bounds(),
     }),
   });
+  gwRef = gw;
 
   // ---- periodic persistence (every SAVE_EVERY_TICKS server ticks) --------
   let nextSaveTick =

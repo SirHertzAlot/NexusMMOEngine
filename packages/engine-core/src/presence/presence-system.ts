@@ -35,6 +35,11 @@ export interface PresenceOptions {
   tickHz: number;
   /** Records the store holds. Default 65,536. */
   capacity?: number;
+  /**
+   * The store's meta table: the live creatures' wire ids are kept under "presence:live" so the next
+   * boot removes the ones the region snapshot restored (as scene spawns do), and the records wake them fresh.
+   */
+  meta?: { getMeta(key: string): string | null; setMeta(key: string, value: string): void };
   /** Every wake and sleep, for tests and diagnostics. */
   onEvent?: (tick: number, r: RecordId, what: "wake" | "sleep") => void;
 }
@@ -49,6 +54,12 @@ export interface PresenceStats {
 }
 
 const EMPTY: readonly number[] = Object.freeze([]);
+const META_KEY = "presence:live";
+
+/** The eids that wake objects: player avatars, and bots when the rules say so. */
+export function presenceObservers(players: readonly number[], bots: readonly number[], botsObserve: boolean): number[] {
+  return botsObserve ? [...players, ...bots] : [...players];
+}
 const CELL_BIAS = 32768;
 const cellKey = (cx: number, cz: number): number => (cx + CELL_BIAS) * 65536 + (cz + CELL_BIAS);
 
@@ -65,6 +76,7 @@ export class PresenceSystem implements SimSystem {
   private readonly recordByEid = new Map<number, RecordId>();
   private readonly wokenTick = new Map<RecordId, number>();
   private nextCheck = 0;
+  private liveDirty = false;
   /** Records emptied by another system (an admin despawn): they wake again only once no observer is near. */
   private readonly rearm = new Set<RecordId>();
   // Scratch, reused each check.
@@ -92,6 +104,17 @@ export class PresenceSystem implements SimSystem {
     this.kinds.push(kind);
     this.kindIndex.set(kind.id, i);
     return i;
+  }
+
+  /** Removes what the previous boot's service had awake (restored from the snapshot): run once at boot, before the first step. */
+  clearPrevious(sim: SimWorld): void {
+    const prev = this.opts.meta?.getMeta(META_KEY);
+    if (!prev) return;
+    for (const wire of JSON.parse(prev) as string[]) {
+      const e = sim.resolveWireId(BigInt(wire));
+      if (e >= 0) sim.despawn(e);
+    }
+    this.opts.meta!.setMeta(META_KEY, "[]");
   }
 
   /** A registered kind by id. */
@@ -218,6 +241,12 @@ export class PresenceSystem implements SimSystem {
     // After eviction, so a due wake is not undone in its own check; once awake a raider is busy (raid mode), which keeps it.
     this.duePass(sim, tick);
     this.wakePass(sim, tick, observers);
+    if (this.liveDirty && this.opts.meta) {
+      const wires: string[] = [];
+      for (const eids of this.live.values()) for (const e of eids) wires.push(sim.wireId(e).toString());
+      this.opts.meta.setMeta(META_KEY, JSON.stringify(wires));
+    }
+    this.liveDirty = false;
   }
 
   // ------------------------------------------------------------------ internals
@@ -415,6 +444,7 @@ export class PresenceSystem implements SimSystem {
     s.state[r] = PresenceState.Awake;
     s.lastSeenTick[r] = tick;
     this.wokenTick.set(r, tick);
+    this.liveDirty = true;
     this.live.set(r, eids.slice());
     for (const e of eids) this.recordByEid.set(e, r);
     this.opts.onEvent?.(tick, r, "wake");
@@ -428,6 +458,7 @@ export class PresenceSystem implements SimSystem {
     for (const e of eids) this.recordByEid.delete(e);
     this.live.delete(r);
     s.state[r] = PresenceState.Dormant;
+    this.liveDirty = true;
     this.opts.onEvent?.(tick, r, "sleep");
   }
 }
