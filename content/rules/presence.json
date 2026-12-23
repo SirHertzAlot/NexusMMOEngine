@@ -1,0 +1,12 @@
+{
+  "everyTicks": 15,
+  "wakeMarginM": 24,
+  "hysteresisM": 25,
+  "stillnessSeconds": 5,
+  "budgetUnits": 2000,
+  "neverEvictM": 48,
+  "botsObserve": true,
+  "cellM": 64,
+  "reportThresholdMs": 0.5,
+  "creatureLegSeconds": 180
+}

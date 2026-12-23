@@ -547,6 +547,35 @@ export const InterestSchema = z
   })
   .refine((r) => r.leaveM >= r.enterM, { message: "leaveM must be at least enterM" });
 
+// --------------------------------------------------------------- presence
+
+/**
+ * The presence service (PR1): objects nobody can see sleep (no entity, no tick cost) and wake
+ * where their kind's formula says. Spec: docs/superpowers/specs/2026-12-23-presence-service-design.md.
+ */
+export const PresenceSchema = z.strictObject({
+  /** Ticks between checks. 15 at 30 Hz is twice a second: a sprinting player covers under 4 m between checks, well inside wakeMarginM. */
+  everyTicks: z.number().int().positive().default(15),
+  /** Metres beyond the distance an object can be seen (interest leaveM or farM) at which it wakes, so it is in the world before anyone can see it. */
+  wakeMarginM: z.number().min(0).default(24),
+  /** Metres beyond the wake radius an observer still counts as near, so an object at the edge does not flicker (the residents use 25 m). */
+  hysteresisM: z.number().min(0).default(25),
+  /** Seconds with no observer near before an idle object sleeps. */
+  stillnessSeconds: z.number().min(0).default(5),
+  /** Budget units awake at most per world; over it the least relevant idle objects sleep. A rabbit is 1, a giant 4. */
+  budgetUnits: z.number().min(0).default(2000),
+  /** Metres from an observer inside which nothing is ever evicted for the budget: close enough to matter in play. */
+  neverEvictM: z.number().min(0).default(48),
+  /** Whether bots (the load stand-ins for players) wake objects. On, so load tests measure a populated world. */
+  botsObserve: z.boolean().default(true),
+  /** Grid cell size for finding records near observers, metres (the interest sector size). */
+  cellM: z.number().positive().default(64),
+  /** A system above this many ms per tick with no presence kind covering it is flagged in the play debugger. */
+  reportThresholdMs: z.number().min(0).default(0.5),
+  /** Game seconds per leg of a dormant creature's walk around its home range: long enough to look purposeful, short enough that it is found mid-walk. */
+  creatureLegSeconds: z.number().positive().default(180),
+});
+
 // -------------------------------------------------------------- gathering
 
 /** Gathering from resource nodes (tree stands, ore veins, fishing spots): reach, pace, the pouch, training. */
@@ -925,6 +954,7 @@ export const RULE_FILES = {
   needs: NeedsSchema,
   ingress: IngressSchema,
   interest: InterestSchema,
+  presence: PresenceSchema,
   spells: SpellsSchema,
   gathering: GatheringSchema,
   movement: MovementSchema,
@@ -954,6 +984,7 @@ export type NeedsRules = z.infer<typeof NeedsSchema>;
 export type NeedRules = z.infer<typeof NeedSchema>;
 export type IngressRules = z.infer<typeof IngressSchema>;
 export type InterestRules = z.infer<typeof InterestSchema>;
+export type PresenceRules = z.infer<typeof PresenceSchema>;
 export type GatheringRules = z.infer<typeof GatheringSchema>;
 export type MovementRules = z.infer<typeof MovementSchema>;
 export type SocialRules = z.infer<typeof SocialSchema>;
@@ -977,6 +1008,7 @@ export interface Rules {
   loot: LootRules;
   ingress: IngressRules;
   interest: InterestRules;
+  presence: PresenceRules;
   creatures: CreaturesRules;
   needs: NeedsRules;
   spells: SpellsRules;
