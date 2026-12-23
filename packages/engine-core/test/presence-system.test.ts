@@ -6,62 +6,10 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addComponent, entityExists } from "bitecs";
+import { entityExists } from "bitecs";
 import { engineDefaults } from "@mmo-engine/rules";
-import { SimWorld, Transform } from "../src/index.js";
-import { PresenceSystem } from "../src/presence/presence-system.js";
-import type { PresenceKind } from "../src/presence/kind.js";
-import type { InterestRadii } from "../src/net/interest.js";
-
-export const INTEREST: InterestRadii = { enterM: 96, leaveM: 128, farM: 400 };
-const TICK_HZ = 30;
-
-export function fakeKind(opts: { busy?: Set<number>; cost?: number; id?: string } = {}): PresenceKind & { woken: number; slept: number } {
-  const kind = {
-    id: opts.id ?? "fake",
-    costUnits: opts.cost ?? 1,
-    systems: ["fake-system"],
-    woken: 0,
-    slept: 0,
-    wakeRadiusM: () => INTEREST.leaveM + engineDefaults().presence.wakeMarginM,
-    isIdle: (_sim: SimWorld, e: number) => !(opts.busy?.has(e) ?? false),
-    wake(sim: SimWorld, store: import("../src/presence/store.js").PresenceStore, r: number) {
-      kind.woken++;
-      const e = sim.spawn();
-      addComponent(sim.ecs, Transform, e);
-      Transform.px[e] = store.homeX[r]!;
-      Transform.pz[e] = store.homeZ[r]!;
-      return [e];
-    },
-    sleep(sim: SimWorld, _s: unknown, _r: number, eids: readonly number[]) {
-      kind.slept++;
-      for (const e of eids) sim.despawn(e);
-    },
-  };
-  return kind;
-}
-
-export function observerAt(sim: SimWorld, x: number, z: number): number {
-  const e = sim.spawn();
-  addComponent(sim.ecs, Transform, e);
-  Transform.px[e] = x;
-  Transform.pz[e] = z;
-  return e;
-}
-
-export function setup(over: Partial<ReturnType<typeof engineDefaults>["presence"]> = {}) {
-  const sim = new SimWorld();
-  const observers: number[] = [];
-  const rules = { ...engineDefaults().presence, ...over };
-  const presence = new PresenceSystem({ rules, interest: INTEREST, observers: () => observers, tickHz: TICK_HZ });
-  const run = (ticks: number) => {
-    for (let i = 0; i < ticks; i++) {
-      sim.currentTick++;
-      presence.step(sim, 1 / TICK_HZ);
-    }
-  };
-  return { sim, observers, presence, rules, run };
-}
+import { Transform } from "../src/index.js";
+import { fakeKind, INTEREST, observerAt, setup, TICK_HZ } from "./presence-helpers.js";
 
 const R = INTEREST.leaveM + engineDefaults().presence.wakeMarginM; // 152 m
 

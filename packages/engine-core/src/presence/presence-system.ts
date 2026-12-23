@@ -7,7 +7,12 @@
  *  - wakes the dormant records within their wake radius of an observer (players, and bots unless
  *    the host leaves them out), nearest first, ties by record id;
  *  - puts to sleep the awake records no observer has come near (wake radius plus hysteresis) for
- *    `stillnessSeconds`, once every live member is idle in its kind's eyes.
+ *    `stillnessSeconds`, once every live member is idle in its kind's eyes;
+ *  - keeps the awake budget (units: a kind's `costUnits` per live member): over it, idle records
+ *    beyond `neverEvictM` of every observer sleep, furthest first, then longest unseen, then id;
+ *    wakes wait for room, nearest first;
+ *  - runs due checks (a kind's `due`: a raid's conditions) for dormant records whose time has
+ *    come; a due wake ignores the observers and the budget.
  *
  * Only cells near observers are visited, so the cost of a check does not grow with dormant
  * records. Spec: docs/superpowers/specs/2026-12-23-presence-service-design.md.
@@ -65,6 +70,12 @@ export class PresenceSystem implements SimSystem {
   private readonly candDist = new Map<RecordId, number>();
   private readonly candList: RecordId[] = [];
   private readonly sleepList: RecordId[] = [];
+  private readonly evictDist = new Map<RecordId, number>();
+  private budgetOverride: number | null = null;
+  // Due checks: a binary min-heap by (tick, record id).
+  private heapTick = new Float64Array(256);
+  private heapRec = new Int32Array(256);
+  private heapSize = 0;
 
   constructor(private readonly opts: PresenceOptions) {
     this.store = new PresenceStore(opts.capacity ?? 65_536);
@@ -96,6 +107,7 @@ export class PresenceSystem implements SimSystem {
     if (known >= 0) return known;
     const s = this.store;
     const r = s.add(key, k, homeX, homeZ, seed, members);
+    if (this.kinds[k]!.due) this.scheduleDue(r, 0);
     if (data) {
       s.data0[r] = data[0] ?? 0;
       s.data1[r] = data[1] ?? 0;
@@ -115,6 +127,33 @@ export class PresenceSystem implements SimSystem {
     if (!list) this.grid.set(cell, (list = []));
     list.push(r);
     return r;
+  }
+
+  /** Overrides the rules' awake budget (admin, tests); null goes back to the rules. */
+  setBudgetUnits(units: number | null): void {
+    this.budgetOverride = units;
+  }
+
+  get budgetUnits(): number {
+    return this.budgetOverride ?? this.opts.rules.budgetUnits;
+  }
+
+  /** Asks the record's kind (`due`) again at `tick`. */
+  scheduleDue(r: RecordId, tick: number): void {
+    if (this.heapSize === this.heapTick.length) {
+      const t = new Float64Array(this.heapSize * 2); t.set(this.heapTick); this.heapTick = t;
+      const q = new Int32Array(this.heapSize * 2); q.set(this.heapRec); this.heapRec = q;
+    }
+    let i = this.heapSize++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (!this.heapLess(tick, r, this.heapTick[p]!, this.heapRec[p]!)) break;
+      this.heapTick[i] = this.heapTick[p]!;
+      this.heapRec[i] = this.heapRec[p]!;
+      i = p;
+    }
+    this.heapTick[i] = tick;
+    this.heapRec[i] = r;
   }
 
   /** The record's live members (empty while dormant). */
@@ -154,7 +193,7 @@ export class PresenceSystem implements SimSystem {
         units += n * k.costUnits;
       } else row.dormant++;
     }
-    return { records: s.count, awake, dormant: s.count - awake, awakeUnits: units, budgetUnits: this.opts.rules.budgetUnits, byKind };
+    return { records: s.count, awake, dormant: s.count - awake, awakeUnits: units, budgetUnits: this.budgetUnits, byKind };
   }
 
   step(sim: SimWorld, _dt: number): void {
@@ -163,6 +202,9 @@ export class PresenceSystem implements SimSystem {
     this.nextCheck = tick + this.opts.rules.everyTicks;
     const observers = this.opts.observers();
     this.sleepPass(sim, tick, observers);
+    this.evictPass(sim, tick, observers);
+    // After eviction, so a due wake is not undone in its own check; once awake a raider is busy (raid mode), which keeps it.
+    this.duePass(sim, tick);
     this.wakePass(sim, tick, observers);
   }
 
@@ -206,7 +248,96 @@ export class PresenceSystem implements SimSystem {
     order.length = 0;
     for (const r of cand.keys()) order.push(r);
     order.sort((a, b) => cand.get(a)! - cand.get(b)! || a - b);
-    for (const r of order) this.wake(sim, r, tick, "observer");
+    let units = this.awakeUnits();
+    const budget = this.budgetUnits;
+    for (const r of order) {
+      const cost = this.kinds[s.kind[r]!]!.costUnits * s.members[r]!;
+      if (units + cost > budget) continue; // waits for room; a nearer one already took it
+      this.wake(sim, r, tick, "observer");
+      units += cost;
+    }
+  }
+
+  private awakeUnits(): number {
+    let units = 0;
+    for (const [r, eids] of this.live) units += this.kinds[this.store.kind[r]!]!.costUnits * eids.length;
+    return units;
+  }
+
+  private duePass(sim: SimWorld, tick: number): void {
+    const s = this.store;
+    while (this.heapSize > 0 && this.heapTick[0]! <= tick) {
+      const r = this.heapRec[0]!;
+      this.heapPop();
+      const kind = this.kinds[s.kind[r]!]!;
+      if (!kind.due) continue;
+      if (s.state[r] !== PresenceState.Dormant) {
+        this.scheduleDue(r, tick + this.opts.rules.everyTicks); // ask again once it sleeps
+        continue;
+      }
+      const next = kind.due(s, r, tick);
+      if (next === "wake") this.wake(sim, r, tick, "due");
+      else if (next !== null) this.scheduleDue(r, Math.max(next, tick + 1));
+    }
+  }
+
+  private evictPass(sim: SimWorld, tick: number, observers: readonly number[]): void {
+    const budget = this.budgetUnits;
+    let units = this.awakeUnits();
+    if (units <= budget) return;
+    const s = this.store;
+    const keep = this.opts.rules.neverEvictM;
+    const dist = this.evictDist;
+    dist.clear();
+    for (const [r, eids] of this.live) {
+      let d = Infinity;
+      for (const o of observers) {
+        if (!entityExists(sim.ecs, o)) continue;
+        for (const e of eids) {
+          const dx = C.Transform.px[e]! - C.Transform.px[o]!;
+          const dz = C.Transform.pz[e]! - C.Transform.pz[o]!;
+          const dd = Math.sqrt(dx * dx + dz * dz);
+          if (dd < d) d = dd;
+        }
+      }
+      if (d <= keep) continue;
+      const kind = this.kinds[s.kind[r]!]!;
+      let idle = true;
+      for (const e of eids) if (!kind.isIdle(sim, e)) { idle = false; break; }
+      if (idle) dist.set(r, d);
+    }
+    const order = this.candList;
+    order.length = 0;
+    for (const r of dist.keys()) order.push(r);
+    order.sort((a, b) => dist.get(b)! - dist.get(a)! || s.lastSeenTick[a]! - s.lastSeenTick[b]! || a - b);
+    for (const r of order) {
+      if (units <= budget) break;
+      units -= this.kinds[s.kind[r]!]!.costUnits * (this.live.get(r)?.length ?? 0);
+      this.sleep(sim, r, tick);
+    }
+  }
+
+  private heapLess(ta: number, ra: number, tb: number, rb: number): boolean {
+    return ta < tb || (ta === tb && ra < rb);
+  }
+
+  private heapPop(): void {
+    const n = --this.heapSize;
+    if (n === 0) return;
+    const t = this.heapTick[n]!;
+    const r = this.heapRec[n]!;
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1;
+      if (l >= n) break;
+      const c = l + 1 < n && this.heapLess(this.heapTick[l + 1]!, this.heapRec[l + 1]!, this.heapTick[l]!, this.heapRec[l]!) ? l + 1 : l;
+      if (!this.heapLess(this.heapTick[c]!, this.heapRec[c]!, t, r)) break;
+      this.heapTick[i] = this.heapTick[c]!;
+      this.heapRec[i] = this.heapRec[c]!;
+      i = c;
+    }
+    this.heapTick[i] = t;
+    this.heapRec[i] = r;
   }
 
   private sleepPass(sim: SimWorld, tick: number, observers: readonly number[]): void {
