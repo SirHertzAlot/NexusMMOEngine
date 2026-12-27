@@ -100,8 +100,15 @@ export class PresenceSystem implements SimSystem {
   lastWakeScan = 0;
   private readonly candList: RecordId[] = [];
   private readonly victimList: RecordId[] = [];
+  private readonly obsList: number[] = [];
   private readonly sleepList: RecordId[] = [];
-  private readonly evictDist = new Map<RecordId, number>();
+  /** Eviction candidates' nearest-observer distance, by record (valid for the records evictOrder returned). */
+  private evictD = new Float64Array(0);
+  /** Each awake record's squared distance to its nearest observer, as of the tick in nearTick (the sleep pass). */
+  private nearD2 = new Float64Array(0);
+  private nearTick = new Float64Array(0);
+  private readonly byEvict = (a: RecordId, b: RecordId): number =>
+    this.evictD[b]! - this.evictD[a]! || this.store.lastSeenTick[a]! - this.store.lastSeenTick[b]! || a - b;
   private budgetOverride: number | null = null;
   // Due checks: a binary min-heap by (tick, record id).
   private heapTick = new Float64Array(256);
@@ -112,6 +119,9 @@ export class PresenceSystem implements SimSystem {
     this.store = new PresenceStore(opts.capacity ?? 65_536);
     this.candD = new Float64Array(this.store.capacity);
     this.candStamp = new Uint32Array(this.store.capacity);
+    this.evictD = new Float64Array(this.store.capacity);
+    this.nearD2 = new Float64Array(this.store.capacity);
+    this.nearTick = new Float64Array(this.store.capacity).fill(-1);
   }
 
   get rules(): PresenceRules {
@@ -298,9 +308,9 @@ export class PresenceSystem implements SimSystem {
     let victims: RecordId[] | null = null;
     let bound = Number.POSITIVE_INFINITY;
     if (budget - units < this.minCost) {
-      victims = this.evictOrder(sim, observers);
+      victims = this.evictOrder(sim, tick);
       if (victims.length === 0) return;
-      bound = this.evictDist.get(victims[0]!)!;
+      bound = this.evictD[victims[0]!]!;
     }
     const ground = this.opts.groundReady;
     const order = this.candList;
@@ -348,12 +358,12 @@ export class PresenceSystem implements SimSystem {
       const cost = this.kinds[s.kind[r]!]!.costUnits * s.members[r]!;
       if (units + cost > budget) {
         // Room from records further than this one, if enough of it can be had; otherwise it waits.
-        victims ??= this.evictOrder(sim, observers);
+        victims ??= this.evictOrder(sim, tick);
         let free = 0;
         let j = vi;
         for (; j < victims.length && units - free + cost > budget; j++) {
           const v = victims[j]!;
-          if (this.evictDist.get(v)! <= candD[r]!) break;
+          if (this.evictD[v]! <= candD[r]!) break;
           if (this.live.has(v) && this.wokenTick.get(v) !== tick) free += this.costOf(v);
         }
         if (units - free + cost > budget) continue;
@@ -396,7 +406,7 @@ export class PresenceSystem implements SimSystem {
     const budget = this.budgetUnits;
     let units = this.awakeUnits();
     if (units <= budget) return;
-    for (const r of this.evictOrder(sim, observers)) {
+    for (const r of this.evictOrder(sim, tick)) {
       if (units <= budget) break;
       units -= this.costOf(r);
       this.sleep(sim, r, tick);
@@ -412,34 +422,30 @@ export class PresenceSystem implements SimSystem {
    * The awake records that may be put back to sleep for room, least relevant first: idle, and further than
    * `neverEvictM` from every observer; furthest first, then longest unseen, then id. Distances in evictDist.
    */
-  private evictOrder(sim: SimWorld, observers: readonly number[]): RecordId[] {
+  private evictOrder(sim: SimWorld, tick: number): RecordId[] {
     const s = this.store;
     const keep = this.opts.rules.neverEvictM;
-    const dist = this.evictDist;
-    dist.clear();
-    for (const [r, eids] of this.live) {
-      let d = Infinity;
-      for (const o of observers) {
-        if (!entityExists(sim.ecs, o)) continue;
-        for (const e of eids) {
-          const dx = C.Transform.px[e]! - C.Transform.px[o]!;
-          const dz = C.Transform.pz[e]! - C.Transform.pz[o]!;
-          const dd = Math.sqrt(dx * dx + dz * dz);
-          if (dd < d) d = dd;
-        }
-      }
-      if (d <= keep) continue;
-      const kind = this.kinds[s.kind[r]!]!;
-      let idle = true;
-      for (const e of eids) if (!kind.isIdle(sim, e)) { idle = false; break; }
-      if (idle) dist.set(r, d);
-    }
+    const keep2 = keep * keep;
+    const evictD = this.evictD;
     const order = this.victimList;
     order.length = 0;
-    for (const r of dist.keys()) order.push(r);
-    order.sort((a, b) => dist.get(b)! - dist.get(a)! || s.lastSeenTick[a]! - s.lastSeenTick[b]! || a - b);
+    for (const [r, eids] of this.live) {
+      // Distances from this check's sleep pass; a record woken since (a due wake) is not evicted in its own check.
+      if (this.nearTick[r] !== tick) continue;
+      const d2 = this.nearD2[r]!;
+      if (d2 <= keep2) continue;
+      const kind = this.kinds[s.kind[r]!]!;
+      let idle = true;
+      for (let i = 0; i < eids.length; i++) if (!kind.isIdle(sim, eids[i]!)) { idle = false; break; }
+      if (!idle) continue;
+      evictD[r] = Math.sqrt(d2);
+      order.push(r);
+    }
+    order.sort(this.byEvict);
     return order;
   }
+
+
 
   private heapLess(ta: number, ra: number, tb: number, rb: number): boolean {
     return ta < tb || (ta === tb && ra < rb);
@@ -470,6 +476,13 @@ export class PresenceSystem implements SimSystem {
     const hyst = this.opts.rules.hysteresisM;
     const toSleep = this.sleepList;
     toSleep.length = 0;
+    const keep = this.opts.rules.neverEvictM;
+    const keep2 = keep * keep;
+    const px = C.Transform.px;
+    const pz = C.Transform.pz;
+    const obs = this.obsList;
+    obs.length = 0;
+    for (let i = 0; i < observers.length; i++) if (entityExists(sim.ecs, observers[i]!)) obs.push(observers[i]!);
     for (const [r, eids] of this.live) {
       // Members another system removed (a kill, an admin despawn) leave the record; so does an eid
       // recycled into another entity meanwhile, which the pack lets go of without touching.
@@ -491,19 +504,21 @@ export class PresenceSystem implements SimSystem {
       }
       const near = this.radius[r]! + hyst;
       const near2 = near * near;
-      let seen = false;
-      for (const o of observers) {
-        if (!entityExists(sim.ecs, o)) continue;
-        const ox = C.Transform.px[o]!;
-        const oz = C.Transform.pz[o]!;
-        for (const e of eids) {
-          const dx = C.Transform.px[e]! - ox;
-          const dz = C.Transform.pz[e]! - oz;
-          if (dx * dx + dz * dz <= near2) { seen = true; break; }
+      // The nearest observer, kept for eviction this check (it only needs it beyond neverEvictM, so stop inside).
+      let d2 = Number.POSITIVE_INFINITY;
+      for (let oi = 0; oi < obs.length && d2 > keep2; oi++) {
+        const ox = px[obs[oi]!]!;
+        const oz = pz[obs[oi]!]!;
+        for (let i = 0; i < eids.length; i++) {
+          const dx = px[eids[i]!]! - ox;
+          const dz = pz[eids[i]!]! - oz;
+          const dd = dx * dx + dz * dz;
+          if (dd < d2) d2 = dd;
         }
-        if (seen) break;
       }
-      if (seen) { s.lastSeenTick[r] = tick; continue; }
+      this.nearD2[r] = d2;
+      this.nearTick[r] = tick;
+      if (d2 <= near2) { s.lastSeenTick[r] = tick; continue; }
       if (tick - s.lastSeenTick[r]! < still) continue;
       const kind = this.kinds[s.kind[r]!]!;
       let idle = true;
