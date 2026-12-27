@@ -41,16 +41,47 @@ export interface SnapshotInterpolatorOptions {
   readonly delaySeconds: number;
   /** Snapshots kept; the oldest is dropped past this. */
   readonly capacity?: number;
+  /**
+   * PR2: given, the delay follows the body's update rate. A body the server sends every few ticks (a far
+   * distance ring) is drawn 1.25x its recent gap behind, between delaySeconds and this, so it never runs out of
+   * snapshots and stalls. Unset: the delay is fixed.
+   */
+  readonly maxDelaySeconds?: number;
 }
+
+/** A gap longer than this many ticks is a body at rest, not its update rate. */
+const IDLE_GAP_TICKS = 10;
+/** The recent gaps the delay follows. */
+const GAP_HISTORY = 4;
+/** How fast the delay may change, seconds per second: playback runs between 75 % and 125 % while it adapts. */
+const DELAY_RATE = 0.25;
 
 const SLERP_NLERP_DOT = 0.9995;
 
 export class SnapshotInterpolator {
   private readonly buf: BodySnapshot[] = [];
   private readonly capacity: number;
+  private readonly gaps: number[] = [];
+  private delayNow: number;
+  private lastNow = NaN;
 
   constructor(private readonly options: SnapshotInterpolatorOptions) {
     this.capacity = options.capacity ?? 32;
+    this.delayNow = options.delaySeconds;
+  }
+
+  /** How far behind the clock the body is drawn now, seconds (fixed unless maxDelaySeconds is set). */
+  get delay(): number {
+    return this.delayNow;
+  }
+
+  /** The delay the body's recent update gaps call for (PR2). */
+  private targetDelay(): number {
+    const { delaySeconds, maxDelaySeconds, tickSeconds } = this.options;
+    if (maxDelaySeconds === undefined || this.gaps.length === 0) return delaySeconds;
+    let gap = 0;
+    for (const g of this.gaps) if (g > gap) gap = g;
+    return Math.min(maxDelaySeconds, Math.max(delaySeconds, 1.25 * gap * tickSeconds));
   }
 
   get size(): number {
@@ -64,6 +95,13 @@ export class SnapshotInterpolator {
   push(snap: BodySnapshot): boolean {
     const last = this.buf[this.buf.length - 1];
     if (last && snap.tick <= last.tick) return false;
+    if (last && this.options.maxDelaySeconds !== undefined) {
+      const gap = snap.tick - last.tick;
+      if (gap <= IDLE_GAP_TICKS) {
+        this.gaps.push(gap);
+        if (this.gaps.length > GAP_HISTORY) this.gaps.shift();
+      }
+    }
     this.buf.push(snap);
     if (this.buf.length > this.capacity) this.buf.shift();
     return true;
@@ -76,8 +114,16 @@ export class SnapshotInterpolator {
   sample(now: number): Pose | null {
     const n = this.buf.length;
     if (n === 0) return null;
-    const { tickSeconds, delaySeconds } = this.options;
-    const target = now - delaySeconds;
+    const { tickSeconds } = this.options;
+    if (this.options.maxDelaySeconds !== undefined) {
+      // Ease toward the delay the update rate calls for, never stepping (a step is a visible jump).
+      const dt = Number.isFinite(this.lastNow) ? Math.min(Math.max(now - this.lastNow, 0), 0.1) : 0;
+      const want = this.targetDelay();
+      const step = DELAY_RATE * dt;
+      this.delayNow += Math.max(-step, Math.min(step, want - this.delayNow));
+    }
+    this.lastNow = now;
+    const target = now - this.delayNow;
     const first = this.buf[0]!;
     const last = this.buf[n - 1]!;
     if (target <= first.tick * tickSeconds) return { pos: first.pos, quat: first.quat };

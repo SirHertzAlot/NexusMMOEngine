@@ -28,6 +28,8 @@ export interface SharedBodyOptions {
   readonly delaySeconds: number;
   /** Snapshots kept per body. */
   readonly capacity?: number;
+  /** PR2: given, each body's delay follows its update rate up to this (a far ring's bodies are sent every few ticks). */
+  readonly maxDelaySeconds?: number;
 }
 
 interface Track {
@@ -103,6 +105,7 @@ export class SharedBodyTracks {
             tickSeconds: 1 / this.tickHz,
             delaySeconds: this.options.delaySeconds,
             capacity: this.options.capacity,
+            maxDelaySeconds: this.options.maxDelaySeconds,
           }),
           sx: row.sx, sy: row.sy, sz: row.sz,
         };

@@ -120,3 +120,20 @@ describe("SharedBodyTracks.sampleAt", () => {
     assert.equal(s.sampleAt(A, 1), undefined);
   });
 });
+
+describe("SharedBodyTracks: adaptive delay (PR2)", () => {
+  it("passes maxDelaySeconds through: a body fed every 8 ticks is drawn further behind", () => {
+    const s = new SharedBodyTracks({ delaySeconds: 0.15, maxDelaySeconds: 0.35 });
+    s.setTickHz(30);
+    s.want(A);
+    // Every 8 ticks for 3 s, sampled as the ticks arrive: the delay eases to 1.25 x 8 / 30 s.
+    for (let t = 0; t <= 90; t += 8) {
+      s.feed(t, [row(A, t)]);
+      for (let k = 0; k < 8; k++) s.sample(A, (t + k) / 30);
+    }
+    // At tick 95 the next snapshot (96) has not come: a fixed 0.15 s delay is past the newest (88) and holds there;
+    // 1.25 x the gap draws tick 85, between 80 and 88.
+    const x = s.sample(A, 95 / 30)!.px;
+    assert.ok(x > 80 && x < 88, `drawn between snapshots, not held at the newest (x ${x})`);
+  });
+});

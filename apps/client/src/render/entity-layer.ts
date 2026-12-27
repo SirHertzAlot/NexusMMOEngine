@@ -223,6 +223,11 @@ function warnOnce(message: string): void {
 
 /** How far behind the clock shared bodies are drawn: 0.15 s, tuned by scripts/shared-delay-sweep.mjs. */
 const SHARED_DELAY_SECONDS = 0.15;
+/**
+ * The most a shared body's delay grows to follow its update rate (PR2): the server's farthest ring sends every
+ * 8 ticks (0.27 s at 30 Hz), drawn 1.25x that behind so it never runs out of snapshots.
+ */
+const SHARED_MAX_DELAY_SECONDS = 0.35;
 
 export class EntityLayer {
   /** Everything this layer draws that isn't FX: add it to the scene. */
@@ -314,7 +319,7 @@ export class EntityLayer {
   private readonly lastHit = new Map<bigint, { x: number; y: number; z: number; hx: number; hy: number; hz: number; color: number; at: number; burst: boolean }>();
   private readonly corpsePose = new Float32Array(RAGDOLL_PARTS * 7);
   /** Shared bodies drawn from snapshots, a little behind the clock (see shared-body-tracks). */
-  private readonly shared = new SharedBodyTracks({ delaySeconds: SHARED_DELAY_SECONDS });
+  private readonly shared = new SharedBodyTracks({ delaySeconds: SHARED_DELAY_SECONDS, maxDelaySeconds: SHARED_MAX_DELAY_SECONDS });
   private sharedFrom: Interpolator | null = null;
   private detachShared: (() => void) | null = null;
 

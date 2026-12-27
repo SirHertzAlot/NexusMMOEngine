@@ -71,3 +71,67 @@ describe("SnapshotInterpolator", () => {
     near(p.pos.x, 3);
   });
 });
+
+describe("SnapshotInterpolator: adaptive delay (PR2)", () => {
+  const HZ30 = 1 / 30;
+  const adaptive = () => new SnapshotInterpolator({ tickSeconds: HZ30, delaySeconds: 0.15, maxDelaySeconds: 0.35 });
+
+  /** Snapshots every `every` ticks, each arriving at its own server time; sampled at 60 fps. Returns frames that held (stalled). */
+  function play(si: SnapshotInterpolator, every: number, seconds: number, from = 0): { held: number; lastTick: number } {
+    let held = 0;
+    let next = from;
+    const lastTick = from + Math.floor((seconds / HZ30) / every) * every;
+    for (let f = 0; f * (1 / 60) < seconds; f++) {
+      const now = from * HZ30 + f / 60;
+      while (next * HZ30 <= now) {
+        si.push(snap(next, next));
+        next += every;
+      }
+      const target = now - si.delay;
+      const newest = (next - every) * HZ30;
+      if (f / 60 > 2 && target >= newest) held++;
+      si.sample(now);
+    }
+    return { held, lastTick };
+  }
+
+  it("a body sent every tick keeps the base delay", () => {
+    const si = adaptive();
+    play(si, 1, 3);
+    near(si.delay, 0.15);
+  });
+
+  it("a body sent every 8 ticks eases to 1.25x its gap and is never held once it has", () => {
+    const si = adaptive();
+    const { held } = play(si, 8, 4);
+    near(si.delay, 1.25 * 8 * HZ30, 1e-6);
+    assert.equal(held, 0, "no stalled frames after the first two seconds");
+  });
+
+  it("the delay never steps: at most 0.25 s per second", () => {
+    const si = adaptive();
+    si.push(snap(0, 0));
+    si.sample(0);
+    si.push(snap(8, 8));
+    si.sample(0.1);
+    assert.ok(si.delay <= 0.15 + 0.25 * 0.1 + 1e-9, `delay ${si.delay} moved faster than 0.25 s/s`);
+  });
+
+  it("a long gap (a body at rest) is not a rate, and the delay is capped", () => {
+    const si = adaptive();
+    for (let t = 0; t <= 400; t += 40) {
+      si.push(snap(t, t));
+      si.sample(t * HZ30);
+    }
+    near(si.delay, 0.15);
+    const slow = new SnapshotInterpolator({ tickSeconds: HZ30, delaySeconds: 0.15, maxDelaySeconds: 0.2 });
+    play(slow, 8, 4);
+    near(slow.delay, 0.2);
+  });
+
+  it("without maxDelaySeconds the delay is fixed", () => {
+    const si = new SnapshotInterpolator({ tickSeconds: HZ30, delaySeconds: 0.15 });
+    play(si, 8, 3);
+    near(si.delay, 0.15);
+  });
+});
