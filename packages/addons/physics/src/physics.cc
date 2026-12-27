@@ -181,6 +181,7 @@ public:
             InstanceMethod("characterPosition", &PhysicsWorldWrap::CharacterPosition),
             InstanceMethod("followCharacters", &PhysicsWorldWrap::FollowCharacters),
             InstanceMethod("characterCount", &PhysicsWorldWrap::CharacterCount),
+            InstanceMethod("followStats", &PhysicsWorldWrap::FollowStats),
         });
     exports.Set("PhysicsWorld", ctor);
     return exports;
@@ -877,6 +878,19 @@ private:
     if (!requireLive(env))
       return env.Undefined();
     return Napi::Number::New(env, mj_character_count(mWorld));
+  }
+
+  // PF9: { swept, reused } — followCharacters' sweeps run and reused.
+  Napi::Value FollowStats(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (!requireLive(env))
+      return env.Undefined();
+    double out[2] = {0.0, 0.0};
+    mj_character_follow_stats(mWorld, out);
+    Napi::Object o = Napi::Object::New(env);
+    o.Set("swept", Napi::Number::New(env, out[0]));
+    o.Set("reused", Napi::Number::New(env, out[1]));
+    return o;
   }
 
   // `what` names the id in the error text: terrain keys and character ids

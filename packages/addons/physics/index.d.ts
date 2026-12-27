@@ -160,6 +160,15 @@ export declare class PhysicsWorld {
    */
   followCharacters(ids: BigUint64Array, targets: Float64Array, count: number, dt: number, teleport: number, out: Float32Array): void;
   characterCount(): number;
+  /**
+   * How many sweeps followCharacters has run and how many it reused since the
+   * world began. A character is reused (not swept) when the call repeats its
+   * last one exactly, its last sweep ended where it began, no static body or
+   * terrain was added or removed, and the non-static bodies within its reach
+   * are where they were, moving as they were: Jolt is deterministic, so the
+   * sweep would return the same position (PF9).
+   */
+  followStats(): { swept: number; reused: number };
   destroy(): void;
 }
 

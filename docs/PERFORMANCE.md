@@ -45,6 +45,8 @@ What is in that 1,000-player tick, after the work so far ([Performance and const
 | Socket sends | about **22 ms** | the largest piece now; `ws.send` outside a uWS callback is one syscall each |
 | Interest management | about 15% of the profile | native version is a listed follow-up |
 
+**The real server, with the game's systems running** (measured 2026-12-21, `PF8`, 2-core codespace, Node 24.21). The figures above come from benchmark worlds. This run is `server.js` itself, with its content, 100 bots, and 100 socket players walking, profiled with `--cpu-prof` and `perf` (flame graph). The tick averaged 8.0 ms (p99 24.8 ms). Socket writes were the largest single cost, at about 10% of the process. The physics character controller came next (Jolt's `followCharacters`, 3.6%, with spikes to 21 ms), then building and sending each player's own messages. The per-player stats check had been formatting every skill into a text key, every tick, only to compare it with the last one. With that and the event encoding fixed, the tick averaged **6.8 ms (p99 20.2 ms)** over three alternating rounds. **Hits are sent before the tick's send batch opens**, so turning batching on (`PF6`) would not cover them as the code stands.
+
 **Reading it:** at 1,000 players the simulation is nowhere near the limit and the network fan-out is. The fan-out work still open in the roadmap (the PF2 follow-ups, such as a native `interestEntries`, about 15% of the 1,000-player profile) and the send-batching gate are aimed at exactly this. Binary mirror frames (E5a), dropping the old base64 stream (E5c) and interest management (IM) are done.
 
 ## Scaling out: regions
@@ -108,26 +110,41 @@ The engine's policy is a **4 ms budget per tick** for ragdolls, which admits **4
 
 **Prop collision** (walkers blocked by trees and rocks) costs about **5.9 M instructions per tick** for 500 props and 100 walkers, and 8.8 M for 5,000 props on a 200 m square. It was 55.9 M before a grid fix on 2026-11-11 ([roadmap PF4](ROADMAP.md)).
 
+**Character controllers** (the walkers' Jolt capsules, moved each tick by the character bridge) were the real server's largest cost after socket writes: 15.6 % of its CPU at 100 players and 100 bots, nearly all of it the capsule's sweep against the terrain height field. A character standing still now skips the sweep once it has settled: when a tick repeats the last one exactly and nothing near the character changed, the addon returns the position the sweep returned last time, which Jolt, being deterministic, would return again ([roadmap PF9](ROADMAP.md)). A character with a dynamic body in reach keeps sweeping, because its update can push that body. For 100 characters on a 64 m height field (`bench/addon-character-settle.mjs` in the physics addon, median of three runs), one tick of the bridge's call costs:
+
+| Standing still | Before | After |
+|---:|---:|---:|
+| none | 0.60 ms | 0.63 ms (run-to-run spread ±0.08 ms) |
+| half | 0.46 ms | 0.28 ms |
+| 80 % | 0.39 ms | 0.13 ms |
+| all | 0.32 ms | 0.030 ms |
+
+Walking characters cost what they did. The callgrind gate cannot measure terrain: Valgrind does not decode one AVX instruction in Jolt's triangle collider, so its character workload (`prop-bridge-tick`) uses boxes and rocks only; there it went from 1.52 M to 1.26 M instructions per tick.
+
 ## Per-system cost
 
-Instruction counts under Valgrind's callgrind, which are repeatable run to run and independent of the machine's speed. Measured 2026-11-11 on Node 24.21. A count is not a time: use it to compare a system with itself over time and to see relative weight.
+Instruction counts under Valgrind's callgrind, which are repeatable run to run and independent of the machine's speed. Measured 2026-12-21 on Node 24.21 (`PF8`); this is the stored baseline (`perf/callgrind-baseline.json`). A count is not a time: use it to compare a system with itself over time and to see relative weight.
 
 | Workload | Instructions |
 |---|---:|
-| Sim tick, 1,000 entities | 14.0 M per tick |
+| Sim tick, 1,000 entities | 15.0 M per tick |
+| Gateway tick, 100 signed-in players (everything a tick sends them) | 14.0 M per tick |
 | Physics step, 200 bodies | 2.4 M per step |
-| Crowd tick, 100 agents | 4.4 M per tick |
-| Prop collision, 500 props | 5.9 M per tick |
-| Prop collision, 5,000 props | 8.8 M per tick |
-| Prop bridge (character controllers) | 3.0 M per tick |
-| Residents | 3.7 M per second |
+| Crowd tick, 100 agents | 3.9 M per tick |
+| Prop collision, 500 props | 3.8 M per tick |
+| Prop collision, 5,000 props | 9.1 M per tick |
+| Prop bridge (character controllers) | 1.5 M per tick |
+| Residents | 4.7 M per second |
 | Presence check, 5,000 records, 20 observers walking (2026-12-23, Node 24) | 9.0 M per check |
-| Path batch of 100 | 6.1 M per batch |
+| Path batch of 100 | 5.5 M per batch |
+| The tick's own timing bookkeeping, 38 systems | 61 k per tick |
 | One world chunk (procedural) | 68 k per chunk |
-| One dungeon shell | 586 M per shell |
+| One dungeon shell | 538 M per shell |
 | Channel push | 7.0 M per push |
 
-The stored baseline is from Node 22, so `npm run valgrind:perf` reports its comparison as "not comparable" on Node 24. A re-baseline on one Node version is owed.
+**Measure on a quiet machine.** The counts include threads waiting for each other, so other work on the same cores inflates them. With the root test suite running alongside, `sim-tick-1000` read 18.5 M and 29.1 M, against 15.0 M alone. Run nothing else while `valgrind:perf` runs, and compare an A/B on the same machine rather than against a number from elsewhere.
+
+The timing bookkeeping is the one figure that moved with Node rather than with code: 9.8 k on Node 22 and 61 k on Node 24.21, on the same source. That is still about 20 µs of a 33 ms tick.
 
 ### Presence: what sleeping objects save
 
