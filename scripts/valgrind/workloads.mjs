@@ -66,6 +66,12 @@ async function navWorld(size) {
   return backend;
 }
 
+/** Transform access for workloads whose run() has no setup scope (filled by the first setup that loads core). */
+let TRANSFORM = null;
+const C_px = (e) => TRANSFORM.px[e];
+const C_pz = (e) => TRANSFORM.pz[e];
+const C_set = (e, x, z) => { TRANSFORM.px[e] = x; TRANSFORM.pz[e] = z; };
+
 export const WORKLOADS = {
   /** The engine's tick on its benchmark world (sim.ts): 1,000 entities, intents, movement, a delta per tick. */
   "sim-tick-1000": {
@@ -388,6 +394,66 @@ export const WORKLOADS = {
       s.bump();
       s.sim.beginTick(s.tick);
       s.sys.step(s.sim);
+    },
+  },
+
+  /**
+   * The presence service (PR1): one check over 5,000 dormant records in a 2 km square with 20
+   * observers walking through it (wakes, sleeps, the budget and the grid; a bare entity per member,
+   * so this measures the service, not the creatures it would spawn).
+   */
+  "presence-step": {
+    n: 40, warm: 10, unit: "check",
+    async setup() {
+      const C = await core();
+      const { addComponent } = await import("bitecs");
+      const { PresenceSystem } = await import(pathToFileURL(join(root, "packages/engine-core/dist/src/presence/presence-system.js")).href);
+      const { engineDefaults } = await import(pathToFileURL(join(root, "packages/rules/dist/src/index.js")).href);
+      TRANSFORM = C.Transform;
+      const rules = { ...engineDefaults().presence, everyTicks: 1, stillnessSeconds: 0 };
+      const sim = new C.SimWorld();
+      const observers = [];
+      const prng = mulberry32(23);
+      for (let i = 0; i < 20; i++) {
+        const e = sim.spawn();
+        addComponent(sim.ecs, C.Transform, e);
+        C.Transform.px[e] = prng() * 2000; C.Transform.pz[e] = prng() * 2000; C.Transform.qw[e] = 1;
+        observers.push({ e, dx: (prng() - 0.5) * 8, dz: (prng() - 0.5) * 8 });
+      }
+      const presence = new PresenceSystem({
+        rules, interest: { enterM: 96, leaveM: 128, farM: 400 }, observers: () => observers.map((o) => o.e), tickHz: 30, capacity: 8192,
+      });
+      presence.registerKind({
+        id: "bare", costUnits: 1, systems: [],
+        wakeRadiusM: () => presence.defaultWakeRadiusM(false),
+        isIdle: () => true,
+        wake(w, store, r) {
+          const out = [];
+          for (let m = 0; m < store.members[r]; m++) {
+            const e = w.spawn();
+            addComponent(w.ecs, C.Transform, e);
+            C.Transform.px[e] = store.homeX[r]; C.Transform.pz[e] = store.homeZ[r]; C.Transform.qw[e] = 1;
+            out.push(e);
+          }
+          return out;
+        },
+        sleep(w, _s, _r, eids) { for (const e of eids) w.despawn(e); },
+      });
+      for (let i = 0; i < 5000; i++) presence.add("bare", "r" + i, prng() * 2000, prng() * 2000, i, 1 + (i % 4));
+      return { sim, presence, observers, tick: 0 };
+    },
+    run(s) {
+      s.tick++;
+      for (const o of s.observers) {
+        // Walk, bouncing off the square's edges: records wake ahead and sleep behind.
+        let x = C_px(o.e) + o.dx, z = C_pz(o.e) + o.dz;
+        if (x < 0 || x > 2000) { o.dx = -o.dx; x = C_px(o.e) + o.dx; }
+        if (z < 0 || z > 2000) { o.dz = -o.dz; z = C_pz(o.e) + o.dz; }
+        C_set(o.e, x, z);
+      }
+      s.sim.beginTick(s.tick);
+      s.presence.step(s.sim, 1 / 30);
+      s.sim.endTick();
     },
   },
 

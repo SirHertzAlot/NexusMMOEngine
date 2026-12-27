@@ -24,7 +24,7 @@ const MODULES = join(REPO, "modules");
  * pins. What is left here is what no module owns: the rules reloader, the
  * chunk streamer, and the collapse system every `before` edge anchors on.
  */
-const CORE_ORDER = ["reloader", "streamer", "collapse"];
+const CORE_ORDER = ["reloader", "streamer", "presence", "collapse"];
 
 /** content/rules/gathering.json, enough of it for the module to open. */
 const GATHERING_RULES = { reachM: 2.5, cooldownSeconds: 1.2, castSeconds: 2, pouchMax: 999, trainDifficultyPerTier: 0.2 };
@@ -85,7 +85,7 @@ describe("server modules: the core module", () => {
  * carefully when a change is not.
  */
 const TICK_ORDER = [
-  "reloader", "streamer", "gathering", "chests", "breaks", "collapse",
+  "reloader", "streamer", "presence", "gathering", "chests", "breaks", "collapse",
   "wallet", "trade", "vendor", "auction", "items",
   "character", "animation", "mastery", "stats",
   "stamina", "body", "magic", "abilities", "status", "telegraphs", "duels", "combat", "death",
@@ -118,7 +118,7 @@ describe("server modules: the gathering module (ES5k)", () => {
       ctx: { ...ctx, config: { gathering: { dataDir: mkdtempSync(join(tmpdir(), "mmo-gathering-")), rules: GATHERING_RULES } } },
     });
     // `chests` and `breaks` are the props module's (ES5l), not enabled here.
-    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "gathering", "collapse"]);
+    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "presence", "gathering", "collapse"]);
   });
   it("hands the host what the world record needs, and nothing else", async () => {
     // The pouch and the node stocks ride a character's record and the range
@@ -257,7 +257,7 @@ describe("server modules: the props module (ES5l)", () => {
         },
       },
     });
-    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "gathering", "chests", "breaks", "collapse"]);
+    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "presence", "gathering", "chests", "breaks", "collapse"]);
     await r.disposeModules();
   });
 
@@ -278,7 +278,7 @@ describe("server modules: the props module (ES5l)", () => {
 
   it("leaves the open world without chests or breakables when it is off", async () => {
     const r = await assembleServerSystems({ modulesDir: MODULES, setFile: setFile(["core"]), provided: { core: coreProvided() }, ctx });
-    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "collapse"]);
+    assert.deepEqual(r.systems.map((s) => s.name), ["reloader", "streamer", "presence", "collapse"]);
   });
 });
 

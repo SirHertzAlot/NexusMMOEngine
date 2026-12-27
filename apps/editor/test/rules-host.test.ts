@@ -54,6 +54,7 @@ describe("ruleFileNames", () => {
       "needs",
       "ingress",
       "interest",
+      "presence",
       "spells",
       "gathering",
       "movement",

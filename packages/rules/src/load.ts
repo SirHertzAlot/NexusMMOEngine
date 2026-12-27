@@ -96,6 +96,7 @@ const DEPENDS_ON: Record<RuleFile, RuleFile[]> = {
   loot: ["items"],
   ingress: [],
   interest: [],
+  presence: [],
   creatures: ["items", "loot"],
   needs: [],
   spells: [],

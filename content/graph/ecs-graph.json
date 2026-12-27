@@ -4,280 +4,280 @@
       "confidence": "inferred",
       "from": "archetype:243750018a15",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:291",
+      "source": "packages/engine-core/src/scene-spawn.ts:296",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:243750018a15",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:291",
+      "source": "packages/engine-core/src/scene-spawn.ts:296",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:243750018a15",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:291",
+      "source": "packages/engine-core/src/scene-spawn.ts:296",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:243750018a15",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:291",
+      "source": "packages/engine-core/src/scene-spawn.ts:296",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Action"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:BodyConfig"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Health"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Locomotion"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:NavAgent"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Velocity"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Action"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:BodyConfig"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Health"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Locomotion"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:NavAgent"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:7e2b6c6f9784",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:515",
+      "source": "packages/engine-core/src/scene-spawn.ts:520",
       "to": "component:Velocity"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:BodyConfig"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Velocity"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:BodyConfig"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:d1bb232423e3",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Velocity"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:BodyConfig"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:492",
+      "source": "packages/engine-core/src/scene-spawn.ts:497",
       "to": "component:Breakable"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:492",
+      "source": "packages/engine-core/src/scene-spawn.ts:497",
       "to": "component:Health"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "hasComponent",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Velocity"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:AssetRef"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:BodyConfig"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:492",
+      "source": "packages/engine-core/src/scene-spawn.ts:497",
       "to": "component:Breakable"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:492",
+      "source": "packages/engine-core/src/scene-spawn.ts:497",
       "to": "component:Health"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Transform"
     },
     {
       "confidence": "inferred",
       "from": "archetype:dd97eb5939ec",
       "kind": "realizes",
-      "source": "packages/engine-core/src/scene-spawn.ts:290",
+      "source": "packages/engine-core/src/scene-spawn.ts:295",
       "to": "component:Velocity"
     },
     {
@@ -4694,364 +4694,364 @@
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1612",
+      "source": "packages/engine-core/src/net/gateway.ts:1623",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:6763",
+      "source": "packages/engine-core/src/net/gateway.ts:6774",
       "to": "field:Action.move"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1921",
+      "source": "packages/engine-core/src/net/gateway.ts:1932",
       "to": "field:Appearance.look"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2227",
+      "source": "packages/engine-core/src/net/gateway.ts:2238",
       "to": "field:CharacterRef.idHi"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2227",
+      "source": "packages/engine-core/src/net/gateway.ts:2238",
       "to": "field:CharacterRef.idLo"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1622",
+      "source": "packages/engine-core/src/net/gateway.ts:1633",
       "to": "field:Health.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1623",
+      "source": "packages/engine-core/src/net/gateway.ts:1634",
       "to": "field:Health.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2052",
+      "source": "packages/engine-core/src/net/gateway.ts:2063",
       "to": "field:Mana.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2157",
+      "source": "packages/engine-core/src/net/gateway.ts:2168",
       "to": "field:Mana.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3313",
+      "source": "packages/engine-core/src/net/gateway.ts:3324",
       "to": "field:Needs.hunger"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3314",
+      "source": "packages/engine-core/src/net/gateway.ts:3325",
       "to": "field:Needs.hungerMax"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3315",
+      "source": "packages/engine-core/src/net/gateway.ts:3326",
       "to": "field:Needs.thirst"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:3316",
+      "source": "packages/engine-core/src/net/gateway.ts:3327",
       "to": "field:Needs.thirstMax"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1962",
+      "source": "packages/engine-core/src/net/gateway.ts:1973",
       "to": "field:Stamina.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:2154",
+      "source": "packages/engine-core/src/net/gateway.ts:2165",
       "to": "field:Stamina.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1958",
+      "source": "packages/engine-core/src/net/gateway.ts:1969",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1959",
+      "source": "packages/engine-core/src/net/gateway.ts:1970",
       "to": "field:Transform.py"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/gateway.ts:1960",
+      "source": "packages/engine-core/src/net/gateway.ts:1971",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7163",
+      "source": "packages/engine-core/src/net/gateway.ts:7174",
       "to": "component:Action"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7167",
+      "source": "packages/engine-core/src/net/gateway.ts:7178",
       "to": "component:CharacterRef"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7139",
+      "source": "packages/engine-core/src/net/gateway.ts:7150",
       "to": "component:Health"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7142",
+      "source": "packages/engine-core/src/net/gateway.ts:7153",
       "to": "component:Locomotion"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7141",
+      "source": "packages/engine-core/src/net/gateway.ts:7152",
       "to": "component:Needs"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7138",
+      "source": "packages/engine-core/src/net/gateway.ts:7149",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7140",
+      "source": "packages/engine-core/src/net/gateway.ts:7151",
       "to": "component:Stamina"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7136",
+      "source": "packages/engine-core/src/net/gateway.ts:7147",
       "to": "component:Transform"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7137",
+      "source": "packages/engine-core/src/net/gateway.ts:7148",
       "to": "component:Velocity"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7164",
+      "source": "packages/engine-core/src/net/gateway.ts:7175",
       "to": "field:Action.move"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7168",
+      "source": "packages/engine-core/src/net/gateway.ts:7179",
       "to": "field:CharacterRef.idHi"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7169",
+      "source": "packages/engine-core/src/net/gateway.ts:7180",
       "to": "field:CharacterRef.idLo"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2153",
+      "source": "packages/engine-core/src/net/gateway.ts:2164",
       "to": "field:Health.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7156",
+      "source": "packages/engine-core/src/net/gateway.ts:7167",
       "to": "field:Health.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7144",
+      "source": "packages/engine-core/src/net/gateway.ts:7155",
       "to": "field:Locomotion.abilities"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7145",
+      "source": "packages/engine-core/src/net/gateway.ts:7156",
       "to": "field:Locomotion.breath"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7143",
+      "source": "packages/engine-core/src/net/gateway.ts:7154",
       "to": "field:Locomotion.mode"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2157",
+      "source": "packages/engine-core/src/net/gateway.ts:2168",
       "to": "field:Mana.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:6486",
+      "source": "packages/engine-core/src/net/gateway.ts:6497",
       "to": "field:Needs.hunger"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7160",
+      "source": "packages/engine-core/src/net/gateway.ts:7171",
       "to": "field:Needs.hungerMax"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:6487",
+      "source": "packages/engine-core/src/net/gateway.ts:6498",
       "to": "field:Needs.thirst"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7161",
+      "source": "packages/engine-core/src/net/gateway.ts:7172",
       "to": "field:Needs.thirstMax"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2154",
+      "source": "packages/engine-core/src/net/gateway.ts:2165",
       "to": "field:Stamina.current"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7158",
+      "source": "packages/engine-core/src/net/gateway.ts:7169",
       "to": "field:Stamina.max"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2216",
+      "source": "packages/engine-core/src/net/gateway.ts:2227",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2218",
+      "source": "packages/engine-core/src/net/gateway.ts:2229",
       "to": "field:Transform.py"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:2217",
+      "source": "packages/engine-core/src/net/gateway.ts:2228",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7153",
+      "source": "packages/engine-core/src/net/gateway.ts:7164",
       "to": "field:Transform.qw"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7153",
+      "source": "packages/engine-core/src/net/gateway.ts:7164",
       "to": "field:Transform.qx"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7153",
+      "source": "packages/engine-core/src/net/gateway.ts:7164",
       "to": "field:Transform.qy"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7153",
+      "source": "packages/engine-core/src/net/gateway.ts:7164",
       "to": "field:Transform.qz"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7154",
+      "source": "packages/engine-core/src/net/gateway.ts:7165",
       "to": "field:Transform.sx"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7154",
+      "source": "packages/engine-core/src/net/gateway.ts:7165",
       "to": "field:Transform.sy"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-gateway",
       "kind": "writes",
-      "source": "packages/engine-core/src/net/gateway.ts:7154",
+      "source": "packages/engine-core/src/net/gateway.ts:7165",
       "to": "field:Transform.sz"
     },
     {
@@ -6729,6 +6729,27 @@
     },
     {
       "confidence": "introspected",
+      "from": "system:presence",
+      "kind": "contributedBy",
+      "source": "modules/core/module.json",
+      "to": "module:core"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:presence",
+      "kind": "reads",
+      "source": "packages/engine-core/src/presence/presence-system.ts:252",
+      "to": "field:Transform.px"
+    },
+    {
+      "confidence": "extracted",
+      "from": "system:presence",
+      "kind": "reads",
+      "source": "packages/engine-core/src/presence/presence-system.ts:252",
+      "to": "field:Transform.pz"
+    },
+    {
+      "confidence": "introspected",
       "from": "system:prop-collision",
       "kind": "contributedBy",
       "source": "modules/physics/module.json",
@@ -7235,49 +7256,49 @@
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "excludes",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:147",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:152",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "excludes",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:147",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:152",
       "to": "component:WorldItem"
     },
     {
       "confidence": "inferred",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:144",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:149",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:232",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:237",
       "to": "field:Chunk.chunkIdHi"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:232",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:237",
       "to": "field:Chunk.chunkIdLo"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:307",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:312",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:308",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:313",
       "to": "field:Transform.pz"
     },
     {
@@ -7555,16 +7576,16 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "0247a4fa49d0195de7e597582856c81323d34eac",
+    "builtFromCommit": "df7e814a8f84e6aaec83f2bcba2a2917487daf5d",
     "counts": {
       "byEdgeKind": {
-        "contributedBy": 38,
+        "contributedBy": 39,
         "excludes": 6,
         "fieldOf": 99,
         "hasComponent": 20,
         "instantiates": 183,
         "operatesOn": 10,
-        "reads": 394,
+        "reads": 396,
         "realizes": 20,
         "summons": 11,
         "touches": 18,
@@ -7576,13 +7597,13 @@
         "field": 99,
         "module": 34,
         "object": 185,
-        "system": 45,
+        "system": 46,
         "verb": 13,
         "widget": 16
       },
       "declaredSystems": 33,
-      "edges": 1079,
-      "nodes": 424,
+      "edges": 1082,
+      "nodes": 425,
       "simulationSystems": 33,
       "unresolved": 10
     },
@@ -7613,13 +7634,13 @@
       },
       {
         "count": 34,
-        "details": "34 enabled modules contributing 38 ordered tick systems",
+        "details": "34 enabled modules contributing 39 ordered tick systems",
         "source": "modules/*/module.json",
         "status": "extracted"
       },
       {
-        "count": 38,
-        "details": "33 declared / 38 tick-roster systems extracted via TS AST",
+        "count": 39,
+        "details": "33 declared / 39 tick-roster systems extracted via TS AST",
         "source": "packages/engine-core/src/** (systems & queries)",
         "status": "extracted"
       },
@@ -7636,7 +7657,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "c870431c1277b155177813a584a45f74f8a3fa823e541adb93a3dc106385778e",
+    "graphHash": "00e1178dd8b685ee27435fa7313337464a0b61aa41e2fe64038642bc4a910031",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7664,7 +7685,7 @@
       "modules/civic/server.js": "7f7299dd6db8e100c8c39039cdebe06179cc0cf1c47326d1b7fb4f262a007cad",
       "modules/combat/module.json": "ae615ac7acfb0654d76414937106eedce1fd3070729d1abf8983d81c95c65684",
       "modules/combat/server.js": "eb374d765adcec397899119f88bb11806ef9499c2b4c0c99a3c7815c5cf413e0",
-      "modules/core/module.json": "e4056a2b3f9dbde62122530b9b6d5ee5dc0d070decf30e662d9e7a820979f381",
+      "modules/core/module.json": "156d791043b017fa3f7eabfdbe7d362d42069bdefb11fa7ef03a0909131d278e",
       "modules/creatures/module.json": "095a85e81bfba6bef2cd6c00b0cbefdf2a4a19cda91197c1c32d0edb8775bfd9",
       "modules/creatures/server.js": "923129453552437e3fbe93eb78b9d43336d0b535566d57509de110f800c75c7a",
       "modules/database/module.json": "8e42b9b27f3fda10cd25f27464200d533a57c66a3afdf878385fdbbbe0bf4ba2",
@@ -7737,7 +7758,7 @@
       "packages/engine-core/src/components.ts": "92515e1ce29b4d992c7dec7d44cc4498fdb9ba48f1ab7578ce1a348163865e53",
       "packages/engine-core/src/content-root.ts": "0b386684fc818dc8974a18fa88936eeddc839c4f88986493cf46d6a6638cdedf",
       "packages/engine-core/src/crafting/crafting-service.ts": "06d4b5abaf0e208f8a7c885224d3b2e74651b9d9f8066cde5fcf85aef2ecc7c6",
-      "packages/engine-core/src/creatures.ts": "4142bd62c51ad68deb15c2d516d7baff7bfd27d626991142fc58614691ec17c7",
+      "packages/engine-core/src/creatures.ts": "12d9a75f6b88eb410cee0fd6cdbfdf66f3b4e492b9744945e9b54f86b0cda2db",
       "packages/engine-core/src/data-plane-server.ts": "c1d3739698e4964dd762082aee5663eccde27ef6985b5b38d8e22f8ef1f18521",
       "packages/engine-core/src/delta-apply.ts": "3969aa091e471c3fe1afe8fb788978a37b3a4625e977e70f56d0de0ac54041c1",
       "packages/engine-core/src/dungeons/combat-slot.ts": "beefd106879c91ab6c2e06e4873f0fd411e7ad2ad934dd052c90340f0e29b9c9",
@@ -7777,7 +7798,7 @@
       "packages/engine-core/src/net/channel-transport.ts": "ba0553f86a3ef9b4d32c80af1838fd8c2758804a0088015a427f5291e7e3f453",
       "packages/engine-core/src/net/debug-source.ts": "e7a553eb63df5b6012e4cca6cc2762603a9dfb670210496f7d0ef88d290de662",
       "packages/engine-core/src/net/extension.ts": "459dd7a5452223a8f2662fef82e3e67914093dfc174b021cd0b6fb447a9e60aa",
-      "packages/engine-core/src/net/gateway.ts": "09d47d520fa27024bcae622885eee1103ff88571432ab75793732491915d661c",
+      "packages/engine-core/src/net/gateway.ts": "914d797fad70ef2d82dde5acbdb433bbfc8902bd2bf262b822f90b5327af8612",
       "packages/engine-core/src/net/health.ts": "c948dff73fda0816ca0dd64b403a227e70ed9947722228d6e172e3576ab26e6d",
       "packages/engine-core/src/net/intent.ts": "33c0cbcef59870c980c864a95744492cee5889a552e9030ec58a8929c292df76",
       "packages/engine-core/src/net/interest.ts": "0554d26dd7bb2469133c05501f2520861e6e35a091767b8dfc5017695d02e3cd",
@@ -7815,6 +7836,11 @@
       "packages/engine-core/src/pools/spawn-pool-io.ts": "51f32a7742ad6ff000199ab89c071f9cf318c5c2d1ab94f795e6c19f35c7c202",
       "packages/engine-core/src/pools/spawn-pool-soa.ts": "92ada5ab4a0bf3c5cd6af928c93cb2edea6e30338dce86e533127e79896df967",
       "packages/engine-core/src/pools/spawn-pool-solver.ts": "c039baa85488dace80343791e49ca16991a0c796cdfb0212f555ae6f0fd78731",
+      "packages/engine-core/src/presence/creature-kind.ts": "3d78cde28993e26b1a3f805d3fa2e77837ef8edf9b1c0c0fb80856a1df5a55f9",
+      "packages/engine-core/src/presence/kind.ts": "85910805a6d238474356f5235bb7479c5cf90e278ca0c07193df9862af3285a1",
+      "packages/engine-core/src/presence/presence-system.ts": "bc7f646172c0d3734d98b518746b022004693defd76d9ea09eec147ff67671fc",
+      "packages/engine-core/src/presence/report.ts": "ee50008f715ebea34d1ae2617a1978ee5d98c37fa5ae7dcda3e13bb869ab48d1",
+      "packages/engine-core/src/presence/store.ts": "07f601178c61de856e85587e2c501200d79d7574a2d82d8acc5a86273c66daeb",
       "packages/engine-core/src/preview-world.ts": "f83933f60b289a5fcb5d6d523b4da2e6888e951420d964ed0fa218a15b993360",
       "packages/engine-core/src/procgen/biome-registry.ts": "c604335fcae1bb4c3ef9b10db855efc68dfcd12be69ed9d861bd4cf919c1681e",
       "packages/engine-core/src/procgen/chunk-source.ts": "e5fd4c271958cf75446f4e66fa133b8f996d4bd709681120259f555d7ea8ba4e",
@@ -7824,7 +7850,7 @@
       "packages/engine-core/src/procgen/megafauna.ts": "7df0c86ef6cde761def8e693d9927eaeb99f86a1cc2fb090d31657420b063202",
       "packages/engine-core/src/procgen/prop-shape.ts": "5e0c77127699525a6996c42a5807472caa1b8e70ecaa12402300605e2758e677",
       "packages/engine-core/src/procgen/scatter-spawn.ts": "b518b10ad420308eec95ac7cf64fc7cbffaabf65a723c124bb278b33e030b82b",
-      "packages/engine-core/src/procgen/wild-creatures.ts": "66767edfe4862384263cc8654b23a750f904542d39968743d9061ad446d2ebc7",
+      "packages/engine-core/src/procgen/wild-creatures.ts": "c44f3068a038e7928c4ff7f5f0c50bc18331d7d2df2c71caf85637edad589831",
       "packages/engine-core/src/procgen/wildlife-creatures.ts": "f79c643175b78dce7d3bef835c200b28db356dd85c0b102ee904dbb5af6fb30c",
       "packages/engine-core/src/procgen/wildlife-plan.ts": "e26c37884b5cf3c5d044248dea4fde21b30accaa29aa3ce7324a283ddad6cbd8",
       "packages/engine-core/src/procgen/wildlife-settlements.ts": "cc76ef3eae45ff5efefe3899585703bb4080e6af5de583b3c585ebe75933e27d",
@@ -7841,9 +7867,9 @@
       "packages/engine-core/src/sab-probe-worker.ts": "9cc4eb16d205be55fa6e6f6d38603921888030607d4925d08b3e017864e2aa8a",
       "packages/engine-core/src/sab-store.ts": "4dc6d4fbf0150dac83d9acc558f589d23f36ca91f410b66344c798794b7d57d4",
       "packages/engine-core/src/scale.ts": "10cd9b15a0a6ea75b9a19cd35c3436a63dcb974baef5d91fd558e7e8490f7961",
-      "packages/engine-core/src/scene-spawn.ts": "d8fba30d4056d1cb76cfc185cbc9d38a19c4b5dad722ea9f61882c5752671244",
+      "packages/engine-core/src/scene-spawn.ts": "0be80817826eb10bdea6140a2c04417a44a64954e5fd51fc4ab651ffaa0cb48a",
       "packages/engine-core/src/server-settings.ts": "fcb185d2d418a9b8d2ba308a8322dd560f70dcda7dd556fb3c54a217fe6d11f4",
-      "packages/engine-core/src/server.ts": "9094df28ce8af7d90ffb426161385996562622e6847aa1388c2695d57edc830d",
+      "packages/engine-core/src/server.ts": "110f0b53e90c98bebdbd5edddd7d2e55cdd293e296638b1b21a66399477bcce5",
       "packages/engine-core/src/services.ts": "52aac058c2ad110a7b30134d1ae8a0778d36aefbeea6ad8b32dfb1e1a3c6cc9e",
       "packages/engine-core/src/session.ts": "9fee4bad296a9f3a4d98fee3fd1dd8ba75814b9802c0a0d420aa8621c56f5de5",
       "packages/engine-core/src/sim-worker.ts": "a6dd85d279f8a5370afe4cecd0fc314271d469049c90e51169630980d175aba7",
@@ -7858,7 +7884,7 @@
       "packages/engine-core/src/stats/stat-book.ts": "6a89f5df0aa993fef0884d975ef9b9e0a19f4ff4825ddd01d767c525ed287e04",
       "packages/engine-core/src/stats/stats-system.ts": "f5ade22daecd45f832105320957ee5d2c2e79457469c579635f4b208750f5b65",
       "packages/engine-core/src/stats/telemetry.ts": "2600d42af108e478216f1c308353b24228dfa2542b6fe188560b81b30f831368",
-      "packages/engine-core/src/streaming/chunk-streamer.ts": "7f2cc260189c6c4d917e80afb36513979e2b496f066d1cb999903e64bf796726",
+      "packages/engine-core/src/streaming/chunk-streamer.ts": "8b218ccf6123691d7d48ae187270893a068dddde12a42d6afe7294a5f8ef0973",
       "packages/engine-core/src/strings.ts": "cdf48481b09a601a083e70b3196447efda4b92ea70e85f8202e57561978b0a6e",
       "packages/engine-core/src/system-access.ts": "1839a4535a6747aae20370b33da70b909be82a9ce96c67e69af0774d678a9010",
       "packages/engine-core/src/systems.ts": "edc5d928061f43f6c161b2eb603f98dd68deaaf94eeb0aa2b7b114c1768e65e1",
@@ -7912,7 +7938,7 @@
       "packages/engine-core/src/world/state-recall.ts": "3281fb700a21bb21d18569e5f5d06a5ce1d015280d710bcea69b9df06abe07f5",
       "packages/engine-core/src/world/state-shipper.ts": "94b4779d478da3c38201521c66b9422844d027b0c335378b7876f9e4a444a765",
       "packages/engine-core/src/world/webrpc-transport.ts": "e9b2db279a2943cb81ca2dac28551a4d3fa8e6670c418cb0390b5dc66c3b9c7e",
-      "packages/graphify/src/roles.ts": "5831cbb151a9111e9e5748a4fddd8e5845bc4fedb21da90ee335baa320be2f1d",
+      "packages/graphify/src/roles.ts": "1f686b249b6f43e36f677024ff5d90717ba89ade98e58ccd8fd2c8935867454a",
       "packages/kit-combat/src/abilities.ts": "d472595bf727eb859af83b3efcdaebbbed68da4509734bf54144f80fba99a547",
       "packages/kit-combat/src/blow-rng.ts": "e9850720c07bf72e29d3e05c135f8b1973d24ac810d7c4208b12c8986a50297d",
       "packages/kit-combat/src/body.ts": "7ac23a037af2ad71ab601430dc899ea329200726fbf72588fd7bbc2e34cca442",
@@ -8052,7 +8078,7 @@
       "kind": "archetype",
       "name": "Collider+Structure",
       "objectCount": 11,
-      "source": "packages/engine-core/src/scene-spawn.ts:291"
+      "source": "packages/engine-core/src/scene-spawn.ts:296"
     },
     {
       "components": [
@@ -8069,7 +8095,7 @@
       "kind": "archetype",
       "name": "Spawner",
       "objectCount": 1,
-      "source": "packages/engine-core/src/scene-spawn.ts:515"
+      "source": "packages/engine-core/src/scene-spawn.ts:520"
     },
     {
       "components": [
@@ -8082,7 +8108,7 @@
       "kind": "archetype",
       "name": "Chest+Door+Structure+Vendor",
       "objectCount": 170,
-      "source": "packages/engine-core/src/scene-spawn.ts:290"
+      "source": "packages/engine-core/src/scene-spawn.ts:295"
     },
     {
       "components": [
@@ -8097,7 +8123,7 @@
       "kind": "archetype",
       "name": "Breakable+Structure",
       "objectCount": 1,
-      "source": "packages/engine-core/src/scene-spawn.ts:290"
+      "source": "packages/engine-core/src/scene-spawn.ts:295"
     },
     {
       "addable": false,
@@ -9990,6 +10016,7 @@
       "systems": [
         "reloader",
         "streamer",
+        "presence",
         "collapse"
       ],
       "version": "0.1.0"
@@ -11925,7 +11952,7 @@
       "role": "simulation",
       "simName": "abilities",
       "source": "packages/kit-combat/src/abilities.ts:48",
-      "tickIndex": 18
+      "tickIndex": 19
     },
     {
       "className": "AnimationSystem",
@@ -11938,7 +11965,7 @@
       "role": "simulation",
       "simName": "AnimationSystem",
       "source": "packages/engine-core/src/animation.ts:58",
-      "tickIndex": 12
+      "tickIndex": 13
     },
     {
       "className": "AuctionSystem",
@@ -11951,7 +11978,7 @@
       "role": "infrastructure",
       "simName": "auction",
       "source": "packages/kit-economy/src/auction.ts:54",
-      "tickIndex": 9
+      "tickIndex": 10
     },
     {
       "className": "BodySystem",
@@ -11964,7 +11991,7 @@
       "role": "simulation",
       "simName": "body",
       "source": "packages/kit-combat/src/body.ts:122",
-      "tickIndex": 16
+      "tickIndex": 17
     },
     {
       "className": "BotSystem",
@@ -11977,7 +12004,7 @@
       "role": "simulation",
       "simName": "bots",
       "source": "packages/engine-core/src/bots.ts:67",
-      "tickIndex": 32
+      "tickIndex": 33
     },
     {
       "className": "BreakSystem",
@@ -11990,7 +12017,7 @@
       "role": "simulation",
       "simName": "breaks",
       "source": "packages/kit-economy/src/breaks.ts:101",
-      "tickIndex": 4
+      "tickIndex": 5
     },
     {
       "className": "CharacterSystem",
@@ -12003,7 +12030,7 @@
       "role": "simulation",
       "simName": "character",
       "source": "packages/engine-core/src/systems.ts:218",
-      "tickIndex": 11
+      "tickIndex": 12
     },
     {
       "className": "CharacterBridgeSystem",
@@ -12016,7 +12043,7 @@
       "role": "simulation",
       "simName": "character-bridge",
       "source": "packages/engine-core/src/character-bridge.ts:50",
-      "tickIndex": 28
+      "tickIndex": 29
     },
     {
       "className": "ChestSystem",
@@ -12029,7 +12056,7 @@
       "role": "simulation",
       "simName": "chests",
       "source": "packages/kit-economy/src/chests.ts:54",
-      "tickIndex": 3
+      "tickIndex": 4
     },
     {
       "className": "CivicService",
@@ -12042,7 +12069,7 @@
       "role": "simulation",
       "simName": "civic",
       "source": "packages/kit-logistics/src/civic-service.ts:197",
-      "tickIndex": 37
+      "tickIndex": 38
     },
     {
       "className": "CollapseSystem",
@@ -12055,7 +12082,7 @@
       "role": "simulation",
       "simName": "collapse",
       "source": "packages/engine-core/src/interact/collapse.ts:156",
-      "tickIndex": 5
+      "tickIndex": 6
     },
     {
       "className": "ColliderSystem",
@@ -12068,7 +12095,7 @@
       "role": "simulation",
       "simName": "colliders",
       "source": "packages/engine-core/src/systems.ts:475",
-      "tickIndex": 30
+      "tickIndex": 31
     },
     {
       "className": "CombatSystem",
@@ -12081,7 +12108,7 @@
       "role": "simulation",
       "simName": "combat",
       "source": "packages/kit-combat/src/combat.ts:212",
-      "tickIndex": 22
+      "tickIndex": 23
     },
     {
       "className": "CreatureSystem",
@@ -12094,7 +12121,7 @@
       "role": "simulation",
       "simName": "creatures",
       "source": "packages/engine-core/src/creatures.ts:218",
-      "tickIndex": 31
+      "tickIndex": 32
     },
     {
       "className": "CrowdSystem",
@@ -12107,7 +12134,7 @@
       "role": "simulation",
       "simName": "crowd",
       "source": "packages/engine-core/src/navigation/crowd-system.ts:35",
-      "tickIndex": 33
+      "tickIndex": 34
     },
     {
       "className": "DeathSystem",
@@ -12120,7 +12147,7 @@
       "role": "simulation",
       "simName": "death",
       "source": "packages/kit-combat/src/death.ts:111",
-      "tickIndex": 23
+      "tickIndex": 24
     },
     {
       "className": "DuelSystem",
@@ -12133,7 +12160,7 @@
       "role": "simulation",
       "simName": "duel",
       "source": "packages/kit-combat/src/duel.ts:34",
-      "tickIndex": 21
+      "tickIndex": 22
     },
     {
       "className": "GatheringSystem",
@@ -12146,7 +12173,7 @@
       "role": "simulation",
       "simName": "gathering",
       "source": "packages/kit-economy/src/gathering.ts:79",
-      "tickIndex": 2
+      "tickIndex": 3
     },
     {
       "declared": false,
@@ -12222,7 +12249,7 @@
       "role": "simulation",
       "simName": "integrate",
       "source": "packages/engine-core/src/systems.ts:420",
-      "tickIndex": 27
+      "tickIndex": 28
     },
     {
       "className": "IntentSystem",
@@ -12235,7 +12262,7 @@
       "role": "simulation",
       "simName": "intent",
       "source": "packages/engine-core/src/systems.ts:99",
-      "tickIndex": 36
+      "tickIndex": 37
     },
     {
       "className": "ItemService",
@@ -12248,7 +12275,7 @@
       "role": "simulation",
       "simName": "items",
       "source": "packages/engine-core/src/items/item-service.ts:85",
-      "tickIndex": 10
+      "tickIndex": 11
     },
     {
       "className": "MagicSystem",
@@ -12261,7 +12288,7 @@
       "role": "simulation",
       "simName": "magic",
       "source": "packages/kit-combat/src/magic.ts:149",
-      "tickIndex": 17
+      "tickIndex": 18
     },
     {
       "className": "MasterySystem",
@@ -12274,7 +12301,7 @@
       "role": "simulation",
       "simName": "mastery",
       "source": "packages/kit-progress/src/mastery-system.ts:41",
-      "tickIndex": 13
+      "tickIndex": 14
     },
     {
       "className": "NavigationSystem",
@@ -12287,7 +12314,7 @@
       "role": "simulation",
       "simName": "NavigationSystem",
       "source": "packages/engine-core/src/navigation/system.ts:62",
-      "tickIndex": 25
+      "tickIndex": 26
     },
     {
       "className": "NeedsSystem",
@@ -12300,7 +12327,7 @@
       "role": "simulation",
       "simName": "needs",
       "source": "packages/kit-progress/src/needs-system.ts:25",
-      "tickIndex": 34
+      "tickIndex": 35
     },
     {
       "className": "NavObstacleSystem",
@@ -12313,7 +12340,7 @@
       "role": "simulation",
       "simName": "nav-obstacles",
       "source": "packages/engine-core/src/navigation/obstacle-system.ts:62",
-      "tickIndex": 26
+      "tickIndex": 27
     },
     {
       "className": "PhysicsSystem",
@@ -12326,7 +12353,20 @@
       "role": "simulation",
       "simName": "physics",
       "source": "packages/engine-core/src/systems.ts:680",
-      "tickIndex": 24
+      "tickIndex": 25
+    },
+    {
+      "className": "PresenceSystem",
+      "declared": false,
+      "id": "system:presence",
+      "inRoster": true,
+      "kind": "system",
+      "module": "core",
+      "name": "presence",
+      "role": "infrastructure",
+      "simName": "presence",
+      "source": "packages/engine-core/src/presence/presence-system.ts:71",
+      "tickIndex": 2
     },
     {
       "className": "PropCollisionSystem",
@@ -12339,7 +12379,7 @@
       "role": "simulation",
       "simName": "prop-collision",
       "source": "packages/engine-core/src/prop-collision.ts:198",
-      "tickIndex": 29
+      "tickIndex": 30
     },
     {
       "className": "RulesReloader",
@@ -12365,7 +12405,7 @@
       "role": "simulation",
       "simName": "residents",
       "source": "packages/kit-economy/src/resident-system.ts:156",
-      "tickIndex": 35
+      "tickIndex": 36
     },
     {
       "className": "StaminaSystem",
@@ -12378,7 +12418,7 @@
       "role": "simulation",
       "simName": "stamina",
       "source": "packages/kit-combat/src/stats/stamina-system.ts:36",
-      "tickIndex": 15
+      "tickIndex": 16
     },
     {
       "className": "StatsSystem",
@@ -12391,7 +12431,7 @@
       "role": "simulation",
       "simName": "stats",
       "source": "packages/engine-core/src/stats/stats-system.ts:19",
-      "tickIndex": 14
+      "tickIndex": 15
     },
     {
       "className": "StatusSystem",
@@ -12404,7 +12444,7 @@
       "role": "simulation",
       "simName": "status",
       "source": "packages/kit-combat/src/status.ts:76",
-      "tickIndex": 19
+      "tickIndex": 20
     },
     {
       "className": "ChunkStreamer",
@@ -12416,7 +12456,7 @@
       "name": "streamer",
       "role": "infrastructure",
       "simName": "chunk-streamer",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:157",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:162",
       "tickIndex": 1
     },
     {
@@ -12430,7 +12470,7 @@
       "role": "simulation",
       "simName": "telegraph",
       "source": "packages/kit-combat/src/telegraph.ts:57",
-      "tickIndex": 20
+      "tickIndex": 21
     },
     {
       "className": "TradeSystem",
@@ -12443,7 +12483,7 @@
       "role": "infrastructure",
       "simName": "trade",
       "source": "packages/kit-economy/src/trade.ts:37",
-      "tickIndex": 7
+      "tickIndex": 8
     },
     {
       "className": "VendorSystem",
@@ -12456,7 +12496,7 @@
       "role": "simulation",
       "simName": "vendor",
       "source": "packages/kit-economy/src/vendor.ts:45",
-      "tickIndex": 8
+      "tickIndex": 9
     },
     {
       "className": "WalletSystem",
@@ -12469,7 +12509,7 @@
       "role": "infrastructure",
       "simName": "wallet",
       "source": "packages/kit-economy/src/wallet.ts:24",
-      "tickIndex": 6
+      "tickIndex": 7
     },
     {
       "aliases": [

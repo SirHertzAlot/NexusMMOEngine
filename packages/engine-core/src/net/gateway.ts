@@ -1222,6 +1222,17 @@ export class Gateway {
     return this.tick;
   }
 
+  /** The eids of the joined players' avatars (the presence service's observers, PR1). */
+  playerEids(): number[] {
+    const out: number[] = [];
+    for (const s of this.sessions.values()) {
+      if (s.playerEntity === null) continue;
+      const e = this.world.resolveWireId(s.playerEntity);
+      if (e >= 0) out.push(e);
+    }
+    return out;
+  }
+
   /** Number of sessions (connected + in grace period). */
   clientCount(): number {
     return this.sessions.size;

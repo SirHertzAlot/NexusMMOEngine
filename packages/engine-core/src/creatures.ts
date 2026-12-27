@@ -351,6 +351,11 @@ export class CreatureSystem implements SimSystem {
     return this.brains.keys();
   }
 
+  /** How many creatures are live now. */
+  count(): number {
+    return this.brains.size;
+  }
+
   /** What a creature swings, or null if `e` is not one. */
   weaponOf(e: number): Weapon | null {
     return this.brains.get(e)?.weapon ?? null;
@@ -364,6 +369,28 @@ export class CreatureSystem implements SimSystem {
   /** What creature `e` is doing now (idle, chase, return, flee, warn, raid), or undefined if `e` is not one. */
   modeOf(e: number): string | undefined {
     return this.brains.get(e)?.mode;
+  }
+
+  /** A new pack id (the presence service's packs: members share it and alert each other). */
+  newGroup(): number {
+    return this.nextGroup++;
+  }
+
+  /** Makes creature `e` hungry now: a raider enters raid mode on its next step if a settlement qualifies (presence: a raid wakes it). */
+  makeHungry(e: number): void {
+    const b = this.brains.get(e);
+    if (b) b.hungryAt = 0;
+  }
+
+  /**
+   * Whether creature `e` may go to sleep (presence): idle (not chasing, fleeing, warning, raiding or walking
+   * home) and alive. A hurt creature whose fight is over may sleep: it wakes healed, as it would have healed
+   * while nobody watched. A corpse waiting on its respawn may not (the respawn puts it back first).
+   */
+  isIdleCreature(e: number): boolean {
+    const b = this.brains.get(e);
+    if (!b) return true;
+    return b.mode === "idle" && C.Health.current[e]! > 0;
   }
 
   /** The settlements being raided now (a creature in raid mode is on its way or fighting there), for the townspeople to take cover. */

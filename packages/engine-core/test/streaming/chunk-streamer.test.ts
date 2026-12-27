@@ -340,6 +340,42 @@ describe("ChunkStreamer", () => {
     store.close();
   });
 
+  test("a chunk its contents hold waits to unload, and unloads once released (presence, PR1)", () => {
+    const world = new SimWorld();
+    const store = new ChunkEntityStore(tmpDb());
+    const s = streamer(store, { loadRadius: 1, unloadRadius: 1 });
+    let held = true;
+    const unloaded: string[] = [];
+    s.attachContents(world, {
+      load: () => {},
+      unload: (_w, cx, cz) => void unloaded.push(`${cx},${cz}`),
+      holds: (cx, cz) => held && cx === 1 && cz === 1,
+    });
+    const me = player(world, 8, 8);
+    run(s, world, 1);
+    Transform.px[me] = 20 * SIZE;
+    run(s, world, 10);
+    assert.equal(unloaded.includes("1,1"), false, "held: still loaded well past unloadDelayTicks");
+    assert.equal(unloaded.length, 8, "the others unloaded");
+    held = false;
+    run(s, world, 1);
+    assert.equal(unloaded.includes("1,1"), true, "released: unloads at the next plan");
+    store.close();
+  });
+
+  test("unloadAll ignores holds (an orderly shutdown)", () => {
+    const world = new SimWorld();
+    const store = new ChunkEntityStore(tmpDb());
+    const s = streamer(store, { loadRadius: 1, unloadRadius: 1 });
+    const unloaded: string[] = [];
+    s.attachContents(world, { load: () => {}, unload: (_w, cx, cz) => void unloaded.push(`${cx},${cz}`), holds: () => true });
+    player(world, 8, 8);
+    run(s, world, 1);
+    s.unloadAll(world);
+    assert.equal(unloaded.length, 9);
+    store.close();
+  });
+
   test("rejects an unload radius inside the load radius", () => {
     const store = new ChunkEntityStore(tmpDb());
     assert.throws(() => streamer(store, { loadRadius: 4, unloadRadius: 3 }), /unloadRadius/);

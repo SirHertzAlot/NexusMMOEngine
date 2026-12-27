@@ -82,6 +82,11 @@
       "irPerOp": 13982473,
       "unit": "tick",
       "n": 60
+    },
+    "presence-step": {
+      "irPerOp": 8960858,
+      "unit": "check",
+      "n": 40
     }
   }
 }

@@ -135,6 +135,7 @@ Instruction counts under Valgrind's callgrind, which are repeatable run to run a
 | Prop collision, 5,000 props | 9.1 M per tick |
 | Prop bridge (character controllers) | 1.5 M per tick |
 | Residents | 4.7 M per second |
+| Presence check, 5,000 records, 20 observers walking (2026-12-23, Node 24) | 9.0 M per check |
 | Path batch of 100 | 5.5 M per batch |
 | The tick's own timing bookkeeping, 38 systems | 61 k per tick |
 | One world chunk (procedural) | 68 k per chunk |
@@ -144,6 +145,26 @@ Instruction counts under Valgrind's callgrind, which are repeatable run to run a
 **Measure on a quiet machine.** The counts include threads waiting for each other, so other work on the same cores inflates them. With the root test suite running alongside, `sim-tick-1000` read 18.5 M and 29.1 M, against 15.0 M alone. Run nothing else while `valgrind:perf` runs, and compare an A/B on the same machine rather than against a number from elsewhere.
 
 The timing bookkeeping is the one figure that moved with Node rather than with code: 9.8 k on Node 22 and 61 k on Node 24.21, on the same source. That is still about 20 µs of a 33 ms tick.
+
+### Presence: what sleeping objects save
+
+The presence service (`docs/ARCHITECTURE.md`, Presence) keeps creatures nobody can see out of the world. Measured
+2026-12-23 on the real server with a scratch scene of 400 goblin camps spread over 2 km, 20 idle players and 100
+bots (60 s, two rounds each, `MMO_PRESENCE=0` against the default):
+
+| | Presence off | Presence on |
+|---|---:|---:|
+| Tick avg | 93 ms | 7.6 ms |
+| Tick p99 | 703 ms | 23 ms |
+| Creature systems (creatures, crowd, needs, character-bridge) | 9.5 ms | 1.1 ms |
+| Chunks loaded / live entities at the end | 20,271 / 51,837 | 1,278 / 7,049 |
+| The service itself | — | 0.03 ms |
+
+Most of the saving is not the creatures' own systems: every live creature carries `PlayerIntent`, so the chunk
+streamer loads terrain round it as if it were a player, and prop collision, physics and the character system pay
+for those chunks. A sleeping pack loads nothing. The `presence-step` workload (callgrind, above) is the service's
+own cost under stress: a full budget, observers moving 4 m per check, wakes and sleeps every check; at one check
+every 15 ticks that is about 0.05 ms per tick (0.75 ms per check natively); the real server, with a lighter load, measured 0.03 ms.
 
 ## Persistence
 

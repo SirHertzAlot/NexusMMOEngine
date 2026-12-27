@@ -67,6 +67,11 @@ export interface ChunkNavmeshHook {
 export interface ChunkContentsHook {
   load(sim: SimWorld, cx: number, cz: number): void;
   unload(sim: SimWorld, cx: number, cz: number): void;
+  /**
+   * Whether the contents still need chunk (cx, cz) loaded: its unload waits while this says so (the presence
+   * service's awake creatures stand on it, PR1). An orderly shutdown (unloadAll) ignores it. Default: never.
+   */
+  holds?(cx: number, cz: number): boolean;
 }
 
 /**
@@ -336,7 +341,13 @@ export class ChunkStreamer implements SimSystem {
       }
       const since = this.outOfRangeSince.get(key);
       if (since === undefined) this.outOfRangeSince.set(key, this.tick);
-      else if (this.tick - since >= this.unloadDelayTicks) expired.push(key);
+      else if (this.tick - since >= this.unloadDelayTicks) {
+        if (this.contents?.holds) {
+          const [cx, cz] = unpackChunk(key);
+          if (this.contents.holds(cx, cz)) continue;
+        }
+        expired.push(key);
+      }
     }
     if (expired.length > 0) this.unload(sim, expired);
   }
