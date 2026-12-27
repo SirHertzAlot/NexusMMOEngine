@@ -1337,14 +1337,13 @@ async function main(): Promise<void> {
       },
       store,
     );
+    // The presence summary rides on the scene line: it is what the scene's camps became (no stdio line of its own).
+    const st = presence?.stats();
     console.log(
       `[scene] ${scenes.map((s) => s.name).join(", ")}: ${r.spawned.length} node(s) spawned (${r.spawned.map((s) => `${s.id}=${s.what}`).join(", ")})` +
-        (r.skipped.length > 0 ? `; skipped ${r.skipped.map((s) => `${s.id} (${s.reason})`).join(", ")}` : ""),
+        (r.skipped.length > 0 ? `; skipped ${r.skipped.map((s) => `${s.id} (${s.reason})`).join(", ")}` : "") +
+        (st ? `; presence: ${st.records} record(s) dormant until a player comes near (budget ${st.budgetUnits} units)` : ""),
     );
-    if (presence) {
-      const st = presence.stats();
-      console.log(`[presence] ${st.records} record(s) dormant until a player comes near (budget ${st.budgetUnits} units)`);
-    }
   }
   };
   // Dungeon instances (D4): the gateway's "dungeon" extension starts a
