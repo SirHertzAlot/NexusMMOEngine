@@ -6738,14 +6738,14 @@
       "confidence": "extracted",
       "from": "system:presence",
       "kind": "reads",
-      "source": "packages/engine-core/src/presence/presence-system.ts:224",
+      "source": "packages/engine-core/src/presence/presence-system.ts:252",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:presence",
       "kind": "reads",
-      "source": "packages/engine-core/src/presence/presence-system.ts:224",
+      "source": "packages/engine-core/src/presence/presence-system.ts:252",
       "to": "field:Transform.pz"
     },
     {
@@ -7576,7 +7576,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "4dd86807f192d5c7bfa6faa6cb6da6ae2225c1a2",
+    "builtFromCommit": "074b09a81356b0e05494a36dd656099bd590c56b",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7657,7 +7657,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "d8f1c0e45f6c92e220a36d2ebcfc2618e375a9c57d6852ca7e83c22388d203e7",
+    "graphHash": "8fcac3c0904e8697967d12399a2d137212c1bc5a93ccc9a110bad2beb0a41fc6",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7758,7 +7758,7 @@
       "packages/engine-core/src/components.ts": "92515e1ce29b4d992c7dec7d44cc4498fdb9ba48f1ab7578ce1a348163865e53",
       "packages/engine-core/src/content-root.ts": "0b386684fc818dc8974a18fa88936eeddc839c4f88986493cf46d6a6638cdedf",
       "packages/engine-core/src/crafting/crafting-service.ts": "06d4b5abaf0e208f8a7c885224d3b2e74651b9d9f8066cde5fcf85aef2ecc7c6",
-      "packages/engine-core/src/creatures.ts": "83ccf6fb0586123080132129fe6670b73fa7b01a0957fd532a641c07f043d447",
+      "packages/engine-core/src/creatures.ts": "12d9a75f6b88eb410cee0fd6cdbfdf66f3b4e492b9744945e9b54f86b0cda2db",
       "packages/engine-core/src/data-plane-server.ts": "c1d3739698e4964dd762082aee5663eccde27ef6985b5b38d8e22f8ef1f18521",
       "packages/engine-core/src/delta-apply.ts": "3969aa091e471c3fe1afe8fb788978a37b3a4625e977e70f56d0de0ac54041c1",
       "packages/engine-core/src/dungeons/combat-slot.ts": "beefd106879c91ab6c2e06e4873f0fd411e7ad2ad934dd052c90340f0e29b9c9",
@@ -7838,7 +7838,7 @@
       "packages/engine-core/src/pools/spawn-pool-solver.ts": "c039baa85488dace80343791e49ca16991a0c796cdfb0212f555ae6f0fd78731",
       "packages/engine-core/src/presence/creature-kind.ts": "3d78cde28993e26b1a3f805d3fa2e77837ef8edf9b1c0c0fb80856a1df5a55f9",
       "packages/engine-core/src/presence/kind.ts": "85910805a6d238474356f5235bb7479c5cf90e278ca0c07193df9862af3285a1",
-      "packages/engine-core/src/presence/presence-system.ts": "81431a0bcc825be58b5a3dbb8fe7d6d16635fd9b2342cac7a62376ed4c928a06",
+      "packages/engine-core/src/presence/presence-system.ts": "bc7f646172c0d3734d98b518746b022004693defd76d9ea09eec147ff67671fc",
       "packages/engine-core/src/presence/report.ts": "ee50008f715ebea34d1ae2617a1978ee5d98c37fa5ae7dcda3e13bb869ab48d1",
       "packages/engine-core/src/presence/store.ts": "07f601178c61de856e85587e2c501200d79d7574a2d82d8acc5a86273c66daeb",
       "packages/engine-core/src/preview-world.ts": "f83933f60b289a5fcb5d6d523b4da2e6888e951420d964ed0fa218a15b993360",
@@ -7869,7 +7869,7 @@
       "packages/engine-core/src/scale.ts": "10cd9b15a0a6ea75b9a19cd35c3436a63dcb974baef5d91fd558e7e8490f7961",
       "packages/engine-core/src/scene-spawn.ts": "0be80817826eb10bdea6140a2c04417a44a64954e5fd51fc4ab651ffaa0cb48a",
       "packages/engine-core/src/server-settings.ts": "fcb185d2d418a9b8d2ba308a8322dd560f70dcda7dd556fb3c54a217fe6d11f4",
-      "packages/engine-core/src/server.ts": "a2d7eb616d2da11ae233e9d10d07a05d041e46354612d9f92f1b28f5cccb8e80",
+      "packages/engine-core/src/server.ts": "f6409b7bcf5706a519a01b3e42ab906a9da518a53cd031d7aad5baee5b62cef8",
       "packages/engine-core/src/services.ts": "52aac058c2ad110a7b30134d1ae8a0778d36aefbeea6ad8b32dfb1e1a3c6cc9e",
       "packages/engine-core/src/session.ts": "9fee4bad296a9f3a4d98fee3fd1dd8ba75814b9802c0a0d420aa8621c56f5de5",
       "packages/engine-core/src/sim-worker.ts": "a6dd85d279f8a5370afe4cecd0fc314271d469049c90e51169630980d175aba7",
@@ -12365,7 +12365,7 @@
       "name": "presence",
       "role": "infrastructure",
       "simName": "presence",
-      "source": "packages/engine-core/src/presence/presence-system.ts:66",
+      "source": "packages/engine-core/src/presence/presence-system.ts:71",
       "tickIndex": 2
     },
     {
