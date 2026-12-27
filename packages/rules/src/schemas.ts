@@ -537,13 +537,28 @@ export const IngressSchema = z.strictObject({
  * within enterM of its avatar and drops one only past leaveM (hysteresis).
  * farM is how far a farVisible entity (megafauna, landmarks) is seen.
  * outerEvery (IM7): sectors beyond enterM, kept only by hysteresis, send a delta every that many ticks; absent: every tick.
+ * rings (PR2): a sector whose nearest edge is beyond `beyondM` of the avatar sends every `every` ticks (the last
+ * ring it is beyond wins); `every` is at most 8, the ticks the server keeps to merge. Given, rings replace outerEvery.
+ * noiseFloorM / noiseFloorQuat (PR2): a transform whose position moved less than noiseFloorM on every axis and whose
+ * rotation moved less than noiseFloorQuat in every quaternion component has not changed (0 turns the floor off).
  */
+export const InterestRingSchema = z.strictObject({
+  beyondM: z.number().min(0),
+  every: z.number().int().min(1).max(8),
+});
+
 export const InterestSchema = z
   .strictObject({
     enterM: z.number().positive().default(96),
     leaveM: z.number().positive().default(128),
     farM: z.number().positive().default(400),
     outerEvery: z.number().int().positive().optional(),
+    rings: z
+      .array(InterestRingSchema)
+      .refine((rs) => rs.every((r, i) => i === 0 || r.beyondM > rs[i - 1].beyondM), { message: "rings must be in increasing beyondM" })
+      .optional(),
+    noiseFloorM: z.number().min(0).default(0.001),
+    noiseFloorQuat: z.number().min(0).default(0.001),
   })
   .refine((r) => r.leaveM >= r.enterM, { message: "leaveM must be at least enterM" });
 

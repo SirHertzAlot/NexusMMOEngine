@@ -2,5 +2,11 @@
   "enterM": 96,
   "leaveM": 128,
   "farM": 400,
-  "outerEvery": 3
+  "rings": [
+    { "beyondM": 32, "every": 2 },
+    { "beyondM": 64, "every": 4 },
+    { "beyondM": 96, "every": 8 }
+  ],
+  "noiseFloorM": 0.001,
+  "noiseFloorQuat": 0.001
 }
