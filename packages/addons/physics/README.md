@@ -139,6 +139,25 @@ or a negative `halfHeight`. `removeCharacter(id)` is idempotent.
   `characterCount()` reports how many characters are present.
 - Where the capsule meets a surface, Jolt keeps it about 0.02 m clear (its contact
   padding). The settings are Jolt's defaults.
+- `followCharacters(ids, targets, count, dt, teleport, out)` is the engine's
+  per-tick pass: it moves each character toward its target as
+  `setCharacterVelocity` then `updateCharacter` would (see `index.d.ts`).
+- **A settled character is not swept again** (PF9). `followCharacters` keeps what
+  each character's last sweep was given and where it ended. When a call repeats
+  it exactly (the same target and step, and the character still where that sweep
+  left it), the sweep before that agreed, no static body, terrain tile or ragdoll
+  was added or removed since, and every non-static body within the character's
+  reach has the same position, rotation and velocities, it returns the stored
+  position without running Jolt. A character with a dynamic body within reach
+  is always swept: Jolt's update pushes a dynamic body the capsule touches, and
+  a reused sweep would leave the push out. Jolt is deterministic, so the sweep would have
+  returned exactly that. Any single call (`setCharacterVelocity`,
+  `updateCharacter`) or re-adding the character forgets it. `followStats()`
+  counts the sweeps run and reused. The test in `test/character-virtual.test.js`
+  moves the same characters through one world with the batch and another with
+  the single calls, on bumpy terrain, with a box appearing on one and a moving
+  body pushing another, and checks every position bit for bit; the test after it
+  checks the dynamic-body rule.
 - **Not yet covered:** the engine does not use characters yet (kinematic walkers
   still move on the JS side), and the API exposes no slope, step or ground
   settings.

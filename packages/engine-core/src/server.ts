@@ -211,6 +211,10 @@ import { hasComponent } from "bitecs";
 import { CharacterRef, God, Health, Transform } from "./components.js";
 import { expandPrefabs, worldNodes } from "@mmo-engine/scene";
 import { loadPrefabs, loadScenes, spawnSceneOnBoot } from "./scene-spawn.js";
+import { PresenceSystem, presenceObservers } from "./presence/presence-system.js";
+import { addCreaturePack, createCreatureKind } from "./presence/creature-kind.js";
+import { presenceReport } from "./presence/report.js";
+import type { AdminExtension } from "./net/extension.js";
 import type { SceneDoc } from "@mmo-engine/scene";
 import { editedPack, loadServerRoster, type ServerRoster } from "./species-roster.js";
 import { EMPTY_CRAFTING_RULES, loadCraftingRules, type CraftingRules } from "@mmo-engine/crafting";
@@ -983,6 +987,7 @@ async function main(): Promise<void> {
           isCreature: (e) => creaturesOf().isCreature(e),
           spawnPack: (sim, k, x, z, size, spread) => creaturesOf().spawnPack(sim, k, x, z, size ?? editedPack(speciesRoster, k), spread),
         },
+        packSizeOf: (k) => editedPack(speciesRoster, k),
         seed: ecologySeed32(worldSeed),
         chunkWorldSize: CHUNK_SIZE,
         biomeAt,
@@ -999,12 +1004,14 @@ async function main(): Promise<void> {
       // The chunks already loaded spawn their packs on attach, which needs the creature system: that is
       // assembled below, so the hook goes on once it is (startWild).
       startWild = () => {
+        // With the presence service, the packs are its records: a chunk's packs sleep until a player comes near (PR1).
+        if (presence?.kindById("creature")) wild.usePresence(presence);
         streamer.attachContents(sim, wild);
         const kinds = new Set(Object.values(biomes.biomes).flatMap((b) => b.creatures.table.map((c) => c.kind)));
         const waiting = [...kinds].filter((k) => !(k in game.rules.creatures.creatures));
         const st = wild.stats();
         console.log(
-          `[biomes] wild packs on: ${st.packs} pack(s), ${st.creatures} creature(s) round the spawn area` +
+          `[biomes] wild packs on: ${st.packs} pack(s), ${st.creatures} creature(s)${presence?.kindById("creature") ? `, ${st.spawned} pack(s) recorded` : ""} round the spawn area` +
             (waiting.length > 0 ? `; no creature rules yet for ${waiting.join(", ")}` : ""),
         );
       };
@@ -1293,6 +1300,7 @@ async function main(): Promise<void> {
       {
         sim,
         creatures: creaturesOf(),
+        presence: presence?.kindById("creature") ? { addPack: (key, kind, x, z, size) => addCreaturePack(presence, key, kind, x, z, { size }) } : undefined,
         table: () => loadScatterContent().table,
         scale,
         bounds: fs.existsSync(ART_CATALOG) ? catalogBounds(ART_CATALOG) : undefined,
@@ -1329,9 +1337,12 @@ async function main(): Promise<void> {
       },
       store,
     );
+    // The presence summary rides on the scene line: it is what the scene's camps became (no stdio line of its own).
+    const st = presence?.stats();
     console.log(
       `[scene] ${scenes.map((s) => s.name).join(", ")}: ${r.spawned.length} node(s) spawned (${r.spawned.map((s) => `${s.id}=${s.what}`).join(", ")})` +
-        (r.skipped.length > 0 ? `; skipped ${r.skipped.map((s) => `${s.id} (${s.reason})`).join(", ")}` : ""),
+        (r.skipped.length > 0 ? `; skipped ${r.skipped.map((s) => `${s.id} (${s.reason})`).join(", ")}` : "") +
+        (st ? `; presence: ${st.records} record(s) dormant until a player comes near (budget ${st.budgetUnits} units)` : ""),
     );
   }
   };
@@ -1515,6 +1526,20 @@ async function main(): Promise<void> {
    * meant.
    */
   const lessonTermsOf = (): LessonTerms | null => (moduleCtx.stores?.lessonTerms as LessonTerms | undefined) ?? null;
+  // The presence service (PR1): objects nobody can see sleep. MMO_PRESENCE=0 turns it off (scene packs spawn at boot as before).
+  const presenceOn = process.env.MMO_PRESENCE !== "0";
+  let gwRef: Gateway | null = null;
+  const presence = presenceOn
+    ? new PresenceSystem({
+        rules: game.rules.presence,
+        interest: game.rules.interest,
+        observers: () => presenceObservers(gwRef?.playerEids() ?? [], creaturesRef?.bots?.entities ?? [], game.rules.presence.botsObserve),
+        tickHz: 30,
+        meta: store,
+        // Nothing wakes over a chunk that is not loaded (its terrain colliders are in once it is).
+        groundReady: (x, z) => streamer.isLoaded(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)),
+      })
+    : null;
   const assembled = await assembleServerSystems({
     modulesDir: GAME.paths.modulesDir,
     setFile: GAME.paths.modulesSetFile,
@@ -1522,6 +1547,7 @@ async function main(): Promise<void> {
       core: {
         reloader,
         streamer,
+        presence: presence ?? { name: "presence", step: () => {} },
         collapse,
       },
     },
@@ -1571,6 +1597,19 @@ async function main(): Promise<void> {
         crowd: services.optional("crowd") ?? null,
       }
     : null;
+  if (presence && creatureSystem) {
+    presence.registerKind(createCreatureKind({
+      creatures: creatureSystem,
+      rules: game.rules.creatures.creatures,
+      settlements: () => wildlifeSettlements,
+      timeOfDay: (tick) => (dayClock ? timeOfDayAt(dayClock, tick, 30) : null),
+      tickHz: 30,
+      legSeconds: game.rules.presence.creatureLegSeconds,
+      raidRescanSeconds: game.rules.creatures.ai.raidRescanSeconds,
+      wakeRadiusM: (far) => presence.defaultWakeRadiusM(far),
+    }));
+    presence.clearPrevious(sim);
+  }
   (startWild as (() => void) | null)?.();
   // Physics domain (slice 8): the streamer holds a chunk back until its
   // terrain colliders are in, so this one the server cannot do without.
@@ -1760,6 +1799,24 @@ async function main(): Promise<void> {
   // E3b: with MMO_EDGE=1 the players' sockets are the edge's, relayed over the core channel (started below).
   const toEdge: { push: EdgePush } = { push: () => {} };
   const edgeRelay = EDGE_MODE ? new ChannelTransport((type, payload) => toEdge.push(type, payload), coreChannelPort()) : null;
+  // The play debugger's presence panel (PR1): `presence` in the console answers the threshold report.
+  const presenceConsole: AdminExtension | null = presence
+    ? {
+        kind: "presence",
+        onMessage: () => {},
+        adminCommand: "presence",
+        runAdminCommand: () => ({
+          ok: true,
+          message: JSON.stringify(presenceReport({
+            stats: presence.stats(),
+            timings: gwRef?.getTickTimings().systems ?? [],
+            kinds: presence.registeredKinds(),
+            thresholdMs: game.rules.presence.reportThresholdMs,
+            entitiesOf: (sys) => (sys === "creatures" && creaturesRef ? creaturesRef.creatures.count() : undefined),
+          })),
+        }),
+      }
+    : null;
   const gw: Gateway = new Gateway({
     authRateLimit: {
       maxFailures: Number(process.env.MMO_AUTH_RATE_LIMIT_MAX ?? 100),
@@ -1807,7 +1864,7 @@ async function main(): Promise<void> {
     systems: assembled.systems,
     // Each one is here only while its module is: an absent extension is a
     // feature the gateway answers "unsupported" for, not a null to guard.
-    extensions: [quests, dungeons, craftingService, civic].filter((x): x is NonNullable<typeof x> => x !== null),
+    extensions: [quests, dungeons, craftingService, civic, presenceConsole].filter((x): x is NonNullable<typeof x> => x !== null),
     ...(itemsRef ? { items: itemsRef } : {}),
     // Players spawn standing on the terrain (a baked world's ground is
     // anywhere from a swamp floor below 0 to mountain tops).
@@ -1860,6 +1917,7 @@ async function main(): Promise<void> {
       loadedTileBounds: () => chunkNavmeshRef!.bounds(),
     }),
   });
+  gwRef = gw;
 
   // ---- periodic persistence (every SAVE_EVERY_TICKS server ticks) --------
   let nextSaveTick =
@@ -1951,6 +2009,8 @@ async function main(): Promise<void> {
     gw.saveCharacters();
     if (gw.serverTick >= nextSaveTick) {
       const result = store.saveWorld(gw.serverTick, sim);
+      // The snapshot holds exactly what is live now: the presence list shrinks to match (PR1).
+      presence?.onSaved(sim);
       try {
         saveSpawnPoolToDisk(respawnPoolPath, respawnPool);
       } catch (err) {
@@ -2020,6 +2080,7 @@ async function main(): Promise<void> {
   installShutdownHook(store, () => ({ tick: gw.serverTick, sim }), {
     onSaved: (result, signal) => {
       logServerShutdownSave(worldLog, signal, result.tick);
+      presence?.onSaved(sim);
       try {
         saveSpawnPoolToDisk(respawnPoolPath, respawnPool);
       } catch {

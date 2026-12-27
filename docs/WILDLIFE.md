@@ -86,6 +86,23 @@ over a generated one.
 6. `behavior.size` also scales reach but not the physics capsule, so a megafauna collides like a person.
 7. The editor (below).
 - `npm run wildlife:plan` still places the same animals as static ambient props.
+## Dormancy: packs nobody can see
+
+With the presence service on (the default; `MMO_PRESENCE=0` turns it off), a wild pack or a scene's creature
+node is a record until a player comes near, not a set of creatures. When it wakes, its members are placed by a
+formula (`creaturePlacement`, `src/presence/creature-kind.ts`), so the pack is where its day would have taken it:
+
+- outside its activity hours (`behavior.activity`: diurnal, nocturnal, crepuscular, cathemeral) it is asleep at
+  home, each member at its pack offset;
+- otherwise it is part-way along a walk: legs of `creatureLegSeconds` (180 s) between seeded points within
+  `behavior.wanderM` of home.
+
+Woken creatures start at full health with fresh needs (never starving, never asleep at noon). A pack sleeps again
+only when every player is well out of range and all its members are idle and alive, so a chase is never cut
+short; a creature hurt in a fight that is over wakes healed next time, and a dead one waits for its respawn. A raider is woken without anyone near once it is hungry (`behavior.raid.hungerSeconds`) and a settlement of
+`minStructures` lies within `rangeM`: the raid happens whether or not a player is there to see it. Chunk unloads
+never drop a pack. Numbers: `content/rules/presence.json`; design: `docs/ARCHITECTURE.md` (Presence).
+
 ## The pyramid (why the ratios)
 
 Counted by individuals per biome (groups x mean group size, `biomeCounts`):

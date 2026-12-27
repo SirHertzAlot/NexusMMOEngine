@@ -75,6 +75,20 @@ describe("gateway: needs and skills on the stats message", () => {
     const next = statsOf(c).at(-1)!;
     assert.equal(next.needs!.hunger, 99);
     assert.deepEqual(next.skills!.find((k) => k.id === "swimming"), { id: "swimming", name: "Swimming", family: "body", value: 12.3, peak: 12.3 });
+
+    // A skill moving a tenth on its own, meters and stats untouched, goes out too.
+    sheet.value[swim] = 12.41;
+    gw.frame((now += 50));
+    await until(() => statsOf(c).length === count + 2);
+    assert.equal(statsOf(c).at(-1)!.skills!.find((k) => k.id === "swimming")!.value, 12.4);
+    // And a stat changing alone (a new sheet version) does as well.
+    for (let i = 0; i < 3; i++) gw.frame((now += 50));
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(statsOf(c).length, count + 2, "nothing moved: nothing sent");
+    const stat = world.stats.sheet(eid)!.find((l) => !l.attribute)!;
+    world.stats.setBase(eid, stat.id, stat.base + 1);
+    gw.frame((now += 50));
+    await until(() => statsOf(c).length === count + 3);
     await c.close();
   });
 });

@@ -224,6 +224,10 @@ void mj_character_follow(mj_physics_world_t *world, int count,
                          double teleport, float *out);
 int mj_character_count(mj_physics_world_t *world);
 
+/* Sweeps run and sweeps reused by mj_character_follow since the world began
+ * (PF9): out2[0] swept, out2[1] reused. */
+void mj_character_follow_stats(mj_physics_world_t *world, double *out2);
+
 #ifdef __cplusplus
 }
 #endif

@@ -19,11 +19,11 @@ export interface PanelStart {
 
 export interface DebuggerLayout {
   hidden: boolean;
-  panels: Record<"status" | "perf" | "tools" | "selection" | "interest" | "residents" | "controls", PanelStart>;
+  panels: Record<"status" | "perf" | "tools" | "selection" | "interest" | "residents" | "presence" | "controls", PanelStart>;
 }
 
 /** Panel ids, in the order the dev menu lists them. */
-export const DEBUGGER_PANELS = ["status", "perf", "tools", "selection", "interest", "residents", "controls"] as const;
+export const DEBUGGER_PANELS = ["status", "perf", "tools", "selection", "interest", "residents", "presence", "controls"] as const;
 
 const MARGIN = 12;
 
@@ -42,6 +42,8 @@ export function debuggerLayoutDefaults(vp: { width: number; height: number }): D
       interest: panel(MARGIN, Math.max(MARGIN, vp.height - 260), 220, false),
       // Residents (RS3): each town's tier and who stands in the world, closed until asked for.
       residents: panel(MARGIN + 232, Math.max(MARGIN, vp.height - 260), 300, false),
+      // Presence (PR1): what sleeps, what is awake, and the costly systems no kind manages yet; closed until asked for.
+      presence: panel(Math.min(MARGIN + 544, right(320)), Math.max(MARGIN, vp.height - 260), 320, false),
       controls: panel(right(380), Math.max(MARGIN, vp.height - 120), 380, false),
     },
   };

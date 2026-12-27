@@ -21,6 +21,9 @@
 
 #include "physics_c_api.h"
 
+#include <cmath>
+#include <cstring>
+
 #include <Jolt/Jolt.h>
 
 #include <Jolt/Core/Factory.h>
@@ -32,6 +35,8 @@
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
+#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseQuery.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
 #include <Jolt/Physics/Collision/ShapeFilter.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
@@ -316,6 +321,7 @@ struct mj_physics_world {
                 const uint8_t *motion_type, const uint8_t *layer,
                 const float *pos, const float *quat, const float *lin_vel,
                 const float *ang_vel) {
+    ++mGeometryRevision; // PF9: settled characters sweep again
     JPH::BodyInterface &bi = mSystem->GetBodyInterface();
     int dropped = 0;
     for (int i = 0; i < n; ++i) {
@@ -388,6 +394,7 @@ struct mj_physics_world {
   }
 
   void removeBodies(int n, const uint64_t *entity_ids) {
+    ++mGeometryRevision; // PF9: settled characters sweep again
     JPH::BodyInterface &bi = mSystem->GetBodyInterface();
     for (int i = 0; i < n; ++i) {
       auto it = mBodies.find(entity_ids[i]);
@@ -494,6 +501,7 @@ struct mj_physics_world {
   // (origin_x, 0, origin_z + (side-1)*spacing).
   bool addTerrain(uint64_t key, float origin_x, float origin_z, float spacing,
                   int side, const float *samples, float friction) {
+    ++mGeometryRevision; // PF9: settled characters sweep again
     if (side < 4 || (side & 1) != 0 || !(spacing > 0.0f) || samples == nullptr)
       return false;
     removeTerrain(key); // replace: a sculpted chunk re-adds its tile
@@ -527,6 +535,7 @@ struct mj_physics_world {
   }
 
   void removeTerrain(uint64_t key) {
+    ++mGeometryRevision; // PF9: settled characters sweep again
     auto it = mTerrain.find(key);
     if (it == mTerrain.end())
       return;
@@ -555,6 +564,7 @@ struct mj_physics_world {
   }
 
   int addRagdolls(int n, const uint64_t *ids, int rig_kind, const float *pos) {
+    ++mGeometryRevision; // PF9: settled characters sweep again
     if (rig_kind != MJ_RAGDOLL_FULL && rig_kind != MJ_RAGDOLL_LIGHT) {
       return MJ_RAGDOLL_BAD_KIND;
     }
@@ -605,6 +615,7 @@ struct mj_physics_world {
   }
 
   void removeRagdolls(int n, const uint64_t *ids) {
+    ++mGeometryRevision; // PF9: settled characters sweep again
     for (int i = 0; i < n; ++i) {
       auto it = mRagdolls.find(ids[i]);
       if (it == mRagdolls.end()) {
@@ -726,18 +737,24 @@ struct mj_physics_world {
     mCharacters.emplace(
         id, new JPH::CharacterVirtual(&settings, JPH::RVec3(x, y, z),
                                       JPH::Quat::sIdentity(), mSystem.get()));
+    mFollowMemo.erase(id);
     return true;
   }
 
-  void removeCharacter(uint64_t id) { mCharacters.erase(id); }
+  void removeCharacter(uint64_t id) {
+    mCharacters.erase(id);
+    mFollowMemo.erase(id);
+  }
 
   void setCharacterVelocity(uint64_t id, float vx, float vy, float vz) {
+    mFollowMemo.erase(id); // moved outside the batch: its memo no longer holds
     auto it = mCharacters.find(id);
     if (it != mCharacters.end())
       it->second->SetLinearVelocity(JPH::Vec3(vx, vy, vz));
   }
 
   void updateCharacter(uint64_t id, float dt, float gx, float gy, float gz) {
+    mFollowMemo.erase(id);
     auto it = mCharacters.find(id);
     if (it == mCharacters.end() || !(dt > 0.0f))
       return;
@@ -799,12 +816,46 @@ struct mj_physics_world {
         continue;
       }
       if (dt > 0.0) {
+        // PF9: a settled character is not swept again. When this call repeats
+        // the last one exactly (target, step, start position) and nothing it
+        // could touch has changed, Jolt, being deterministic, would return
+        // the same position: reuse it. "Settled" means the last sweep, from
+        // the same inputs, ended where it began; a character still converging
+        // (or cycling by a hair, as a few do on a height field) keeps sweeping.
+        FollowMemo &m = mFollowMemo[ids[i]];
+        const double tx = targets[3 * i], ty = targets[3 * i + 1], tz = targets[3 * i + 2];
+        const bool repeat = m.valid && m.tx == tx && m.ty == ty && m.tz == tz &&
+                            m.dt == dtf && m.revision == mGeometryRevision &&
+                            m.result == p;
+        uint64_t near = 0;
+        bool pushes = false;
+        if (repeat) {
+          near = nearbyMotion(c, std::sqrt(dx * dx + dy * dy + dz * dz), bp_filter, layer_filter, pushes);
+          if (m.settled && !pushes && near == m.near) {
+            ++mFollowReused;
+            o[0] = p.GetX();
+            o[1] = p.GetY();
+            o[2] = p.GetZ();
+            continue;
+          }
+        }
         c.SetLinearVelocity(JPH::Vec3(static_cast<float>(dx / dt),
                                       static_cast<float>(dy / dt),
                                       static_cast<float>(dz / dt)));
         if (dtf > 0.0f)
           c.Update(dtf, JPH::Vec3(0.0f, 0.0f, 0.0f), bp_filter, layer_filter,
                    body_filter, shape_filter, *mTempAllocator);
+        ++mFollowSwept;
+        const JPH::RVec3 r = c.GetPosition();
+        m.settled = repeat && !pushes && near == m.near && r == p && dtf > 0.0f;
+        m.valid = true;
+        m.tx = tx;
+        m.ty = ty;
+        m.tz = tz;
+        m.dt = dtf;
+        m.revision = mGeometryRevision;
+        m.near = near;
+        m.result = r;
       }
       const JPH::RVec3 q = c.GetPosition();
       o[0] = q.GetX();
@@ -815,7 +866,85 @@ struct mj_physics_world {
 
   int characterCount() const { return static_cast<int>(mCharacters.size()); }
 
+  // Sweeps run and sweeps reused by followCharacters since the world began.
+  void followStats(double *out2) const {
+    out2[0] = static_cast<double>(mFollowSwept);
+    out2[1] = static_cast<double>(mFollowReused);
+  }
+
 private:
+  // PF9: what followCharacters remembers of a character's last sweep.
+  struct FollowMemo {
+    bool valid = false;
+    bool settled = false;
+    double tx = 0, ty = 0, tz = 0;
+    float dt = 0;
+    uint64_t revision = 0;
+    uint64_t near = 0;
+    JPH::RVec3 result = JPH::RVec3::sZero();
+  };
+
+  static uint64_t mix(uint64_t h) {
+    h ^= h >> 33;
+    h *= 0xff51afd7ed558ccdULL;
+    h ^= h >> 33;
+    h *= 0xc4ceb9fe1a85ec53ULL;
+    h ^= h >> 33;
+    return h;
+  }
+
+  static uint64_t bitsOf(float f) {
+    uint32_t u;
+    std::memcpy(&u, &f, sizeof u);
+    return u;
+  }
+
+  // A fingerprint of every non-static body the character could reach this
+  // step: its id, position, rotation and velocities, combined so the order
+  // the broad phase returns them in does not matter. Static bodies and
+  // terrain only change by being added or removed (mGeometryRevision).
+  // `pushes` is set when one of them is dynamic: the character's update
+  // pushes a dynamic body it touches (an impulse), so its sweep is never
+  // reused there.
+  uint64_t nearbyMotion(const JPH::CharacterVirtual &c, double reach,
+                        const JPH::BroadPhaseLayerFilter &bp_filter,
+                        const JPH::ObjectLayerFilter &layer_filter,
+                        bool &pushes) const {
+    JPH::AABox box = c.GetShape()->GetWorldSpaceBounds(
+        c.GetCenterOfMassTransform(), JPH::Vec3::sOne());
+    box.ExpandBy(JPH::Vec3::sReplicate(0.5f + static_cast<float>(reach)));
+    JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
+    mSystem->GetBroadPhaseQuery().CollideAABox(box, hits, bp_filter, layer_filter);
+    const JPH::BodyLockInterfaceNoLock &locks = mSystem->GetBodyLockInterfaceNoLock();
+    uint64_t sum = 0x9e3779b97f4a7c15ULL;
+    for (const JPH::BodyID &id : hits.mHits) {
+      JPH::BodyLockRead lock(locks, id);
+      if (!lock.Succeeded())
+        continue;
+      const JPH::Body &b = lock.GetBody();
+      if (b.IsStatic())
+        continue;
+      if (b.IsDynamic())
+        pushes = true;
+      uint64_t h = mix(id.GetIndexAndSequenceNumber());
+      const JPH::RVec3 pos = b.GetPosition();
+      const JPH::Quat rot = b.GetRotation();
+      const JPH::Vec3 lv = b.GetLinearVelocity(), av = b.GetAngularVelocity();
+      const float f[13] = {static_cast<float>(pos.GetX()), static_cast<float>(pos.GetY()),
+                           static_cast<float>(pos.GetZ()), rot.GetX(), rot.GetY(), rot.GetZ(),
+                           rot.GetW(), lv.GetX(), lv.GetY(), lv.GetZ(), av.GetX(), av.GetY(), av.GetZ()};
+      for (float v : f)
+        h = mix(h ^ bitsOf(v));
+      sum += h; // commutative: the set, not the order
+    }
+    return sum;
+  }
+
+  std::unordered_map<uint64_t, FollowMemo> mFollowMemo;
+  uint64_t mGeometryRevision = 1;
+  uint64_t mFollowSwept = 0;
+  uint64_t mFollowReused = 0;
+
   BPLayerInterfaceImpl mBroadPhaseLayerInterface;
   ObjectVsBroadPhaseLayerFilterImpl mObjectVsBroadPhaseLayerFilter;
   ObjectLayerPairFilterImpl mObjectLayerPairFilter;
@@ -1049,6 +1178,13 @@ void mj_character_follow(mj_physics_world_t *world, int count,
 
 int mj_character_count(mj_physics_world_t *world) {
   return world == nullptr ? 0 : world->characterCount();
+}
+
+void mj_character_follow_stats(mj_physics_world_t *world, double *out2) {
+  if (world != nullptr)
+    world->followStats(out2);
+  else
+    out2[0] = out2[1] = 0.0;
 }
 
 } // extern "C"

@@ -66,6 +66,12 @@ async function navWorld(size) {
   return backend;
 }
 
+/** Transform access for workloads whose run() has no setup scope (filled by the first setup that loads core). */
+let TRANSFORM = null;
+const C_px = (e) => TRANSFORM.px[e];
+const C_pz = (e) => TRANSFORM.pz[e];
+const C_set = (e, x, z) => { TRANSFORM.px[e] = x; TRANSFORM.pz[e] = z; };
+
 export const WORKLOADS = {
   /** The engine's tick on its benchmark world (sim.ts): 1,000 entities, intents, movement, a delta per tick. */
   "sim-tick-1000": {
@@ -391,6 +397,66 @@ export const WORKLOADS = {
     },
   },
 
+  /**
+   * The presence service (PR1): one check over 5,000 dormant records in a 2 km square with 20
+   * observers walking through it (wakes, sleeps, the budget and the grid; a bare entity per member,
+   * so this measures the service, not the creatures it would spawn).
+   */
+  "presence-step": {
+    n: 40, warm: 10, unit: "check",
+    async setup() {
+      const C = await core();
+      const { addComponent } = await import("bitecs");
+      const { PresenceSystem } = await import(pathToFileURL(join(root, "packages/engine-core/dist/src/presence/presence-system.js")).href);
+      const { engineDefaults } = await import(pathToFileURL(join(root, "packages/rules/dist/src/index.js")).href);
+      TRANSFORM = C.Transform;
+      const rules = { ...engineDefaults().presence, everyTicks: 1, stillnessSeconds: 0 };
+      const sim = new C.SimWorld();
+      const observers = [];
+      const prng = mulberry32(23);
+      for (let i = 0; i < 20; i++) {
+        const e = sim.spawn();
+        addComponent(sim.ecs, C.Transform, e);
+        C.Transform.px[e] = prng() * 2000; C.Transform.pz[e] = prng() * 2000; C.Transform.qw[e] = 1;
+        observers.push({ e, dx: (prng() - 0.5) * 8, dz: (prng() - 0.5) * 8 });
+      }
+      const presence = new PresenceSystem({
+        rules, interest: { enterM: 96, leaveM: 128, farM: 400 }, observers: () => observers.map((o) => o.e), tickHz: 30, capacity: 8192,
+      });
+      presence.registerKind({
+        id: "bare", costUnits: 1, systems: [],
+        wakeRadiusM: () => presence.defaultWakeRadiusM(false),
+        isIdle: () => true,
+        wake(w, store, r) {
+          const out = [];
+          for (let m = 0; m < store.members[r]; m++) {
+            const e = w.spawn();
+            addComponent(w.ecs, C.Transform, e);
+            C.Transform.px[e] = store.homeX[r]; C.Transform.pz[e] = store.homeZ[r]; C.Transform.qw[e] = 1;
+            out.push(e);
+          }
+          return out;
+        },
+        sleep(w, _s, _r, eids) { for (const e of eids) w.despawn(e); },
+      });
+      for (let i = 0; i < 5000; i++) presence.add("bare", "r" + i, prng() * 2000, prng() * 2000, i, 1 + (i % 4));
+      return { sim, presence, observers, tick: 0 };
+    },
+    run(s) {
+      s.tick++;
+      for (const o of s.observers) {
+        // Walk, bouncing off the square's edges: records wake ahead and sleep behind.
+        let x = C_px(o.e) + o.dx, z = C_pz(o.e) + o.dz;
+        if (x < 0 || x > 2000) { o.dx = -o.dx; x = C_px(o.e) + o.dx; }
+        if (z < 0 || z > 2000) { o.dz = -o.dz; z = C_pz(o.e) + o.dz; }
+        C_set(o.e, x, z);
+      }
+      s.sim.beginTick(s.tick);
+      s.presence.step(s.sim, 1 / 30);
+      s.sim.endTick();
+    },
+  },
+
   /** Detour: a batch of 100 paths round the pillars. */
   "paths-batch-100": {
     n: 20, warm: 5, unit: "batch",
@@ -488,7 +554,104 @@ export const WORKLOADS = {
       s.encode(s.payload);
     },
   },
+
+  /**
+   * The gateway's whole tick for 100 signed-in players (PF8): their intents
+   * read off the socket, the systems, the delta, and every per-player
+   * message (stats, skills, body, mana) checked and sent. The sockets are
+   * in memory, so this counts the gateway's work and none of the kernel's.
+   */
+  "gateway-tick-100": {
+    n: 60, warm: 30, unit: "tick",
+    setup() {
+      return gatewayTick(100);
+    },
+    run(s) {
+      s.tick();
+    },
+  },
 };
+
+/** An in-memory transport: sockets that count what they are sent, and hand the gateway what a client says. */
+class MemSocket {
+  remoteIp = "127.0.0.1";
+  isOpen = true;
+  bytes = 0;
+  frames = [];
+  keep = true;
+  on = null;
+  send(b) {
+    this.bytes += b.length;
+    if (this.keep) this.frames.push(b);
+  }
+  close() {
+    this.isOpen = false;
+  }
+  listen(on) {
+    this.on = on;
+  }
+  subscribe() {}
+  unsubscribe() {}
+}
+
+async function gatewayTick(players) {
+  const C = await core();
+  const P = await import(pathToFileURL(join(root, "packages/protocol/dist/src/index.js")).href);
+  const { loadRules } = await import(pathToFileURL(join(root, "packages/rules/dist/src/index.js")).href);
+  const { MasterySystem } = await import(pathToFileURL(join(root, "packages/kit-progress/dist/src/mastery-system.js")).href);
+  // A cheap argon2id hash (the parameters live in the hash): 100 sign-ins in setup, not minutes of them.
+  const argon2 = createRequire(join(root, "packages/engine-core/package.json"))("argon2");
+  const hash = await argon2.hash("perf-password", { type: argon2.argon2id, memoryCost: 1024, timeCost: 1, parallelism: 1 });
+  const credentialStore = { findUser: async (username) => ({ username, passwordHash: hash }), createUser: async () => {} };
+  const rules = loadRules(join(root, "content/rules"));
+  let now = 1_000_000;
+  const transport = {
+    kind: "ws",
+    handlers: null,
+    async listen(_port, handlers) {
+      this.handlers = handlers;
+      return 0;
+    },
+    async close() {},
+    publish() {},
+  };
+  const world = new C.SimWorld({ stats: rules.stats });
+  const mastery = new MasterySystem(rules.skills, () => now);
+  const gw = new C.Gateway({
+    clock: () => now, disconnectGraceMs: 60_000, credentialStore, transport, world,
+    systems: [new C.IntentSystem(), new C.IntegrateSystem(), mastery],
+  });
+  await gw.listen(0);
+  gw.frame(now);
+  const socks = [];
+  for (let i = 0; i < players; i++) {
+    const sock = new MemSocket();
+    transport.handlers.connection(sock);
+    const name = `perf${i}`;
+    sock.on.message(P.encodeEnvelope(P.MessageType.Hello, P.encodeControl({ protocol: P.PROTOCOL_VERSION, client: name, want_snapshot: true, username: name, password: "perf-password" })));
+    socks.push(sock);
+  }
+  const welcomed = () => socks.every((k) => k.frames.some((f) => f[0] === P.MessageType.Welcome));
+  for (let i = 0; i < 500 && !welcomed(); i++) await new Promise((r) => setTimeout(r, 10));
+  if (!welcomed()) throw new Error("gateway-tick: not every player was welcomed");
+  const entity = socks.map((k) => BigInt(P.decodeControl(k.frames.find((f) => f[0] === P.MessageType.Welcome).subarray(1)).player_entity));
+  for (const k of socks) {
+    k.keep = false;
+    k.frames.length = 0;
+  }
+  let t = 0n;
+  return {
+    socks,
+    tick() {
+      t++;
+      for (let i = 0; i < socks.length; i++) {
+        const a = Number(t) * 0.05 + i;
+        socks[i].on.message(P.encodeEnvelope(P.MessageType.Intent, P.encodeIntentMessage(t, entity[i], { mx: Math.cos(a), my: 0, mz: Math.sin(a), lookYaw: a, lookPitch: 0, jump: false, buttons: 0 })));
+      }
+      gw.frame((now += 1000 / 30));
+    },
+  };
+}
 
 /** The shared-bytes push of IM4 (ChannelTransport.sendSectors), built once; `run` only encodes it. */
 function sectorsPush(base64) {

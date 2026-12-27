@@ -62,6 +62,11 @@ export const DEFAULT_PREFABS_DIR = gameContentPath("prefabs");
 export interface SceneSpawnDeps {
   sim: SimWorld;
   creatures: Pick<CreatureSystem, "has" | "spawnPack">;
+  /**
+   * The presence service (PR1): with it, a creature or species node becomes a dormant record keyed
+   * `scene:<node id>` and wakes when a player comes near; without it, the pack spawns now.
+   */
+  presence?: { addPack(key: string, kind: string, x: number, z: number, size?: readonly [number, number]): number };
   /** The prop table (lazy: loading it cooks the scatter plan). */
   table: () => SpawnTable | null;
   groundHeightAt?: (x: number, z: number) => number;
@@ -108,7 +113,7 @@ export interface SceneSpawnDeps {
 }
 
 export interface SceneSpawnResult {
-  spawned: Array<{ id: string; what: string; entities: number[]; /** Item ids placed (not entities: the item service owns them). */ items?: number[] }>;
+  spawned: Array<{ id: string; what: string; entities: number[]; /** Item ids placed (not entities: the item service owns them). */ items?: number[]; /** The presence record a creature node became (PR1): its live creatures are `presence.liveEids(record)`. */ record?: number }>;
   skipped: Array<{ id: string; reason: string }>;
 }
 
@@ -516,7 +521,8 @@ export function spawnScene(scene: SceneDoc, deps: SceneSpawnDeps): SceneSpawnRes
     const names = [str(creature), node.prefab ?? "", (node.prefab ?? "").split("/").pop() ?? ""].filter(Boolean);
     const kind = names.find((n) => deps.creatures.has(n));
     if (kind) {
-      out.spawned.push({ id: node.id, what: `creature ${kind}`, entities: deps.creatures.spawnPack(deps.sim, kind, x, z) });
+      if (deps.presence) out.spawned.push({ id: node.id, what: `creature ${kind}`, entities: [], record: deps.presence.addPack(`scene:${node.id}`, kind, x, z) });
+      else out.spawned.push({ id: node.id, what: `creature ${kind}`, entities: deps.creatures.spawnPack(deps.sim, kind, x, z) });
       continue;
     }
     // A species from the roster (content/species): its creature rules, its pack size.
@@ -525,6 +531,7 @@ export function spawnScene(scene: SceneDoc, deps: SceneSpawnDeps): SceneSpawnRes
       const sp = deps.species?.(species);
       if (!sp) out.skipped.push({ id: node.id, reason: `no species "${species}" in the roster` });
       else if (!deps.creatures.has(species)) out.skipped.push({ id: node.id, reason: `species "${species}" has no creature rules (add a creature named "${species}")` });
+      else if (deps.presence) out.spawned.push({ id: node.id, what: `species ${species}`, entities: [], record: deps.presence.addPack(`scene:${node.id}`, species, x, z, sp.pack) });
       else out.spawned.push({ id: node.id, what: `species ${species}`, entities: deps.creatures.spawnPack(deps.sim, species, x, z, sp.pack) });
       continue;
     }
