@@ -1106,6 +1106,8 @@ export class Gateway {
   private readonly interest: InterestRadii | null;
   /** PR2: the distance rings in effect (empty: every sector every tick, the steady shared path). */
   private readonly rings: readonly InterestRing[];
+  /** PR2 lod report (admin interest {mode: "lod"}): counts since `fromTick`. */
+  private lod = { fromTick: 0, floorHeld: 0, sends: new Map<number, number>(), skips: 0, fulls: 0 };
   private readonly sectorIndex = new SectorIndex();
   /** IM8: this region's border identity, or null outside a fleet. */
   private border: { regionId: string; key: string; rect: RegionRect } | null = null;
@@ -1201,6 +1203,7 @@ export class Gateway {
     this.sectorBroadcast = opts.sectorBroadcast ?? true;
     this.interest = opts.interest ?? null;
     this.rings = this.interest ? effectiveRings(this.interest) : [];
+    this.tracker.setNoiseFloor(this.interest?.noiseFloorM ?? 0, this.interest?.noiseFloorQuat ?? 0);
     this.buildCommit = opts.buildCommit !== undefined ? opts.buildCommit : resolveBuildCommit();
     this.authSessions = new SessionManager({
       ttlMs: opts.sessionTtlMs,
@@ -2900,17 +2903,23 @@ export class Gateway {
       const available = frame.available;
       for (const sector of next) {
         const last = prev?.has(sector) ? sent.get(sector) : undefined;
-        const plan = last === undefined
-          ? "full"
-          : sectorSendPlan(tick, last, hasAt ? ringEvery(rings, sectorDistance(sector, atX, atZ)) : 1, available);
-        if (plan === "skip") continue;
+        const every = hasAt ? ringEvery(rings, sectorDistance(sector, atX, atZ)) : 1;
+        const plan = last === undefined ? "full" : sectorSendPlan(tick, last, every, available);
+        if (plan === "skip") {
+          this.lod.skips++;
+          continue;
+        }
         sent.set(sector, tick);
         if (plan === "full") {
+          if (last !== undefined) this.lod.fulls++;
           entries.push({ kind: DeltaSetKind.Full, sector, bytes: frame.full(sector) });
           continue;
         }
         const d = plan === 1 ? frame.delta(sector) : frame.rateDelta(sector, plan);
-        if (d) entries.push({ kind: DeltaSetKind.Delta, sector, bytes: d });
+        if (d) {
+          entries.push({ kind: DeltaSetKind.Delta, sector, bytes: d });
+          this.lod.sends.set(every, (this.lod.sends.get(every) ?? 0) + 1);
+        }
       }
       if (prev) {
         for (const sector of prev) {
@@ -3912,14 +3921,29 @@ export class Gateway {
     } else if (cmd.command === "interest") {
       // IM6: the play-mode debugger's "show everything / show what the player sees".
       const mode = (cmd.args as { mode?: unknown } | undefined)?.mode;
-      if (mode !== "all" && mode !== "near") {
+      if (mode !== "all" && mode !== "near" && mode !== "lod") {
         this.logAdmin(s.username, cmd.command, false);
-        this.sendError(s, 4003, "interest: args.mode must be \"all\" or \"near\"");
+        this.sendError(s, 4003, "interest: args.mode must be \"all\", \"near\" or \"lod\"");
         return;
       }
-      s.interestAll = mode === "all";
-      invalidateSessionInterest(s); // a full replace of the new view next tick
-      res = { kind: "admin", command: cmd.command, ok: true, message: `interest ${mode}${this.interest ? "" : " (interest management is off: every client sees everything)"}` };
+      if (mode === "lod") {
+        // PR2: what the rings and the noise floor did since the last report (per tick), then start a new window.
+        const ticks = Math.max(1, this.tick - this.lod.fromTick);
+        const per = (n: number): string => (n / ticks).toFixed(1);
+        const rings = [1, ...this.rings.map((r) => r.every)];
+        const held = this.tracker.floorHeld - this.lod.floorHeld;
+        const message = this.rings.length === 0
+          ? `lod over ${ticks} tick(s): no rings (every sector every tick); held back by the floor: ${per(held)} row(s)/tick`
+          : `lod over ${ticks} tick(s): ` +
+            rings.map((e) => `every ${e}: ${per(this.lod.sends.get(e) ?? 0)} sends/tick`).join(", ") +
+            `; skipped ${per(this.lod.skips)}/tick; resent whole ${this.lod.fulls}; held back by the floor: ${per(held)} row(s)/tick`;
+        this.lod = { fromTick: this.tick, floorHeld: this.tracker.floorHeld, sends: new Map(), skips: 0, fulls: 0 };
+        res = { kind: "admin", command: cmd.command, ok: true, message };
+      } else {
+        s.interestAll = mode === "all";
+        invalidateSessionInterest(s); // a full replace of the new view next tick
+        res = { kind: "admin", command: cmd.command, ok: true, message: `interest ${mode}${this.interest ? "" : " (interest management is off: every client sees everything)"}` };
+      }
     } else if (cmd.command === "loglevel") {
       const r = runLogLevelCommand(this.logger.ring, cmd.args);
       res = { kind: "admin", command: cmd.command, ok: r.ok, message: r.message };

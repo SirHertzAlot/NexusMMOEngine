@@ -418,6 +418,19 @@ export class DeltaTracker {
   private posOnlyTag = new Uint32Array(0);
   private posOnlySeq = 0;
   private posOnlyCount = 0;
+  /** PR2 noise floor: a position move under floorM on every axis, a rotation under floorQ in every component, is no change. */
+  private floorM = 0;
+  private floorQ = 0;
+  /** The transform rows the last diff reported (floor on): commit advances only these, so drift accumulates. */
+  private lastTransforms: number[] | null = null;
+  /** Transform rows that moved but stayed under the floor, since boot (the editor's lod report). */
+  floorHeld = 0;
+
+  /** Set the transform noise floor (PR2); 0 and 0 compare exactly, as before. */
+  setNoiseFloor(floorM: number, floorQ: number): void {
+    this.floorM = Math.max(0, floorM);
+    this.floorQ = Math.max(0, floorQ);
+  }
 
   /** True when the most recent diff() recorded at least one position-only entity. */
   hasPositionOnly(): boolean {
@@ -479,29 +492,43 @@ export class DeltaTracker {
       const prevs = this.baselines(ti, bound);
       const stores = this.fieldStores[ti];
       const nf = stores.length;
-      if (t.key === "transforms" && this.positionRows) {
+      if (t.key === "transforms" && (this.positionRows || this.floorM > 0 || this.floorQ > 0)) {
         const s0 = stores[0], s1 = stores[1], s2 = stores[2];
         const p0 = prevs[0], p1 = prevs[1], p2 = prevs[2];
+        const fM = this.floorM, fQ = this.floorQ;
+        const positionRows = this.positionRows;
         for (let i = 0; i < eids.length; i++) {
           const eid = eids[i];
           if (hasSpawned && spawnedSlots.has(eid)) {
             changed.push(eid);
             continue;
           }
+          // Rotation (fields 3..6) against the quaternion floor, scale (7..) exactly; `a !== b` first, so a NaN
+          // still reads as changed and a floor of 0 is the exact compare.
           let other = false;
+          let any = false;
           for (let fi = 3; fi < nf; fi++) {
-            if (stores[fi][eid] !== prevs[fi][eid]) {
+            const a = stores[fi][eid], b = prevs[fi][eid];
+            if (a === b) continue;
+            any = true;
+            if (fi > 6 || !(Math.abs(a - b) < fQ)) {
               other = true;
               break;
             }
           }
-          if (other) {
+          const moved =
+            (s0[eid] !== p0[eid] && !(Math.abs(s0[eid] - p0[eid]) < fM)) ||
+            (s1[eid] !== p1[eid] && !(Math.abs(s1[eid] - p1[eid]) < fM)) ||
+            (s2[eid] !== p2[eid] && !(Math.abs(s2[eid] - p2[eid]) < fM));
+          if (other || (moved && !positionRows)) {
             changed.push(eid);
-          } else if (s0[eid] !== p0[eid] || s1[eid] !== p1[eid] || s2[eid] !== p2[eid]) {
+          } else if (moved) {
             changed.push(eid);
             posOnlyTag[eid] = seq;
             posOnlyList.push(eid);
             this.posOnlyCount++;
+          } else if (any || s0[eid] !== p0[eid] || s1[eid] !== p1[eid] || s2[eid] !== p2[eid]) {
+            this.floorHeld++;
           }
         }
         continue;
@@ -520,15 +547,30 @@ export class DeltaTracker {
         }
       }
     }
+    this.lastTransforms = this.floorM > 0 || this.floorQ > 0 ? out.transforms : null;
     return out;
   }
 
-  /** Copy current field values into the baseline. */
+  /**
+   * Copy current field values into the baseline. With a noise floor, transforms advance only for the rows the
+   * last diff reported (a position-only row: its position only), so what was not sent keeps adding up.
+   */
   commit(sim: SimWorld): void {
     const bound = sim.maxSlotSeen + 1;
+    const rows = this.lastTransforms;
+    this.lastTransforms = null;
     for (let ti = 0; ti < TRACKED.length; ti++) {
       const prevs = this.baselines(ti, bound);
       const stores = this.fieldStores[ti];
+      if (ti === 0 && rows !== null) {
+        const seq = this.posOnlySeq, tag = this.posOnlyTag;
+        for (let i = 0; i < rows.length; i++) {
+          const eid = rows[i];
+          const nf = tag[eid] === seq ? 3 : stores.length;
+          for (let fi = 0; fi < nf; fi++) prevs[fi][eid] = stores[fi][eid];
+        }
+        continue;
+      }
       for (let fi = 0; fi < stores.length; fi++) {
         const store = stores[fi];
         const prev = prevs[fi];

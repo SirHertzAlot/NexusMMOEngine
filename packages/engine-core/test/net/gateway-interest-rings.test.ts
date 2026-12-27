@@ -5,11 +5,12 @@
  */
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { decodeDelta, decodeDeltaSet, DeltaSetKind, MessageType, type DeltaSetEntry } from "@mmo-engine/protocol";
+import { decodeControl, decodeDelta, decodeDeltaSet, DeltaSetKind, encodeControl, MessageType, type AdminResult, type DeltaSetEntry } from "@mmo-engine/protocol";
 import { MirrorState } from "@mmo-engine/mirror";
 import { Gateway } from "../../src/net/gateway.js";
 import { RATE_HISTORY, ringEvery, sectorSendPlan } from "../../src/net/interest.js";
 import { applyTeleport } from "../../src/admin/player.js";
+import * as C from "../../src/components.js";
 import { HeadlessClient } from "./headless-client.js";
 import { makeCredentialStore, TEST_PASSWORD } from "./auth-harness.js";
 
@@ -105,6 +106,66 @@ describe("interest rings", () => {
     for (let i = 0; i < 3; i++) await tick(alice);
     const px = alice.mirror.entities.get(bob.entity)?.transform?.px ?? NaN;
     assert.ok(Math.abs(px - 160) < 1e-3, `the mirror has bob's move (px ${px})`);
+    alice.client.close();
+    bob.client.close();
+  });
+});
+
+describe("noise floor through the gateway", () => {
+  it("a sub-millimetre move is not sent; once the drift passes 1 mm it is", async () => {
+    now = 1_000_000;
+    gw = new Gateway({ clock: () => now, credentialStore: await makeCredentialStore(), interest: { enterM: 96, leaveM: 128, noiseFloorM: 0.001, noiseFloorQuat: 0.001 } });
+    const url = `ws://127.0.0.1:${await gw.listen()}`;
+    gw.frame(now);
+    const alice = await join(url, "alice");
+    const bob = await join(url, "user-a");
+    assert.equal(applyTeleport(gw.world, bob.entity, 40, 0, null).ok, true);
+    assert.equal(applyTeleport(gw.world, alice.entity, 20, 0, null).ok, true);
+    for (let i = 0; i < 3; i++) await tick(alice);
+    const bobEid = gw.world.resolveWireId(bob.entity);
+    const sends = async (): Promise<number> => (await tick(alice)).filter((e) => e.sector === "0,0" && e.kind === DeltaSetKind.Delta).length;
+    await sends();
+    C.Transform.px[bobEid] += 0.0004;
+    assert.equal(await sends(), 0, "0.4 mm: nothing sent");
+    C.Transform.px[bobEid] += 0.0004;
+    assert.equal(await sends(), 0, "0.8 mm since the last send: nothing");
+    C.Transform.px[bobEid] += 0.0004;
+    assert.equal(await sends(), 1, "1.2 mm: sent");
+    alice.client.close();
+    bob.client.close();
+  });
+});
+
+describe("the lod report (admin interest {mode: lod})", () => {
+  it("counts sends by ring, skips and rows the floor held back, per tick since the last report", async () => {
+    now = 1_000_000;
+    gw = new Gateway({ clock: () => now, credentialStore: await makeCredentialStore(), admins: ["alice"], interest: { enterM: 200, leaveM: 256, rings: RINGS, noiseFloorM: 0.001, noiseFloorQuat: 0.001 } });
+    const url = `ws://127.0.0.1:${await gw.listen()}`;
+    gw.frame(now);
+    const alice = await join(url, "alice");
+    const bob = await join(url, "user-a");
+    assert.equal(applyTeleport(gw.world, bob.entity, 150, 0, null).ok, true);
+    assert.equal(applyTeleport(gw.world, alice.entity, 20, 0, null).ok, true);
+    const report = async (): Promise<string> => {
+      const p = alice.client.waitFor(MessageType.Admin, 1);
+      alice.client.sendRaw(MessageType.Admin, encodeControl({ kind: "admin", command: "interest", args: { mode: "lod" } }));
+      const r = decodeControl<AdminResult>((await p)[0]!);
+      assert.equal(r.ok, true);
+      return r.message;
+    };
+    for (let i = 0; i < 4; i++) await tick(alice);
+    await report(); // reset the window
+    const bobEid = gw.world.resolveWireId(bob.entity);
+    const base = C.Transform.px[bobEid];
+    for (let i = 0; i < 16; i++) {
+      // 0.2 or 0.4 mm off the last position sent, every tick: held back every tick.
+      C.Transform.px[bobEid] = base + (i % 2 === 0 ? 0.0004 : 0.0002);
+      await tick(alice);
+    }
+    const m = await report();
+    assert.match(m, /16 tick/, m);
+    assert.match(m, /every 8: [0-9.]+ sends/, m);
+    assert.match(m, /held back by the floor: 1(\.0+)? row/, m);
     alice.client.close();
     bob.client.close();
   });
