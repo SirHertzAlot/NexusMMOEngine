@@ -31,6 +31,46 @@ export interface InterestRadii {
    * carrying the union of the changed rows since the last send. Unset: every tick (today's path).
    */
   outerEvery?: number;
+  /**
+   * PR2 rate LOD by distance: a sector whose nearest edge is beyond `beyondM` sends every `every` ticks (the last
+   * ring it is beyond wins; `every` at most RATE_HISTORY). Given, it replaces outerEvery.
+   */
+  rings?: readonly InterestRing[];
+  /** PR2: a transform position change under this on every axis is not a change (metres; unset or 0: exact). */
+  noiseFloorM?: number;
+  /** PR2: a rotation change under this in every quaternion component is not a change (unset or 0: exact). */
+  noiseFloorQuat?: number;
+}
+
+/** One distance ring (PR2): beyond `beyondM` metres a sector sends every `every` ticks. */
+export interface InterestRing {
+  beyondM: number;
+  every: number;
+}
+
+/** The rings in effect: `rings`, else outerEvery as one ring at enterM, else none (every sector every tick). */
+export function effectiveRings(r: InterestRadii): readonly InterestRing[] {
+  if (r.rings) return r.rings;
+  return r.outerEvery ? [{ beyondM: r.enterM, every: r.outerEvery }] : [];
+}
+
+/** How often a sector `distM` from the viewer sends: the last ring it is beyond, else every tick. */
+export function ringEvery(rings: readonly InterestRing[], distM: number): number {
+  let every = 1;
+  for (let i = 0; i < rings.length; i++) if (distM > rings[i].beyondM) every = rings[i].every;
+  return every;
+}
+
+/**
+ * What a session sends for a sector it already sees this tick (PR2): "skip", the window of ticks since it last
+ * heard from the sector (a merged delta), or "full" when that window is longer than the frames kept (`available`).
+ * Due on the ring's aligned tick (sessions share the bytes) or once `every` ticks have passed.
+ */
+export function sectorSendPlan(tick: number, lastSent: number, every: number, available: number): number | "skip" | "full" {
+  const gap = tick - lastSent;
+  if (gap <= 0) return "skip";
+  if (gap < every && tick % every !== 0) return "skip";
+  return gap > available ? "full" : gap;
 }
 
 export const DEFAULT_INTEREST: InterestRadii = { enterM: 96, leaveM: 128, farM: 400 };
@@ -321,6 +361,11 @@ export class SectorFrame {
     readonly tick: number,
     private readonly chunkSource: ChunkDataSource | null,
   ) {}
+
+  /** How many ticks rateDelta can merge from this frame: itself and the prior frames kept. */
+  get available(): number {
+    return 1 + this.prior.length;
+  }
 
   /** A sector's Delta this tick, or undefined when nothing in it changed. */
   delta(sector: string): Uint8Array | undefined {

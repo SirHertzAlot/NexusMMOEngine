@@ -132,6 +132,8 @@ export interface ClientSession {
   interestSafeMoveSq?: number;
   interestEnterM?: number;
   interestLeaveM?: number;
+  /** PR2 rings: the tick each seen sector last brought this session up to date (absent with no rings). */
+  sectorSent?: Map<string, number>;
   /** IM6: an admin's "show everything" (editor play debugger): every occupied sector. */
   interestAll?: boolean;
   /** IM8: a read-only observer from a neighbour region's border, anchored where its player stands. */

@@ -152,7 +152,7 @@ import { createTransport, type HttpHandler, type Transport, type TransportKind, 
 import { REGION_TOPIC } from "./sector.js";
 import { ChannelTransport, type EdgePlan } from "./channel-transport.js";
 import { loadNativeFanout, type FanoutResult, type FanoutStatus, type NativeFanout } from "./native-fanout.js";
-import { borderTicket, clampInto, encodePinned, farVisibleOf, freezeCanonicalSet, homeSector, interestSectors, interestSectorsCached, PINNED_SECTOR, rectDistance, sectorDistance, SectorIndex, ticketOk, type InterestRadii, type RegionRect, type SectorFrame } from "./interest.js";
+import { borderTicket, clampInto, effectiveRings, encodePinned, farVisibleOf, freezeCanonicalSet, homeSector, interestSectors, interestSectorsCached, PINNED_SECTOR, rectDistance, ringEvery, sectorDistance, sectorSendPlan, SectorIndex, ticketOk, type InterestRadii, type InterestRing, type RegionRect, type SectorFrame } from "./interest.js";
 
 const EMPTY_BYTES = new Uint8Array(0);
 const EMPTY_BIGINT_LIST: readonly bigint[] = [];
@@ -1104,6 +1104,8 @@ export class Gateway {
   private readonly sectorBroadcast: boolean;
   /** Interest radii, or null when every client sees the whole region. */
   private readonly interest: InterestRadii | null;
+  /** PR2: the distance rings in effect (empty: every sector every tick, the steady shared path). */
+  private readonly rings: readonly InterestRing[];
   private readonly sectorIndex = new SectorIndex();
   /** IM8: this region's border identity, or null outside a fleet. */
   private border: { regionId: string; key: string; rect: RegionRect } | null = null;
@@ -1198,6 +1200,7 @@ export class Gateway {
     this.transportKind = opts.transport;
     this.sectorBroadcast = opts.sectorBroadcast ?? true;
     this.interest = opts.interest ?? null;
+    this.rings = this.interest ? effectiveRings(this.interest) : [];
     this.buildCommit = opts.buildCommit !== undefined ? opts.buildCommit : resolveBuildCommit();
     this.authSessions = new SessionManager({
       ttlMs: opts.sessionTtlMs,
@@ -2883,11 +2886,40 @@ export class Gateway {
       next = this.globalOnlySet;
       s.interestSafeMoveSq = 0;
     }
-    const every = r.outerEvery;
+    const rings = this.rings;
     let entries: DeltaSetEntry[] | null = null;
     let sharedEntries: readonly DeltaSetEntry[] | null = null;
     const catchUp = !replace && s.capWin === 2;
-    if (!replace && next === prev && !every && !catchUp) {
+    if (rings.length > 0) {
+      // PR2 rings: each sector sends by its distance, carrying every tick since this session last heard from it,
+      // so a ring change or a skipped tick (send-rate cap) loses nothing.
+      entries = [];
+      const sent = (s.sectorSent ??= new Map());
+      if (replace) sent.clear();
+      const tick = frame.tick;
+      const available = frame.available;
+      for (const sector of next) {
+        const last = prev?.has(sector) ? sent.get(sector) : undefined;
+        const plan = last === undefined
+          ? "full"
+          : sectorSendPlan(tick, last, hasAt ? ringEvery(rings, sectorDistance(sector, atX, atZ)) : 1, available);
+        if (plan === "skip") continue;
+        sent.set(sector, tick);
+        if (plan === "full") {
+          entries.push({ kind: DeltaSetKind.Full, sector, bytes: frame.full(sector) });
+          continue;
+        }
+        const d = plan === 1 ? frame.delta(sector) : frame.rateDelta(sector, plan);
+        if (d) entries.push({ kind: DeltaSetKind.Delta, sector, bytes: d });
+      }
+      if (prev) {
+        for (const sector of prev) {
+          if (next.has(sector)) continue;
+          sent.delete(sector);
+          entries.push({ kind: DeltaSetKind.Leave, sector, bytes: EMPTY_BYTES });
+        }
+      }
+    } else if (!replace && next === prev && !catchUp) {
       sharedEntries = frame.steadyDeltaEntries(next);
     } else {
       entries = [];
@@ -2895,10 +2927,6 @@ export class Gateway {
         if (!prev?.has(sector)) entries.push({ kind: DeltaSetKind.Full, sector, bytes: frame.full(sector) });
         else if (catchUp) {
           const d = frame.rateDelta(sector, 2);
-          if (d) entries.push({ kind: DeltaSetKind.Delta, sector, bytes: d });
-        } else if (every && hasAt && sectorDistance(sector, atX, atZ) > r.enterM) {
-          if (frame.tick % every !== 0) continue;
-          const d = frame.rateDelta(sector, every);
           if (d) entries.push({ kind: DeltaSetKind.Delta, sector, bytes: d });
         } else {
           const d = frame.delta(sector);
