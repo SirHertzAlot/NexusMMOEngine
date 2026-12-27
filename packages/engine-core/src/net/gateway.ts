@@ -739,6 +739,25 @@ const TICK_HZ = 30;
 const BODY_EVERY_TICKS = 6;
 /** How often a player's skills are checked for a change worth sending (0x1b, M4). */
 const SKILLS_EVERY_TICKS = 30;
+/** The display values of the body message last sent to a session (see sendBody). */
+interface BodySent {
+  parts: BodyMessage["parts"];
+  blood: number;
+  bloodMax: number;
+}
+
+/** Same as last sent, at display precision (hp to a hundredth; blood already rounded). A NaN equals a NaN, as its text did. */
+function sameBody(last: BodySent, parts: BodyMessage["parts"], blood: number, bloodMax: number): boolean {
+  const same = (a: number, b: number): boolean => a === b || (a !== a && b !== b);
+  if (!same(last.blood, blood) || !same(last.bloodMax, bloodMax) || last.parts.length !== parts.length) return false;
+  for (let i = 0; i < parts.length; i++) {
+    const a = last.parts[i], b = parts[i];
+    if (a.id !== b.id || a.name !== b.name || a.state !== b.state || a.bleeding !== b.bleeding) return false;
+    if (!same(a.hp, Math.round(b.hp * 100) / 100)) return false;
+  }
+  return true;
+}
+
 /** Admin command log keeps the last N entries (roadmap A1). */
 const ADMIN_LOG_SIZE = 200;
 /**
@@ -996,7 +1015,7 @@ export class Gateway {
   private readonly body: BodyPort | null;
   private readonly magic: MagicPort | null;
   /** The body message last sent to each session, as its JSON (see sendBody). */
-  private readonly bodySent = new WeakMap<ClientSession, string>();
+  private readonly bodySent = new WeakMap<ClientSession, BodySent>();
   private readonly skillsSent = new WeakMap<ClientSession, string>();
   private readonly manaSent = new WeakMap<ClientSession, string>();
   /** Per-tick sequence counter and active fxIds for 0x28 FX presentation messages. */
@@ -2942,16 +2961,20 @@ export class Gateway {
     if (eid < 0 || !this.body.has(this.world, eid)) return;
     const v = this.body.view(eid);
     // Display values: hp to a hundredth, blood to a tenth, so healing ticks don't resend every check.
+    // What decides a resend is compared field by field against what was last sent (PF10): most
+    // checks find nothing changed, and building and stringifying the message to learn that was
+    // the cost.
+    const blood = Math.round(v.blood * 10) / 10;
+    const last = this.bodySent.get(s);
+    if (!force && last !== undefined && sameBody(last, v.parts, blood, v.bloodMax)) return;
     const msg: BodyMessage = {
       kind: "body",
       entity: s.playerEntity.toString(),
       parts: v.parts.map((p) => ({ ...p, hp: Math.round(p.hp * 100) / 100 })),
-      blood: Math.round(v.blood * 10) / 10,
+      blood,
       bloodMax: v.bloodMax,
     };
-    const json = JSON.stringify(msg);
-    if (!force && this.bodySent.get(s) === json) return;
-    this.bodySent.set(s, json);
+    this.bodySent.set(s, { parts: msg.parts, blood, bloodMax: v.bloodMax });
     this.deliver(s, encodeEnvelope(MessageType.Body, encodeControl(msg)), tick);
   }
 

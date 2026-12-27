@@ -300,7 +300,8 @@ export function sectorDistance(key: string, x: number, z: number): number {
   const sx = coords[0], sz = coords[1];
   const dx = Math.max(sx * SECTOR_SIZE - x, 0, x - (sx + 1) * SECTOR_SIZE);
   const dz = Math.max(sz * SECTOR_SIZE - z, 0, z - (sz + 1) * SECTOR_SIZE);
-  return Math.hypot(dx, dz);
+  // Not Math.hypot: V8's is several times slower, and these distances are metres, far from overflow (PF10).
+  return Math.sqrt(dx * dx + dz * dz);
 }
 
 /** One tick's per-sector bytes. Build before tracker.commit() and sim.endTick(). */
