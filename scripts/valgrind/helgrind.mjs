@@ -110,7 +110,7 @@ for (const a of list) {
   const kinds = errors.map((e) => classify(e, a, root));
   const ours = errors.filter((_, i) => kinds[i] === "ours");
   const unlocated = ours.filter((e) => faultFrame(e, root)?.file === "").length;
-  const testsFailed = /# fail (\d+)/.exec(r.stdout)?.[1] ?? "?";
+  const testsFailed = /^(?:# |ℹ )fail (\d+)/m.exec(r.stdout)?.[1] ?? "?";
   rows.push({
     addon: a.name,
     seconds,
