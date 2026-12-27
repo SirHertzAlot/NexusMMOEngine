@@ -130,7 +130,7 @@ for (const a of list) {
   }
   const errors = readReport(xmlFile);
   const ours = errors.filter((e) => isOurs(e, a.binaries));
-  const testsFailed = /# fail (\d+)/.exec(r.stdout)?.[1] ?? "?";
+  const testsFailed = /^(?:# |ℹ )fail (\d+)/m.exec(r.stdout)?.[1] ?? "?";
   rows.push({ addon: a.name, seconds, errors: errors.length, ours: ours.length, testsFailed });
   if (ours.length > 0) {
     failed++;
