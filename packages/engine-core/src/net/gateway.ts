@@ -152,7 +152,7 @@ import { createTransport, type HttpHandler, type Transport, type TransportKind, 
 import { REGION_TOPIC } from "./sector.js";
 import { ChannelTransport, type EdgePlan } from "./channel-transport.js";
 import { loadNativeFanout, type FanoutResult, type FanoutStatus, type NativeFanout } from "./native-fanout.js";
-import { borderTicket, clampInto, encodePinned, farVisibleOf, freezeCanonicalSet, homeSector, interestSectors, interestSectorsCached, PINNED_SECTOR, rectDistance, sectorDistance, SectorIndex, ticketOk, type InterestRadii, type RegionRect, type SectorFrame } from "./interest.js";
+import { borderTicket, clampInto, encodePinned, farVisibleOf, freezeCanonicalSet, homeSector, interestSectors, setChunkWorldSize, interestSectorsCached, PINNED_SECTOR, rectDistance, sectorDistance, SectorIndex, ticketOk, type InterestRadii, type RegionRect, type SectorFrame } from "./interest.js";
 
 const EMPTY_BYTES = new Uint8Array(0);
 const EMPTY_BIGINT_LIST: readonly bigint[] = [];
@@ -1203,6 +1203,7 @@ export class Gateway {
     this.respawnAnchors = opts.respawnAnchors ?? [];
     this.spawnOverridden = opts.spawnOverridden ?? false;
     this.worldInfo = opts.worldInfo ?? null;
+    setChunkWorldSize(opts.worldInfo?.chunkWorldSize ?? Number(process.env.MMO_CHUNK_SIZE ?? 16));
     this.dayClock = opts.dayClock ?? null;
     this.playerAbilities = opts.playerAbilities ?? Ability.Swim;
     this.admins = new Set(this.opts.admins);

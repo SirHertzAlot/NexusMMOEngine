@@ -112,8 +112,26 @@ const keyOf = (sx: number, sz: number): string => {
 };
 
 /** The sector an entity lives in now: its Transform's cell, or "g". */
+/** Metres per terrain chunk, for a chunk's home sector (setChunkWorldSize; one world per process). */
+let chunkWorldSize = 16;
+
+/** Set the chunk size chunk entities are placed by (the gateway does, from its world). */
+export function setChunkWorldSize(m: number): void {
+  if (Number.isFinite(m) && m > 0) chunkWorldSize = m;
+}
+
+/**
+ * The sector an entity belongs to. A terrain chunk belongs to the sector its
+ * ground lies in (PF11; it used to be global, which sent every loaded chunk to
+ * every player); an entity with no Transform is global.
+ */
 export function homeSector(sim: SimWorld, eid: number): string {
-  if (!hasComponent(sim.ecs, C.Transform, eid) || hasComponent(sim.ecs, C.Chunk, eid)) return GLOBAL_SECTOR;
+  if (hasComponent(sim.ecs, C.Chunk, eid)) {
+    const cx = C.Chunk.chunkIdHi[eid] | 0;
+    const cz = C.Chunk.chunkIdLo[eid] | 0;
+    return keyOf(Math.floor((cx * chunkWorldSize) / SECTOR_SIZE), Math.floor((cz * chunkWorldSize) / SECTOR_SIZE));
+  }
+  if (!hasComponent(sim.ecs, C.Transform, eid)) return GLOBAL_SECTOR;
   return keyOf(Math.floor(C.Transform.px[eid] / SECTOR_SIZE), Math.floor(C.Transform.pz[eid] / SECTOR_SIZE));
 }
 
