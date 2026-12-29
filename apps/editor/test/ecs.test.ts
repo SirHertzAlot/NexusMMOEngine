@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 import {
   EcsInspector,
+  intentFromOverlay,
   type EntitySnapshot,
   type EntityView,
 } from "../src/inspectors/ecs.js";
@@ -173,6 +174,41 @@ describe("EcsInspector", () => {
     assert(bodyFields !== undefined);
     assert.equal(bodyFields.find((f) => f.key === "shapeKind")?.value, "1");
     assert.equal(bodyFields.find((f) => f.key === "mass")?.value, "70.000");
+  });
+
+  it("getEntity takes the intent from the on-demand source when updates carry none (PF11)", () => {
+    const provider = makeProvider();
+    const asked: bigint[] = [];
+    const inspector = new EcsInspector(
+      () => {
+        const snap = provider();
+        const view = snap.entities.get(4242n);
+        assert(view !== undefined);
+        return { ...snap, entities: new Map([[4242n, { ...view, intent: undefined }]]) };
+      },
+      (wid) => {
+        asked.push(wid);
+        return { mx: 0.5, my: 0, mz: -1, lookYaw: 0, lookPitch: 0, jump: false, buttons: 0 };
+      },
+    );
+    const comps = inspector.getEntity("4242");
+    assert(comps !== undefined);
+    assert.deepEqual(comps.map((v) => v.component), ["transform", "intent"]);
+    assert.equal(comps[1]?.fields.find((f) => f.key === "mz")?.value, "-1.000");
+    assert.deepEqual(asked, [4242n]);
+  });
+
+  it("intentFromOverlay reads PlayerIntent from a JSON inspect reply", () => {
+    const fields = (o: Record<string, number>) => Object.entries(o).map(([name, value]) => ({ name, value }));
+    const overlay = {
+      wireId: "9", slot: 3, tick: 10, buildCommit: null,
+      components: [
+        { component: "Transform", fields: fields({ px: 1 }) },
+        { component: "PlayerIntent", fields: fields({ mx: 1, my: 0, mz: 0.25, lookYaw: 0.5, lookPitch: -0.1, jump: 1, buttons: 4 }) },
+      ],
+    };
+    assert.deepEqual(intentFromOverlay(overlay), { mx: 1, my: 0, mz: 0.25, lookYaw: 0.5, lookPitch: -0.1, jump: true, buttons: 4 });
+    assert.equal(intentFromOverlay({ ...overlay, components: [overlay.components[0]!] }), undefined);
   });
 
   it("getEntity returns undefined for an unknown wire id", () => {

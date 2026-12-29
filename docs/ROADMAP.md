@@ -686,7 +686,8 @@ to us. Output: [`../NOTICES.md`](../NOTICES.md).
 
 Newest first: add your line directly below this one, not at the end of the file.
 One line per merged PR or decision.
-- **2026-12-29**: `PF11` step 2 (🚧, `perf/chunks-by-distance`): a terrain chunk lives in the sector its ground lies in instead of the global one, so players stop receiving every chunk loaded anywhere; 10 spread players went from 305 to 85 KiB/s each.
+- **2026-12-29**: `PF11` step 2 (🚧, `perf/chunks-by-distance`; step 1 merged as #810): a terrain chunk lives in the sector its ground lies in instead of the global one, so players stop receiving every chunk loaded anywhere; 10 spread players went from 305 to 85 KiB/s each.
+- **2026-12-29**: `PF11` started (🚧, `perf/wire-no-intents`): players' updates no longer carry PlayerIntent rows (about a third of every player's rows); the editor's ECS inspector asks for the selected entity's intent once a second instead.
 - **2026-12-27**: `PF10` done — sweep for leaks and hot spots: no leak (memcheck clean on 12 addons, heap flat over 40 minutes under load); the body message check and `sectorDistance` cost 1.8% of server CPU less; memcheck/helgrind's failing-test column works on Node 24.
 - **2026-12-27**: `PF10` started (🚧, `perf/sweep-pf10`): automated memcheck, callgrind, flame-graph and heap-growth runs, fixing what they find.
 - **2026-12-23**: `PR1` done (✅): scene and wild packs are presence records, woken by the placement formula; awake budget, due checks for raids, chunk holds, meta-table cleanup across restarts, the `presence` console report and play-debugger panel. Valgrind workload `presence-step` added to the baseline.

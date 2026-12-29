@@ -5065,35 +5065,35 @@
       "confidence": "extracted",
       "from": "system:infra-net-interest",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/interest.ts:671",
+      "source": "packages/engine-core/src/net/interest.ts:676",
       "to": "component:Health"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-interest",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/interest.ts:130",
+      "source": "packages/engine-core/src/net/interest.ts:135",
       "to": "field:Chunk.chunkIdHi"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-interest",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/interest.ts:131",
+      "source": "packages/engine-core/src/net/interest.ts:136",
       "to": "field:Chunk.chunkIdLo"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-interest",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/interest.ts:135",
+      "source": "packages/engine-core/src/net/interest.ts:140",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:infra-net-interest",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/interest.ts:135",
+      "source": "packages/engine-core/src/net/interest.ts:140",
       "to": "field:Transform.pz"
     },
     {
@@ -7583,7 +7583,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "d32a5a31139651f69b2850792a52a6fe8a240523",
+    "builtFromCommit": "94f9fb4afb76188b434f12174323fe03a5ed6442",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7664,7 +7664,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "0627783eacca0be2696ddcf1f7d61c5d55099123a8686a17f10eb9da05084569",
+    "graphHash": "97ca7176f0fedbd9c79dbabd61e29141e0a8f97f6514a5440dcd9b40f1f03264",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7808,7 +7808,7 @@
       "packages/engine-core/src/net/gateway.ts": "961e8ac8fda57d11964f6f0905d7284c1d1c7b6248987a80594f7527ebede244",
       "packages/engine-core/src/net/health.ts": "c948dff73fda0816ca0dd64b403a227e70ed9947722228d6e172e3576ab26e6d",
       "packages/engine-core/src/net/intent.ts": "33c0cbcef59870c980c864a95744492cee5889a552e9030ec58a8929c292df76",
-      "packages/engine-core/src/net/interest.ts": "bf718e8a35b8f6fc6845f35e5e7ce92fe939cc9a8e5daa8ad8afcd3be8e05e86",
+      "packages/engine-core/src/net/interest.ts": "d4f569da449f84ba81e081f321d1d10b52e9a453daa451dd3e1e7d603fc9e5b9",
       "packages/engine-core/src/net/native-fanout.ts": "a6ee7243ee1abed8b13a44a534ac705bd71eebb7ef85e6018df2c7225f28713e",
       "packages/engine-core/src/net/ports.ts": "c57b077e0a4fdd0d4c9bbc8cb89d048ed12cd96ae013c1940eef449b7331eb0f",
       "packages/engine-core/src/net/requests.ts": "bb973ba47511d49e4af67fd5178b3e3ca59dd8efa08daf80fcb4f9df711cf876",
@@ -8022,13 +8022,13 @@
       {
         "expression": "hasComponent(sim.ecs, comp, eid)",
         "reason": "hasComponent component argument resolved dynamically",
-        "site": "packages/engine-core/src/net/interest.ts:622",
+        "site": "packages/engine-core/src/net/interest.ts:627",
         "system": "infra-net-interest"
       },
       {
         "expression": "hasComponent(sim.ecs, comp, eid)",
         "reason": "hasComponent component argument resolved dynamically",
-        "site": "packages/engine-core/src/net/interest.ts:668",
+        "site": "packages/engine-core/src/net/interest.ts:673",
         "system": "infra-net-interest"
       },
       {
