@@ -7576,7 +7576,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "d3ce4cf25330224e1923907e6e275e674ddb46b7",
+    "builtFromCommit": "c7adb8e47e767587bbc9b62bf3532d65606fda6c",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7877,7 +7877,7 @@
       "packages/engine-core/src/sim/living-sim-system.ts": "5e4e9485d51bbbdb1b8c0e95b8391cafa48c355964271096fae7a4301f6194a8",
       "packages/engine-core/src/sim/species-metabolism.ts": "93bc38f80a747783f7643795de779a7c4a2d952abbc5725c624dbc1bb18278cc",
       "packages/engine-core/src/sim/world-cycle.ts": "aea52e97548739a765ef92962d424ceb416bf296bdaeaa6836bf7e55b220e5c1",
-      "packages/engine-core/src/snapshot.ts": "0b398cd6c28bfb91a54ad5d2b178542257e6989755bb8d0eead8b4915bed6d8b",
+      "packages/engine-core/src/snapshot.ts": "d25435c6facc29ed20e6ca9c6135b8b0e4e13080a88c34eca038d5107883dbfa",
       "packages/engine-core/src/social-store.ts": "288cfc87ef72382eaac797bcd32a608a0a8794c6f7f67645893630708d753c76",
       "packages/engine-core/src/spawn-override.ts": "fdcbd0238aa007b3aa26318648ba492fbd99e1fe78c271de1266e0cf87bcf9bb",
       "packages/engine-core/src/species-roster.ts": "1a665d3e9d251d152fa9e7292eb06accf44398605c4a226768d32c5a66bf3525",
