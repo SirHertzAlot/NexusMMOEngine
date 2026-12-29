@@ -13,7 +13,8 @@
 
 import * as React from "react";
 import type { MirrorClient } from "@mmo-engine/mirror";
-import { EcsInspector, type ComponentKind, type EntitySnapshot } from "../inspectors/ecs.js";
+import { EcsInspector, intentFromOverlay, type ComponentKind, type EntitySnapshot, type IntentView } from "../inspectors/ecs.js";
+import { parseLiveEntityOverlay } from "../ecs-graph-model.js";
 import { connectMirror } from "./mirror-connect.js";
 import {
   Badge,
@@ -71,17 +72,22 @@ export function useEcsInspectorSession(
   const inspectorRef = React.useRef<EcsInspector | null>(null);
   const clientRef = React.useRef<MirrorClient | null>(null);
   clientRef.current = client;
+  // The selected entity's intent, asked of the server: updates carry none (PF11).
+  const intentRef = React.useRef<{ wireId: string; intent: IntentView } | null>(null);
   if (!inspectorRef.current) {
-    inspectorRef.current = new EcsInspector(() => {
-      // A fixture (the preview harness and the tests) stands in for the
-      // mirror so the panel can be rendered without a running server.
-      if (fixtureRef.current) return fixtureRef.current();
-      const c = clientRef.current;
-      return {
-        tick: c?.serverTick ?? 0,
-        entities: c?.state.entities ?? new Map(),
-      };
-    });
+    inspectorRef.current = new EcsInspector(
+      () => {
+        // A fixture (the preview harness and the tests) stands in for the
+        // mirror so the panel can be rendered without a running server.
+        if (fixtureRef.current) return fixtureRef.current();
+        const c = clientRef.current;
+        return {
+          tick: c?.serverTick ?? 0,
+          entities: c?.state.entities ?? new Map(),
+        };
+      },
+      (wid) => (intentRef.current?.wireId === wid.toString() ? intentRef.current.intent : undefined),
+    );
   }
   const inspector = inspectorRef.current;
 
@@ -123,6 +129,30 @@ export function useEcsInspectorSession(
     const t = setInterval(bump, 1000);
     return () => clearInterval(t);
   }, [client, bump]);
+
+  // Ask for the selected entity's intent on the same one-second refresh.
+  React.useEffect(() => {
+    intentRef.current = null;
+    if (!client || !selected) return;
+    let live = true;
+    const ask = async (): Promise<void> => {
+      try {
+        const res = await client.admin("inspect", { entity: selected, format: "json" });
+        if (!live || !res.ok) return;
+        const intent = intentFromOverlay(parseLiveEntityOverlay(res.message));
+        intentRef.current = intent ? { wireId: selected, intent } : null;
+        bump();
+      } catch {
+        // Not an admin, or the entity is gone: show what the updates carry.
+      }
+    };
+    void ask();
+    const t = setInterval(() => void ask(), 1000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [client, selected, bump]);
 
   function toggleComponent(k: ComponentKind): void {
     setCompFilter((prev) =>
