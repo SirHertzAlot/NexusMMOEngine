@@ -43,8 +43,13 @@ export function farVisibleOf(sim: SimWorld): readonly number[] {
 }
 
 type Key = keyof SoAEidLists;
-const KEYS: Array<[Exclude<Key, "positions">, object]> = [
-  ["transforms", C.Transform], ["velocities", C.Velocity], ["intents", C.PlayerIntent], ["chunks", C.Chunk],
+/**
+ * The components sector entries carry. Not PlayerIntent (PF11): no client draws
+ * another entity's intent, and it was about a third of every player's rows; the
+ * editor asks for one entity's intent on demand (`inspect`, `format: "json"`).
+ */
+const KEYS: Array<[Exclude<Key, "positions" | "intents">, object]> = [
+  ["transforms", C.Transform], ["velocities", C.Velocity], ["chunks", C.Chunk],
   ["healths", C.Health], ["staminas", C.Stamina], ["characterRefs", C.CharacterRef], ["bodies", C.BodyConfig],
   ["assets", C.AssetRef], ["locomotions", C.Locomotion], ["appearances", C.Appearance], ["actions", C.Action],
   ["animations", C.Animation], ["vfxEmitters", C.VfxEmitter],

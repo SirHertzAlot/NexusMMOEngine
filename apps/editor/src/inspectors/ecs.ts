@@ -235,7 +235,15 @@ export class EcsInspector {
     "inputs), which the server validates and applies on its own schedule. " +
     "Use this view to observe and debug the world — never to change it.";
 
-  constructor(private readonly snapshotProvider: () => EntitySnapshot) {}
+  /**
+   * `intentOf`: an entity's intent when the snapshot has none. Players'
+   * updates carry no intent rows (PF11), so the panel asks the server for the
+   * selected entity's (`inspect` with `format: "json"`, see intentFromOverlay).
+   */
+  constructor(
+    private readonly snapshotProvider: () => EntitySnapshot,
+    private readonly intentOf?: (wireId: bigint) => IntentView | undefined,
+  ) {}
 
   /**
    * List entities matching the filter, sorted by wire id ascending.
@@ -299,8 +307,9 @@ export class EcsInspector {
     if (view.velocity) {
       out.push({ component: "velocity", fields: projectVelocity(view.velocity) });
     }
-    if (view.intent) {
-      out.push({ component: "intent", fields: projectIntent(view.intent) });
+    const intent = view.intent ?? this.intentOf?.(wid);
+    if (intent) {
+      out.push({ component: "intent", fields: projectIntent(intent) });
     }
     if (view.chunk) {
       out.push({ component: "chunk", fields: projectChunk(view.chunk) });
@@ -349,4 +358,24 @@ export class EcsInspector {
     }
     return parts.join(" · ");
   }
+}
+
+/** The overlay shape `intentFromOverlay` reads: the parsed JSON `inspect` reply (ecs-graph-model's LiveEntityOverlay). */
+interface OverlayComponents {
+  components: ReadonlyArray<{ component: string; fields: ReadonlyArray<{ name: string; value: unknown }> }>;
+}
+
+/** An entity's PlayerIntent from a JSON `inspect` reply, or undefined when it has none. */
+export function intentFromOverlay(overlay: OverlayComponents): IntentView | undefined {
+  const c = overlay.components.find((x) => x.component === "PlayerIntent");
+  if (!c) return undefined;
+  const num = (name: string): number => {
+    const v = c.fields.find((f) => f.name === name)?.value;
+    return typeof v === "number" ? v : Number(v ?? 0);
+  };
+  return {
+    mx: num("mx"), my: num("my"), mz: num("mz"),
+    lookYaw: num("lookYaw"), lookPitch: num("lookPitch"),
+    jump: num("jump") !== 0, buttons: num("buttons"),
+  };
 }
