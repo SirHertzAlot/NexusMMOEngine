@@ -76,7 +76,7 @@ A client should not be told about the whole region. The world is cut into **64 m
 | `outerEvery` | 3 | Sectors kept only by that margin send a delta every third tick |
 | `farM` | 400 m | How far an entity marked far-visible (something large, such as a landmark) is seen |
 
-Terrain chunks and entities with no position live in a **global sector** (`g`) that every client receives. Interest management is **on by default**; `MMO_INTEREST=0` turns it off, so every client gets the whole region's delta, and dungeon instances always see everything. The values are `content/rules/interest.json`. What it saves, and what crowds still cost, is in [Performance and constraints](PERFORMANCE.md#network).
+Entities with no position live in a **global sector** (`g`) that every client receives. A terrain chunk lives in the sector its ground lies in, so only players near it receive it; beyond that the client draws the ground from the welcome's coarse map, and it fetches the tiles near its camera itself (PF11). Interest management is **on by default**; `MMO_INTEREST=0` turns it off, so every client gets the whole region's delta, and dungeon instances always see everything. The values are `content/rules/interest.json`. What it saves, and what crowds still cost, is in [Performance and constraints](PERFORMANCE.md#network).
 
 ## Locked decisions
 
