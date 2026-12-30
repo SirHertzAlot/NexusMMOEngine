@@ -394,6 +394,72 @@ export interface DiffResult {
   vfxEmitters: number[];
 }
 
+type Baseline = Float32Array | Float64Array | Uint8Array | Uint16Array | Uint32Array | Int8Array | Int16Array | Int32Array;
+type FieldDiff = (store: ArrayLike<number>, prev: Baseline, eids: ArrayLike<number>, tag: Uint32Array, seq: number) => void;
+
+/** A baseline of `n` slots of the store's own typed-array class (Float64Array for anything else). */
+function newBaseline(store: ArrayLike<number>, n: number): Baseline {
+  if (store instanceof Float32Array) return new Float32Array(n);
+  if (store instanceof Uint8Array) return new Uint8Array(n);
+  if (store instanceof Uint16Array) return new Uint16Array(n);
+  if (store instanceof Uint32Array) return new Uint32Array(n);
+  if (store instanceof Int8Array) return new Int8Array(n);
+  if (store instanceof Int16Array) return new Int16Array(n);
+  if (store instanceof Int32Array) return new Int32Array(n);
+  return new Float64Array(n);
+}
+
+// One compare loop per array type, written out on purpose: a single generic loop sees every type
+// at one site and V8 cannot specialise it (PF11: it was most of DeltaTracker.diff).
+const diffF32: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Float32Array, b = p as Float32Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffF64: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Float64Array, b = p as Float64Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffU8: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Uint8Array, b = p as Uint8Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffU16: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Uint16Array, b = p as Uint16Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffU32: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Uint32Array, b = p as Uint32Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffI8: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Int8Array, b = p as Int8Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffI16: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Int16Array, b = p as Int16Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+const diffI32: FieldDiff = (s, p, eids, tag, seq) => {
+  const a = s as Int32Array, b = p as Int32Array;
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (a[e] !== b[e]) tag[e] = seq; }
+};
+/** Any other store (a plain array), against a Float64Array baseline. */
+const diffAny: FieldDiff = (s, p, eids, tag, seq) => {
+  for (let i = 0; i < eids.length; i++) { const e = eids[i]; if (s[e] !== p[e]) tag[e] = seq; }
+};
+
+function fieldDiffFor(store: ArrayLike<number>): FieldDiff {
+  if (store instanceof Float32Array) return diffF32;
+  if (store instanceof Uint8Array) return diffU8;
+  if (store instanceof Uint16Array) return diffU16;
+  if (store instanceof Uint32Array) return diffU32;
+  if (store instanceof Int8Array) return diffI8;
+  if (store instanceof Int16Array) return diffI16;
+  if (store instanceof Int32Array) return diffI32;
+  if (store instanceof Float64Array) return diffF64;
+  return diffAny;
+}
+
 /**
  * Changed-only diff against the last commit(). Keeps one Float64 copy
  * per tracked field, sized to maxSlotSeen+1 (not the full bitECS
@@ -409,12 +475,25 @@ export interface DiffResult {
 export class DeltaTracker {
   /** MMO_POSITION_ROWS=0 turns position-only classification off (every changed transform is a full row). */
   private readonly positionRows = process.env.MMO_POSITION_ROWS !== "0";
-  private readonly prev: Float64Array[][] = TRACKED.map((t) =>
-    t.fields.map(() => new Float64Array(0)),
+  /**
+   * Baselines, each the same typed-array class as its store (PF11): commit() is then a plain memory
+   * copy, and diff() compares two arrays of one type. (They were all Float64Array: every commit
+   * converted each value, and the compare loop saw every array type at one site, too slow for V8
+   * to specialise.) Values compare exactly as before: f32 and integer values are exact either way.
+   */
+  private readonly prev: Baseline[][] = TRACKED.map((t) =>
+    t.fields.map((f) => newBaseline(t.stores[f], 0)),
   );
   private readonly fieldStores: ArrayLike<number>[][] = TRACKED.map((t) =>
     t.fields.map((f) => t.stores[f]),
   );
+  /** Per field, the compare loop for its array type (see FIELD_DIFF). */
+  private readonly fieldDiff: FieldDiff[][] = TRACKED.map((t) =>
+    t.fields.map((f) => fieldDiffFor(t.stores[f])),
+  );
+  /** Entities a field compare found changed this component: tagged with changeSeq. */
+  private changeTag = new Uint32Array(0);
+  private changeSeq = 0;
   private posOnlyTag = new Uint32Array(0);
   private posOnlySeq = 0;
   private posOnlyCount = 0;
@@ -430,12 +509,13 @@ export class DeltaTracker {
   }
 
   /** This component's baselines, grown (never shrunk) to cover `bound` slots. */
-  private baselines(ti: number, bound: number): Float64Array[] {
+  private baselines(ti: number, bound: number): Baseline[] {
     const row = this.prev[ti];
+    const stores = this.fieldStores[ti];
     for (let fi = 0; fi < row.length; fi++) {
       if (row[fi].length < bound) {
-        const grown = new Float64Array(bound);
-        grown.set(row[fi]);
+        const grown = newBaseline(stores[fi], bound);
+        grown.set(row[fi] as unknown as ArrayLike<number>);
         row[fi] = grown;
       }
     }
@@ -506,18 +586,21 @@ export class DeltaTracker {
         }
         continue;
       }
+      // Field by field, each with the loop for its array type, tagging what changed; then collect
+      // in query order. One site per array type keeps V8's element access specialised.
+      if (this.changeTag.length < bound) this.changeTag = new Uint32Array(Math.max(bound * 2, 1024));
+      let cs = (this.changeSeq + 1) >>> 0;
+      if (cs === 0) {
+        cs = 1;
+        this.changeTag.fill(0);
+      }
+      this.changeSeq = cs;
+      const tag = this.changeTag;
+      const diffs = this.fieldDiff[ti];
+      for (let fi = 0; fi < nf; fi++) diffs[fi](stores[fi], prevs[fi], eids, tag, cs);
       for (let i = 0; i < eids.length; i++) {
         const eid = eids[i];
-        if (hasSpawned && spawnedSlots.has(eid)) {
-          changed.push(eid);
-          continue;
-        }
-        for (let fi = 0; fi < nf; fi++) {
-          if (stores[fi][eid] !== prevs[fi][eid]) {
-            changed.push(eid);
-            break;
-          }
-        }
+        if (tag[eid] === cs || (hasSpawned && spawnedSlots.has(eid))) changed.push(eid);
       }
     }
     return out;
@@ -534,7 +617,7 @@ export class DeltaTracker {
         const prev = prevs[fi];
         const n = Math.min(bound, store.length);
         if (ArrayBuffer.isView(store)) {
-          // Native bulk copy (with numeric conversion) instead of a JS loop.
+          // Same typed-array class as the baseline: a native memory copy.
           prev.set((store as unknown as Float64Array).subarray(0, n));
         } else {
           for (let i = 0; i < n; i++) prev[i] = store[i];
