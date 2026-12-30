@@ -312,7 +312,11 @@ export class SimWorld {
    * SoA stores directly (DOD). The wire id is recorded in this tick's
    * spawned list and emitted.
    */
+  /** Bumped by every spawn and despawn: a system can tell nothing was created or destroyed since it last looked. */
+  lifecycleSeq = 0;
+
   spawn(): number {
+    this.lifecycleSeq++;
     const eid = addEntity(this.ecs);
     if (eid > this.maxSlot) this.maxSlot = eid;
     this.ensureSlotCapacity(eid);
@@ -337,6 +341,7 @@ export class SimWorld {
    */
   despawn(eid: number): void {
     if (!entityExists(this.ecs, eid)) return;
+    this.lifecycleSeq++;
     const wid = this.wireId(eid);
     this.despawned.push(wid);
     this.events.emit("despawned", wid);
