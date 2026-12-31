@@ -7263,14 +7263,14 @@
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "excludes",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:152",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:158",
       "to": "component:PlayerIntent"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "excludes",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:152",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:158",
       "to": "component:WorldItem"
     },
     {
@@ -7284,28 +7284,28 @@
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:237",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:252",
       "to": "field:Chunk.chunkIdHi"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:237",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:252",
       "to": "field:Chunk.chunkIdLo"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:312",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:328",
       "to": "field:Transform.px"
     },
     {
       "confidence": "extracted",
       "from": "system:streamer",
       "kind": "reads",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:313",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:329",
       "to": "field:Transform.pz"
     },
     {
@@ -7583,7 +7583,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "5a4a58b220480d84f774b04753af83339d5de762",
+    "builtFromCommit": "c1e85eb8ca13cb4c9751f0fe6cb963689a246bb5",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7664,7 +7664,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "42317d86084c6f09f8dd9c77a4225f67f741985b3797168957eba662ae203f02",
+    "graphHash": "a16d0d6684b72824571cd000c3286816f85937fcbd21104d9d6f0d10074a1860",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7891,7 +7891,7 @@
       "packages/engine-core/src/stats/stat-book.ts": "6a89f5df0aa993fef0884d975ef9b9e0a19f4ff4825ddd01d767c525ed287e04",
       "packages/engine-core/src/stats/stats-system.ts": "f5ade22daecd45f832105320957ee5d2c2e79457469c579635f4b208750f5b65",
       "packages/engine-core/src/stats/telemetry.ts": "2600d42af108e478216f1c308353b24228dfa2542b6fe188560b81b30f831368",
-      "packages/engine-core/src/streaming/chunk-streamer.ts": "8b218ccf6123691d7d48ae187270893a068dddde12a42d6afe7294a5f8ef0973",
+      "packages/engine-core/src/streaming/chunk-streamer.ts": "a5545bb287ac869aa1d799235a3cfb842999e95d36a7f40cf66147e3f2e4ee76",
       "packages/engine-core/src/strings.ts": "cdf48481b09a601a083e70b3196447efda4b92ea70e85f8202e57561978b0a6e",
       "packages/engine-core/src/system-access.ts": "1839a4535a6747aae20370b33da70b909be82a9ce96c67e69af0774d678a9010",
       "packages/engine-core/src/systems.ts": "8cdd2558f07d5b893df011537dd0445c94c48c8eff74f8d3d6db54cf3be8a166",
@@ -12463,7 +12463,7 @@
       "name": "streamer",
       "role": "infrastructure",
       "simName": "chunk-streamer",
-      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:162",
+      "source": "packages/engine-core/src/streaming/chunk-streamer.ts:168",
       "tickIndex": 1
     },
     {
