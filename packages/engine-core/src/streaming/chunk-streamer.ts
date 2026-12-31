@@ -147,6 +147,12 @@ export function unpackChunk(key: number): [number, number] {
 }
 
 const playerQuery = defineQuery([C.PlayerIntent, C.Transform]);
+
+function bump(m: Map<number, number>, key: number, by: 1 | -1): void {
+  const n = (m.get(key) ?? 0) + by;
+  if (n === 0) m.delete(key);
+  else m.set(key, n);
+}
 // Ground items (WorldItem) stay live until they expire: their item lives in
 // the ItemService, which a chunk row could not carry.
 const propQuery = defineQuery([C.Transform, Not(C.PlayerIntent), Not(C.WorldItem)]);
@@ -180,6 +186,15 @@ export class ChunkStreamer implements SimSystem {
   private readonly warn: (message: string) => void;
   private readonly counters = { loads: 0, unloads: 0, populated: 0, restored: 0 };
   private contents: ChunkContentsHook | null = null;
+  // plan()'s counts (PF11). Each counted player: its chunk, and the plan that last saw it.
+  private readonly playerCells = new Map<number, { cx: number; cz: number; on: boolean; gen: number }>();
+  private planGen = 0;
+  /** Players standing in each chunk. */
+  private readonly atCount = new Map<number, number>();
+  /** In-bounds chunks within unloadRadius of a player (kept loaded), with how many players. */
+  private readonly keepCount = new Map<number, number>();
+  /** In-bounds chunks within loadRadius of a player (wanted), with how many players. */
+  private readonly wantCount = new Map<number, number>();
 
   constructor(private readonly opts: ChunkStreamerOptions) {
     this.loadRadius = opts.loadRadius ?? 8;
@@ -299,43 +314,57 @@ export class ChunkStreamer implements SimSystem {
     return !b || (cx >= b.minCx && cx <= b.maxCx && cz >= b.minCz && cz <= b.maxCz);
   }
 
+  /**
+   * Plan from per-chunk player counts, updated only for players who changed chunk since the last plan
+   * (PF11): scanning every player's whole unload square every plan cost ~6 ms at 300 players. What is
+   * wanted, kept and queued, and the queue's order, are exactly what that scan gave.
+   */
   private plan(sim: SimWorld): void {
-    const size = this.opts.chunkWorldSize;
-    const wanted = new Map<number, number>(); // chunk -> distance to the nearest player
-    for (const key of this.pinned) wanted.set(key, 0);
-    const keep = new Set<number>(this.pinned);
     const players = playerQuery(sim.ecs);
-    const R = this.loadRadius;
-    const U = this.unloadRadius;
+    const size = this.opts.chunkWorldSize;
+    const gen = ++this.planGen;
     for (let i = 0; i < players.length; i++) {
       const e = players[i];
       const pcx = Math.floor(C.Transform.px[e] / size);
       const pcz = Math.floor(C.Transform.pz[e] / size);
-      if (!Number.isFinite(pcx) || !Number.isFinite(pcz)) continue;
-      for (let dz = -U; dz <= U; dz++) {
-        for (let dx = -U; dx <= U; dx++) {
-          const cx = pcx + dx;
-          const cz = pcz + dz;
-          if (!this.inBounds(cx, cz)) continue;
-          const key = packChunk(cx, cz);
-          keep.add(key);
-          const d = Math.max(Math.abs(dx), Math.abs(dz));
-          const nearest = wanted.get(key);
-          if (d <= R && (nearest === undefined || d < nearest)) wanted.set(key, d);
-        }
+      const finite = Number.isFinite(pcx) && Number.isFinite(pcz);
+      let p = this.playerCells.get(e);
+      if (p === undefined) {
+        p = { cx: 0, cz: 0, on: false, gen };
+        this.playerCells.set(e, p);
       }
+      p.gen = gen;
+      if (p.on && finite && p.cx === pcx && p.cz === pcz) continue;
+      if (p.on && finite) this.movePlayer(p.cx, p.cz, pcx, pcz);
+      else if (p.on) this.countPlayer(p.cx, p.cz, -1);
+      else if (finite) this.countPlayer(pcx, pcz, 1);
+      p.on = finite;
+      if (finite) {
+        p.cx = pcx;
+        p.cz = pcz;
+      }
+    }
+    for (const [e, p] of this.playerCells) {
+      if (p.gen === gen) continue;
+      if (p.on) this.countPlayer(p.cx, p.cz, -1);
+      this.playerCells.delete(e);
     }
 
     // Missing chunks, nearest first (ties by key: deterministic order).
     const missing: Array<[number, number]> = [];
-    for (const [key, d] of wanted) if (!this.loaded.has(key)) missing.push([key, d]);
+    for (const key of this.pinned) if (!this.loaded.has(key)) missing.push([key, 0]);
+    for (const key of this.wantCount.keys()) {
+      if (this.loaded.has(key) || this.pinned.has(key)) continue;
+      const [cx, cz] = unpackChunk(key);
+      missing.push([key, this.nearestPlayer(cx, cz)]);
+    }
     missing.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     this.queue = missing.map(([key]) => key);
     this.queueAt = 0;
 
     const expired: number[] = [];
     for (const key of this.loaded.keys()) {
-      if (keep.has(key)) {
+      if (this.pinned.has(key) || this.keepCount.has(key)) {
         this.outOfRangeSince.delete(key);
         continue;
       }
@@ -350,6 +379,60 @@ export class ChunkStreamer implements SimSystem {
       }
     }
     if (expired.length > 0) this.unload(sim, expired);
+  }
+
+  /** Add (+1) or remove (-1) one player standing in chunk (pcx, pcz) from the counts. */
+  private countPlayer(pcx: number, pcz: number, by: 1 | -1): void {
+    bump(this.atCount, packChunk(pcx, pcz), by);
+    const R = this.loadRadius;
+    const U = this.unloadRadius;
+    for (let dz = -U; dz <= U; dz++) {
+      for (let dx = -U; dx <= U; dx++) {
+        const cx = pcx + dx;
+        const cz = pcz + dz;
+        if (!this.inBounds(cx, cz)) continue;
+        const key = packChunk(cx, cz);
+        bump(this.keepCount, key, by);
+        if (dx >= -R && dx <= R && dz >= -R && dz <= R) bump(this.wantCount, key, by);
+      }
+    }
+  }
+
+  /** One counted player moved from chunk (ocx, ocz) to (ncx, ncz): only the cells its squares gained or lost change. */
+  private movePlayer(ocx: number, ocz: number, ncx: number, ncz: number): void {
+    bump(this.atCount, packChunk(ocx, ocz), -1);
+    bump(this.atCount, packChunk(ncx, ncz), 1);
+    this.squareDiff(this.keepCount, ocx, ocz, ncx, ncz, this.unloadRadius);
+    this.squareDiff(this.wantCount, ocx, ocz, ncx, ncz, this.loadRadius);
+  }
+
+  /** In-bounds cells of the radius-r square around (ocx, ocz) and not around (ncx, ncz) lose one; the reverse gain one. */
+  private squareDiff(m: Map<number, number>, ocx: number, ocz: number, ncx: number, ncz: number, r: number): void {
+    for (let cz = ocz - r; cz <= ocz + r; cz++) {
+      for (let cx = ocx - r; cx <= ocx + r; cx++) {
+        if (Math.abs(cx - ncx) <= r && Math.abs(cz - ncz) <= r) continue;
+        if (this.inBounds(cx, cz)) bump(m, packChunk(cx, cz), -1);
+      }
+    }
+    for (let cz = ncz - r; cz <= ncz + r; cz++) {
+      for (let cx = ncx - r; cx <= ncx + r; cx++) {
+        if (Math.abs(cx - ocx) <= r && Math.abs(cz - ocz) <= r) continue;
+        if (this.inBounds(cx, cz)) bump(m, packChunk(cx, cz), 1);
+      }
+    }
+  }
+
+  /** Chebyshev distance, in chunks, from (cx, cz) to the nearest counted player (within loadRadius: the chunk is wanted). */
+  private nearestPlayer(cx: number, cz: number): number {
+    const at = this.atCount;
+    if (at.has(packChunk(cx, cz))) return 0;
+    for (let d = 1; d <= this.loadRadius; d++) {
+      for (let k = -d; k <= d; k++) {
+        if (at.has(packChunk(cx + k, cz - d)) || at.has(packChunk(cx + k, cz + d))) return d;
+        if (k > -d && k < d && (at.has(packChunk(cx - d, cz + k)) || at.has(packChunk(cx + d, cz + k)))) return d;
+      }
+    }
+    return this.loadRadius;
   }
 
   private loadQueued(sim: SimWorld): void {
