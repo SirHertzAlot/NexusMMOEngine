@@ -7583,7 +7583,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "98365fb6e8acc714a00f41c29cc6b109bb3c15c6",
+    "builtFromCommit": "5a4a58b220480d84f774b04753af83339d5de762",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7805,7 +7805,7 @@
       "packages/engine-core/src/net/channel-transport.ts": "ba0553f86a3ef9b4d32c80af1838fd8c2758804a0088015a427f5291e7e3f453",
       "packages/engine-core/src/net/debug-source.ts": "e7a553eb63df5b6012e4cca6cc2762603a9dfb670210496f7d0ef88d290de662",
       "packages/engine-core/src/net/extension.ts": "459dd7a5452223a8f2662fef82e3e67914093dfc174b021cd0b6fb447a9e60aa",
-      "packages/engine-core/src/net/gateway.ts": "961e8ac8fda57d11964f6f0905d7284c1d1c7b6248987a80594f7527ebede244",
+      "packages/engine-core/src/net/gateway.ts": "04e380c89b7046cab111d16aca2e0621f63edcda8f91f029d7fa7a3bf7eb12cb",
       "packages/engine-core/src/net/health.ts": "c948dff73fda0816ca0dd64b403a227e70ed9947722228d6e172e3576ab26e6d",
       "packages/engine-core/src/net/intent.ts": "33c0cbcef59870c980c864a95744492cee5889a552e9030ec58a8929c292df76",
       "packages/engine-core/src/net/interest.ts": "d4f569da449f84ba81e081f321d1d10b52e9a453daa451dd3e1e7d603fc9e5b9",
@@ -7815,8 +7815,8 @@
       "packages/engine-core/src/net/rpc-http.ts": "6a1fb2ffb497d94edb331cb2c079e5770a16bdf793e716bb03a185231cbd55d0",
       "packages/engine-core/src/net/sector.ts": "9f3f6551511ac993f7a54dcba97bc4edc310f8ab79c89d0e84513b972c92dcc4",
       "packages/engine-core/src/net/social.ts": "158bd2ae8655899fcee5d28d9a1a0a40dec4e5c6af8ab7001bfdfa56d57f91e4",
-      "packages/engine-core/src/net/transport-bench.ts": "c7f8d7fdfaae1686528b234f9b8f021612e268b8880242a790338673638cedf1",
-      "packages/engine-core/src/net/transport.ts": "3574074776148dc7f145d8b75824eaecdc4abd226af6097b2fd31d3adce7b111",
+      "packages/engine-core/src/net/transport-bench.ts": "cbb0af2baee4d3affd4ce039da93e3aac443e12d075cbb28d9939ec836bcd147",
+      "packages/engine-core/src/net/transport.ts": "50bba7d8778cd730e4b412ef8d5dfd191657dd82f9d814ca0a4d06d2e186895c",
       "packages/engine-core/src/party.ts": "2140d4204a82c5286f7d9cab590ab13c7daf731c5bf30d0bdacfd974ba63b1a2",
       "packages/engine-core/src/pcg/asset-library.ts": "909d710a471dfe1ec3023195b02c469ffcb459efd66c6b4203f75c4851a7cb47",
       "packages/engine-core/src/pcg/boot.ts": "a6d65e1fa3eef4be55562338ab1b062f778ad7f528a51b3a351192c79a913689",

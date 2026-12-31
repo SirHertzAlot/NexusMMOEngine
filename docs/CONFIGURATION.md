@@ -109,7 +109,7 @@ Most of these are opt-in speed or safety switches. The defaults are the safe pat
 | `MMO_INTEREST` | on | `0` turns interest management off: every client gets the whole region's delta. Dungeon instances always see everything. |
 | `MMO_NATIVE_FANOUT` | on | `0` keeps per-session delta assembly in JavaScript. The native path also falls back to JavaScript on its own if the addon is missing or a call throws. |
 | `MMO_FANOUT_SHARE` | `assembly` | Sessions with byte-identical envelopes share one. `off` is the rollback; `publish` is experimental. |
-| `MMO_UWS_CORK` | off | `1` batches each session's messages for a tick into one write on uWS. Not the default: its gate has not been run. |
+| `MMO_UWS_CORK` | on | Batches each session's messages for a tick into one write on uWS. `0` turns it off (each message is its own write). |
 | `MMO_SEND_CAP_BYTES` | off | A number of bytes. A session whose envelopes are smaller than that per tick covered is sent every second tick. |
 | `MMO_SLOW_SOFT_BYTES` | `2097152` (2 MiB) | A client whose send queue passes this stops being sent to, and gets a fresh baseline once it catches up (slow-consumer policy). `0` turns the policy off. uWebSockets.js would otherwise buffer up to 64 MiB per socket and then drop sends silently. |
 | `MMO_SLOW_LOW_BYTES` | `262144` (256 KiB) | A held client resumes, with a baseline, once its queue falls to this. |

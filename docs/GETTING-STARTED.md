@@ -207,7 +207,7 @@ npm run db -w @mmo-engine/world-server     # needs the `surreal` binary (Surreal
 
 Boot **refuses to start** if the ledger is unreachable. For a throwaway local run, `MMO_DATA_PLANE_DB=mem://` uses a volatile in-memory ledger instead. The server prints `3-thread data-plane topology ENABLED` when it is on.
 
-**Send batching: `MMO_UWS_CORK=1`.** Batches each player's messages for a tick into one write. It matters with many clients, and it is off because its gate (the full gateway at scale, with no ordering failures) has not been run yet.
+**Send batching: on by default (`MMO_UWS_CORK=0` turns it off).** Batches each player's messages for a tick into one write on uWS. It matters with many clients. Its gate (the full gateway at 1,000 sessions, with no ordering failures) has passed.
 
 The server's `listening` line says whether native fan-out is on. Behind the edge, fan-out runs in JavaScript each tick (the `fanoutTicks.js` counter), which is expected: native fan-out runs only when the core serves players directly. What each switch buys, and costs, is in [PERFORMANCE.md](PERFORMANCE.md); every variable is in [CONFIGURATION.md](CONFIGURATION.md).
 
