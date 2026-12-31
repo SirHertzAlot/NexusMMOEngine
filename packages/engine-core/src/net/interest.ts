@@ -13,7 +13,7 @@
  * ring of their own (spec `chunkM`) when terrain bytes show up in B7.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { defineQuery, hasComponent } from "bitecs";
+import { defineQuery, enterQuery, exitQuery, hasComponent } from "bitecs";
 import { DeltaSetKind, GLOBAL_SECTOR, type DeltaSetEntry } from "@mmo-engine/protocol";
 import * as C from "../components.js";
 import { encodeEidsFromSim, fullEidLists, spawnedSlotsOf, type DeltaTracker, type DiffResult, type SoAEidLists } from "../snapshot.js";
@@ -344,6 +344,8 @@ export class SectorFrame {
     private readonly sim: SimWorld,
     readonly tick: number,
     private readonly chunkSource: ChunkDataSource | null,
+    /** The index's sector members, current for this tick; without it, sectors come from a whole-world scan. */
+    private readonly members: SectorMembers | null = null,
   ) {}
 
   /** A sector's Delta this tick, or undefined when nothing in it changed. */
@@ -419,16 +421,23 @@ export class SectorFrame {
 
   /** Every sector something lives in now, plus "g" (the `all` mode's interest set). */
   occupied(): Set<string> {
+    if (this.members) return new Set([GLOBAL_SECTOR, ...this.members.sectors()]);
     this.buckets ??= bucketAll(this.sim);
     return new Set([GLOBAL_SECTOR, ...this.buckets.keys()]);
+  }
+
+  /** Every entity homed in `sector`, per row kind (the lists a full state encodes). */
+  sectorLists(sector: string): Record<Key, number[]> {
+    if (this.members) return this.members.lists(this.sim, sector);
+    this.buckets ??= bucketAll(this.sim);
+    return this.buckets.get(sector) ?? emptyLists();
   }
 
   /** A sector's full state now (every entity homed there, all rows), encoded once per tick. */
   full(sector: string): Uint8Array {
     let b = this.fulls.get(sector);
     if (!b) {
-      this.buckets ??= bucketAll(this.sim);
-      const lists = this.buckets.get(sector) ?? emptyLists();
+      const lists = this.sectorLists(sector);
       b = encodeEidsFromSim(this.sim, this.tick, 0, lists, { spawned: [], despawned: [] }, this.chunkSource);
       this.fulls.set(sector, b);
     }
@@ -436,7 +445,11 @@ export class SectorFrame {
   }
 }
 
-function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
+/**
+ * Every entity, by home sector and row kind, from a scan of the whole world: SectorMembers' rebuild,
+ * and the reference its incremental upkeep is tested against.
+ */
+export function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
   const out = new Map<string, Record<Key, number[]>>();
   const bound = sim.maxSlotSeen + 1;
   const memo = new Array<Record<Key, number[]> | undefined>(bound);
@@ -458,6 +471,110 @@ function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
   return out;
 }
 
+/**
+ * Each sector's members, kept across ticks (PF11): a sector's full state lists its own members
+ * instead of scanning every entity (bucketAll cost ~1.6 ms with ~16,000 props, and a walking player
+ * needs a new sector's full state nearly every tick). An entity's home sector changes only when its
+ * Transform or Chunk values change (the tick's diff), when it gains or loses a row component (the
+ * enter/exit queries), or when it despawns; each such entity is placed again from its current state.
+ * That holds while every committed tick's diff reaches update(): when the tracker committed other
+ * than once since the last update (a tick with no frame), or the chunk size changed, it rebuilds
+ * from the scan. The domain is the entities with at
+ * least one row component, as in bucketAll.
+ */
+class SectorMembers {
+  // Own queries: their entered/exited lists are drained by this index alone.
+  private readonly watch = KEYS.map(([, comp]) => {
+    const q = defineQuery([comp]);
+    return { comp, entered: enterQuery(q), exited: exitQuery(q) };
+  });
+  private sec: Array<string | undefined> = [];
+  private readonly bySector = new Map<string, Set<number>>();
+  private tracker: DeltaTracker | null = null;
+  private commits = -1;
+  private builtFor = Number.NaN;
+
+  update(sim: SimWorld, tracker: DeltaTracker, diff: DiffResult): void {
+    const touched: number[] = [];
+    for (const w of this.watch) {
+      const a = w.entered(sim.ecs);
+      for (let i = 0; i < a.length; i++) touched.push(a[i]);
+      const b = w.exited(sim.ecs);
+      for (let i = 0; i < b.length; i++) touched.push(b[i]);
+    }
+    if (tracker !== this.tracker || tracker.commits !== this.commits + 1 || chunkWorldSize !== this.builtFor) {
+      this.rebuild(sim);
+    } else {
+      for (let i = 0; i < touched.length; i++) this.place(sim, touched[i]);
+      const t = diff.transforms;
+      for (let i = 0; i < t.length; i++) this.place(sim, t[i]);
+      const c = diff.chunks;
+      for (let i = 0; i < c.length; i++) this.place(sim, c[i]);
+    }
+    this.tracker = tracker;
+    this.commits = tracker.commits;
+  }
+
+  sectors(): IterableIterator<string> {
+    return this.bySector.keys();
+  }
+
+  lists(sim: SimWorld, sector: string): Record<Key, number[]> {
+    const out = emptyLazyLists();
+    const m = this.bySector.get(sector);
+    if (m === undefined) return out;
+    for (const eid of m) {
+      for (let ki = 0; ki < KEYS.length; ki++) {
+        const [k, comp] = KEYS[ki];
+        if (hasComponent(sim.ecs, comp, eid)) pushEid(out, k, eid);
+      }
+    }
+    return out;
+  }
+
+  private rebuild(sim: SimWorld): void {
+    this.bySector.clear();
+    this.sec = [];
+    for (const [s, lists] of bucketAll(sim)) {
+      const set = new Set<number>();
+      for (const [k] of KEYS) {
+        const l = lists[k];
+        for (let i = 0; i < l.length; i++) {
+          set.add(l[i]);
+          this.sec[l[i]] = s;
+        }
+      }
+      this.bySector.set(s, set);
+    }
+    this.builtFor = chunkWorldSize;
+  }
+
+  /** Put `eid` where its current state homes it (nowhere: despawned, or no row component). */
+  private place(sim: SimWorld, eid: number): void {
+    // A despawned entity has no components left (bitECS clears its masks), so it goes nowhere.
+    let now: string | undefined;
+    for (let ki = 0; ki < KEYS.length; ki++) {
+      if (hasComponent(sim.ecs, KEYS[ki][1], eid)) {
+        now = homeSector(sim, eid);
+        break;
+      }
+    }
+    const was = this.sec[eid];
+    if (was === now) return;
+    if (was !== undefined) {
+      const m = this.bySector.get(was)!;
+      m.delete(eid);
+      if (m.size === 0) this.bySector.delete(was);
+    }
+    this.sec[eid] = now;
+    if (now !== undefined) {
+      let m = this.bySector.get(now);
+      if (m === undefined) this.bySector.set(now, (m = new Set()));
+      m.add(eid);
+    }
+  }
+}
+
 /** Keeps every entity's home sector across ticks and cuts each tick into sector deltas. */
 /** Frames kept for IM7's windows (the widest rate period it can read is this many ticks). */
 export const RATE_HISTORY = 8;
@@ -473,6 +590,7 @@ export class SectorIndex {
   private frameSeq = 0;
   private recent: SectorFrame[] = [];
   private seeded = false;
+  private readonly members = new SectorMembers();
 
   private ensureCapacity(bound: number): void {
     if (this.homeSlotWid.length < bound) {
@@ -499,7 +617,7 @@ export class SectorIndex {
 
   /** This tick's sector deltas. Read-only w.r.t. the tracker (the caller commits after). */
   frame(sim: SimWorld, tick: number, tracker: DeltaTracker, chunkSource: ChunkDataSource | null): SectorFrame {
-    const f = new SectorFrame(sim, tick, chunkSource);
+    const f = new SectorFrame(sim, tick, chunkSource, this.members);
     // Only the newest frame reads `prior` (rateDelta). Clear the old newest's, or each frame keeps
     // its predecessor's list alive and every frame since boot stays reachable.
     if (this.recent[0]) this.recent[0].prior = [];
@@ -521,6 +639,7 @@ export class SectorIndex {
     const spawnedSlots = spawnedSlotsOf(sim);
     const hasSpawned = spawnedSlots.size !== 0;
     const diff: DiffResult = tracker.diff(sim, spawnedSlots);
+    this.members.update(sim, tracker, diff);
     let seq = (this.frameSeq + 1) >>> 0;
     if (seq === 0) {
       seq = 1;
