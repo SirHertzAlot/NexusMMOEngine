@@ -111,7 +111,13 @@ const CELL_OFFSET = 32768;
  * visited them. Without it each mover scanned every body in the world.
  */
 class StaticGrid {
+  /** Times the grid was rebuilt (tests, and how often the statics change). */
+  builds = 0;
   private readonly cells = new Map<number, number[]>();
+  // What the grid was built from, per obstacle in order (PF11): rebuilt only when any differs.
+  private seenEid = new Int32Array(0);
+  private seenShape = new Float64Array(0); // motionType, shapeKind, halfX, halfZ, radius, px, pz (px/pz for statics only)
+  private seenCount = -1;
   /** Body entity of each indexed static, in obstacle order. */
   private readonly bodies: number[] = [];
   /** Per-query dedupe: a static in several cells is reported once. */
@@ -119,7 +125,58 @@ class StaticGrid {
   private generation = 0;
   private readonly out: number[] = [];
 
+  /**
+   * Rebuild only when the statics changed since the last build: the same obstacles in the same
+   * order (pushes are order-sensitive), each with the same motion type, shape and size, and each
+   * static at the same x/z. A typed-array comparison, no allocation; rebuilding every tick over a
+   * spread-out world's ~16,000 props was the server tick's largest cost, with its garbage.
+   */
+  ensure(obstacles: ArrayLike<number>): void {
+    if (this.unchanged(obstacles)) return;
+    this.build(obstacles);
+    this.remember(obstacles);
+  }
+
+  private unchanged(obstacles: ArrayLike<number>): boolean {
+    const n = obstacles.length;
+    if (n !== this.seenCount) return false;
+    const ids = this.seenEid, f = this.seenShape;
+    for (let k = 0; k < n; k++) {
+      const o = obstacles[k] as number;
+      if (ids[k] !== o) return false;
+      const b = k * 7;
+      const mt = BodyConfig.motionType[o];
+      if (f[b] !== mt || f[b + 1] !== BodyConfig.shapeKind[o] || f[b + 2] !== BodyConfig.halfX[o]
+        || f[b + 3] !== BodyConfig.halfZ[o] || f[b + 4] !== BodyConfig.radius[o]) return false;
+      if (mt === MotionType.Static && (f[b + 5] !== Transform.px[o] || f[b + 6] !== Transform.pz[o])) return false;
+    }
+    return true;
+  }
+
+  private remember(obstacles: ArrayLike<number>): void {
+    const n = obstacles.length;
+    if (this.seenEid.length < n) {
+      this.seenEid = new Int32Array(Math.max(n, 2 * this.seenEid.length));
+      this.seenShape = new Float64Array(this.seenEid.length * 7);
+    }
+    const ids = this.seenEid, f = this.seenShape;
+    for (let k = 0; k < n; k++) {
+      const o = obstacles[k] as number;
+      ids[k] = o;
+      const b = k * 7;
+      f[b] = BodyConfig.motionType[o];
+      f[b + 1] = BodyConfig.shapeKind[o];
+      f[b + 2] = BodyConfig.halfX[o];
+      f[b + 3] = BodyConfig.halfZ[o];
+      f[b + 4] = BodyConfig.radius[o];
+      f[b + 5] = Transform.px[o];
+      f[b + 6] = Transform.pz[o];
+    }
+    this.seenCount = n;
+  }
+
   build(obstacles: ArrayLike<number>): void {
+    this.builds++;
     this.cells.clear();
     this.bodies.length = 0;
     for (let k = 0; k < obstacles.length; k++) {
@@ -212,8 +269,13 @@ export class PropCollisionSystem implements SimSystem {
   private readonly movers = defineQuery([Transform, Velocity, BodyConfig]);
   private readonly obstacles = defineQuery([Transform, BodyConfig]);
   private readonly foot: Footprint = { radius: 0, y0: 0, y1: 0 };
-  /** Static obstacles binned by XZ cell, rebuilt each tick (statics do not move; the set can change). */
+  /** Static obstacles binned by XZ cell, rebuilt when the statics change (StaticGrid.ensure). */
   private readonly grid = new StaticGrid();
+
+  /** Times the static grid was rebuilt. */
+  get gridBuilds(): number {
+    return this.grid.builds;
+  }
 
   // Scratch SoA for zero-allocation mover-mover separation
   private moverCap = 0;
@@ -241,7 +303,7 @@ export class PropCollisionSystem implements SimSystem {
     const movers = this.movers(sim.ecs);
     if (movers.length === 0) return;
     const obstacles = this.obstacles(sim.ecs);
-    this.grid.build(obstacles);
+    this.grid.ensure(obstacles);
     this.ensureMoverCap(movers.length);
     let validCount = 0;
     const foot = this.foot;
