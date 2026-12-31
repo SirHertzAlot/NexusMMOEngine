@@ -506,6 +506,25 @@ export class DeltaTracker {
         }
         continue;
       }
+      if (t.key === "healths") {
+        // Display precision (PF11): the client shows Math.round(current) and treats <= 0 as dead,
+        // so a row goes out when either of those moves or the maximum changes, not for every
+        // fraction of a point a healing body part adds in a tick. The baseline still follows
+        // every tick (commit), so each whole-point crossing is caught on the tick it happens.
+        const cur = stores[0], max = stores[1], pc = prevs[0], pm = prevs[1];
+        for (let i = 0; i < eids.length; i++) {
+          const eid = eids[i];
+          if (hasSpawned && spawnedSlots.has(eid)) {
+            changed.push(eid);
+            continue;
+          }
+          const a = cur[eid], b = pc[eid];
+          if (max[eid] !== pm[eid] || (a !== b && (Math.round(a) !== Math.round(b) || (a <= 0) !== (b <= 0) || Number.isNaN(a) !== Number.isNaN(b)))) {
+            changed.push(eid);
+          }
+        }
+        continue;
+      }
       for (let i = 0; i < eids.length; i++) {
         const eid = eids[i];
         if (hasSpawned && spawnedSlots.has(eid)) {
