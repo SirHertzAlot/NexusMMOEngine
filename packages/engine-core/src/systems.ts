@@ -677,6 +677,12 @@ const SYNC_FLAG_TELEPORT = 0x01;
  * quaternion) and Velocity (linear + angular) for dynamic bodies;
  * kinematic ones are where the game put them already.
  */
+/** The first n entries of a and b are the same entities in the same order. */
+function sameEids(a: ArrayLike<number>, b: Int32Array, n: number): boolean {
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export class PhysicsSystem implements SimSystem {
   readonly name = "physics";
   readonly access: SystemAccess = {
@@ -713,6 +719,12 @@ export class PhysicsSystem implements SimSystem {
   private dropping = false;
 
   // Previous tick's membership, sorted by wire id (two rotating buffers).
+  /** Last tick's body list (query order) and the world's lifecycle count then: the membership shortcut. */
+  private lastEids = new Int32Array(0);
+  private lastN = -1;
+  private lastLifecycle = -1;
+  /** Bodies minus characters, reused every tick. */
+  private bodyBuf = new Int32Array(0);
   private prevA: bigint[] = [];
   private prevAEids: number[] = [];
   private prevB: bigint[] = [];
@@ -845,12 +857,34 @@ export class PhysicsSystem implements SimSystem {
     const V = Velocity;
 
     const all = this.query(sim.ecs);
-    const eids = this.characters ? all.filter((e) => !this.characters!.has(e as number)) : all;
+    // The bodies minus the characters, into a reused buffer (a filter() copy every tick was garbage).
+    let eids: ArrayLike<number> = all;
+    if (this.characters) {
+      if (this.bodyBuf.length < all.length) this.bodyBuf = new Int32Array(Math.max(64, all.length * 2));
+      let k = 0;
+      for (let i = 0; i < all.length; i++) {
+        const e = all[i] as number;
+        if (!this.characters.has(e)) this.bodyBuf[k++] = e;
+      }
+      eids = this.bodyBuf.subarray(0, k);
+    }
     const n = eids.length;
     const prevIds = this.prevSel === 0 ? this.prevA : this.prevB;
     const prevEids = this.prevSel === 0 ? this.prevAEids : this.prevBEids;
     if (n === 0 && prevIds.length === 0) return;
     this.ensure(n);
+
+    // Same bodies as last tick (PF11): nothing spawned or despawned, and the same entities in the
+    // same query order. Then membership is unchanged and the wire-id sort and merge are skipped;
+    // they were a large part of the tick with a spread-out world's ~16,000 bodies.
+    if (sim.lifecycleSeq === this.lastLifecycle && n === this.lastN && sameEids(eids, this.lastEids, n)) {
+      this.syncStepCopy(prevIds, prevEids, dtSeconds);
+      return;
+    }
+    this.lastLifecycle = sim.lifecycleSeq;
+    this.lastN = n;
+    if (this.lastEids.length < n) this.lastEids = new Int32Array(Math.max(64, n * 2));
+    for (let i = 0; i < n; i++) this.lastEids[i] = eids[i] as number;
 
     // Current membership, sorted by wire id (ascending => deterministic
     // native insertion order regardless of bitECS query order).
@@ -916,6 +950,14 @@ export class PhysicsSystem implements SimSystem {
     prevEids.length = 0;
     this.prevSel ^= 1;
 
+    this.syncStepCopy(nextIds, nextEids, dtSeconds);
+  }
+
+  /** Sync the moving bodies, step the backend, copy dynamic results back (every tick, either path). */
+  private syncStepCopy(ids: readonly bigint[], eids_: readonly number[], dtSeconds: number): void {
+    const B = BodyConfig;
+    const T = Transform;
+    const V = Velocity;
     // Sync: kinematic bodies follow the JS-side transform every tick;
     // dynamic bodies only when teleported. Static bodies are skipped.
     // Phase 2 (zero-copy): only id/eid/flag lists are built here — the
@@ -923,12 +965,13 @@ export class PhysicsSystem implements SimSystem {
     // arrays, so there is no scratch gather.
     let syncN = 0;
     const teleports = this.teleports;
-    for (let w = 0; w < nextIds.length; w++) {
-      const e = nextEids[w];
+    for (let w = 0; w < ids.length; w++) {
+      const e = eids_[w];
       const mt = B.motionType[e];
-      const isTele = teleports.has(nextIds[w]);
+      if (mt === MotionType.Static) continue; // never synced; and no BigInt set lookup for the ~all statics
+      const isTele = teleports.size !== 0 && teleports.has(ids[w]);
       if (mt === MotionType.Kinematic || (mt === MotionType.Dynamic && isTele)) {
-        this.syncIds[syncN] = nextIds[w];
+        this.syncIds[syncN] = ids[w];
         this.syncEids[syncN] = e;
         this.syncFlags[syncN] = isTele ? SYNC_FLAG_TELEPORT : 0;
         syncN++;
@@ -952,10 +995,10 @@ export class PhysicsSystem implements SimSystem {
     // (dynamic) bodies. Static ones never move; kinematic ones went where
     // the game put them, which Transform already says.
     let copyN = 0;
-    for (let w = 0; w < nextIds.length; w++) {
-      const e = nextEids[w];
+    for (let w = 0; w < ids.length; w++) {
+      const e = eids_[w];
       if (B.motionType[e] !== MotionType.Dynamic) continue;
-      this.copyIds[copyN] = nextIds[w];
+      this.copyIds[copyN] = ids[w];
       this.copyEids[copyN] = e;
       copyN++;
     }

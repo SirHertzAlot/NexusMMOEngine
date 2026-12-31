@@ -12,7 +12,7 @@
 
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { addComponent, hasComponent } from "bitecs";
+import { addComponent, hasComponent, removeComponent } from "bitecs";
 import {
   AssetRef,
   BodyConfig,
@@ -228,6 +228,59 @@ test("physics: despawned entities are removed from the backend", () => {
   const yBefore = Transform.py[e1];
   sys.step(sim, dt);
   assert.ok(Transform.py[e1] < yBefore);
+});
+
+test("physics: a slot reused in the same tick is removed and added again (same query list, new wire id)", () => {
+  const sim = new SimWorld();
+  const e = spawnBody(sim, ShapeKind.Sphere, MotionType.Dynamic, 0, 10, 0);
+  const backend = new MockBackend();
+  const sys = new PhysicsSystem(backend);
+  sys.step(sim, dt);
+  sys.step(sim, dt);
+  const before = sim.wireId(e);
+  sim.despawn(e);
+  const again = spawnBody(sim, ShapeKind.Sphere, MotionType.Dynamic, 5, 10, 0);
+  assert.equal(again, e, "the slot is reused");
+  assert.notEqual(sim.wireId(again), before);
+  sys.step(sim, dt);
+  assert.deepEqual(backend.removedBatches.at(-1), [before]);
+  assert.deepEqual(backend.addedBatches.at(-1), [sim.wireId(again)]);
+  assert.equal(backend.bodyCount(), 1);
+});
+
+test("physics: a body that gains or loses BodyConfig joins or leaves (same entities, no spawn)", () => {
+  const sim = new SimWorld();
+  const first = spawnBody(sim, ShapeKind.Sphere, MotionType.Dynamic, 0, 10, 0);
+  const plain = sim.spawn();
+  addComponent(sim.ecs, Transform, plain);
+  addComponent(sim.ecs, Velocity, plain);
+  Transform.qw[plain] = 1;
+  const backend = new MockBackend();
+  const sys = new PhysicsSystem(backend);
+  sys.step(sim, dt);
+  sys.step(sim, dt);
+  assert.equal(backend.bodyCount(), 1);
+  addComponent(sim.ecs, BodyConfig, plain);
+  BodyConfig.shapeKind[plain] = ShapeKind.Sphere;
+  BodyConfig.radius[plain] = 0.5;
+  BodyConfig.motionType[plain] = MotionType.Static;
+  sys.step(sim, dt);
+  assert.equal(backend.bodyCount(), 2);
+  // One leaves and another joins in the same tick: as many bodies as before, different ones.
+  const third = sim.spawn();
+  addComponent(sim.ecs, Transform, third);
+  addComponent(sim.ecs, Velocity, third);
+  Transform.qw[third] = 1;
+  sys.step(sim, dt);
+  removeComponent(sim.ecs, BodyConfig, first);
+  addComponent(sim.ecs, BodyConfig, third);
+  BodyConfig.shapeKind[third] = ShapeKind.Sphere;
+  BodyConfig.radius[third] = 0.5;
+  BodyConfig.motionType[third] = MotionType.Static;
+  sys.step(sim, dt);
+  assert.equal(backend.bodyCount(), 2);
+  assert.ok(!backend.bodies.has(sim.wireId(first)), "the body that lost BodyConfig left");
+  assert.ok(backend.bodies.has(sim.wireId(third)), "the one that gained it joined");
 });
 
 test("physics: kinematic bodies follow the JS-side transform", () => {

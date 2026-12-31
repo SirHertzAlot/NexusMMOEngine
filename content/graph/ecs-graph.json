@@ -5219,7 +5219,7 @@
       "confidence": "extracted",
       "from": "system:infra-snapshot",
       "kind": "reads",
-      "source": "packages/engine-core/src/snapshot.ts:207",
+      "source": "packages/engine-core/src/snapshot.ts:1005",
       "to": "field:Appearance.look"
     },
     {
@@ -6486,252 +6486,252 @@
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.friction"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.halfX"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.halfY"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.halfZ"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.layer"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.mass"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.motionType"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.radius"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.restitution"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:BodyConfig.shapeKind"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.py"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qw"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qx"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qy"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qz"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.ax"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.ay"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.az"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.lx"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.ly"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "reads",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.lz"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.py"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qw"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qx"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qy"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Transform.qz"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.ax"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.ay"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.az"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.lx"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.ly"
     },
     {
       "confidence": "declared",
       "from": "system:physics",
       "kind": "writes",
-      "source": "packages/engine-core/src/systems.ts:682",
+      "source": "packages/engine-core/src/systems.ts:688",
       "to": "field:Velocity.lz"
     },
     {
@@ -6766,119 +6766,119 @@
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "component:Noclip"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "component:Velocity"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:BodyConfig.halfX"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:BodyConfig.halfY"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:BodyConfig.halfZ"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:BodyConfig.motionType"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:BodyConfig.radius"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:BodyConfig.shapeKind"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.py"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.pz"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.qw"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.qx"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.qy"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "reads",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.qz"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "writes",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.px"
     },
     {
       "confidence": "declared",
       "from": "system:prop-collision",
       "kind": "writes",
-      "source": "packages/engine-core/src/prop-collision.ts:200",
+      "source": "packages/engine-core/src/prop-collision.ts:257",
       "to": "field:Transform.pz"
     },
     {
@@ -7583,7 +7583,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "4de609d52a76f1fe9db9505169a0b8cc70e5ecfb",
+    "builtFromCommit": "e9bc3445f3acb4bea472bb1692841673c5750554",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7664,7 +7664,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "06716f2b261f7797dbc71e3e7a3e6262967b9a9163e40c056891beb609c8e0f1",
+    "graphHash": "a16d0d6684b72824571cd000c3286816f85937fcbd21104d9d6f0d10074a1860",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7863,7 +7863,7 @@
       "packages/engine-core/src/procgen/wildlife-settlements.ts": "cc76ef3eae45ff5efefe3899585703bb4080e6af5de583b3c585ebe75933e27d",
       "packages/engine-core/src/procgen/wildlife-table.ts": "7e2781cdab4a5c4fe5bfd13db23ae00b833bd374a3399a8597dc8dc986f5a7ba",
       "packages/engine-core/src/procgen/world-populator.ts": "361e094dc86b2a6709678e23497740a05106ba305bee917d105aa62b18396446",
-      "packages/engine-core/src/prop-collision.ts": "24e745bb28f8aaad5fd3a76cd63306605e8b1e285766fc7abef9bd4a7ad16b61",
+      "packages/engine-core/src/prop-collision.ts": "e6e7ab1479db642d3e073ecaddfa2efbebd7a3050aa229263af92c0671e3ba10",
       "packages/engine-core/src/rules/boot.ts": "2d9a6789d4d8ef47427a81e643c3b89087c28fa22e55bf7d10395269c4c61c0a",
       "packages/engine-core/src/rules/hook-overrides.ts": "36571830567d11f5106f265f872514d60984916ecd8968d95e06fa959c431eb1",
       "packages/engine-core/src/rules/reload.ts": "f61a3a5cdfd7d232349040f9ee4d0c7fb7274f41e822f64b4421ffb3de5e4ed7",
@@ -7884,7 +7884,7 @@
       "packages/engine-core/src/sim/living-sim-system.ts": "5e4e9485d51bbbdb1b8c0e95b8391cafa48c355964271096fae7a4301f6194a8",
       "packages/engine-core/src/sim/species-metabolism.ts": "93bc38f80a747783f7643795de779a7c4a2d952abbc5725c624dbc1bb18278cc",
       "packages/engine-core/src/sim/world-cycle.ts": "aea52e97548739a765ef92962d424ceb416bf296bdaeaa6836bf7e55b220e5c1",
-      "packages/engine-core/src/snapshot.ts": "d25435c6facc29ed20e6ca9c6135b8b0e4e13080a88c34eca038d5107883dbfa",
+      "packages/engine-core/src/snapshot.ts": "d16db10d51219edf8d43fe10995f2641389bd6afe8f8fc7ec4ca599808389384",
       "packages/engine-core/src/social-store.ts": "288cfc87ef72382eaac797bcd32a608a0a8794c6f7f67645893630708d753c76",
       "packages/engine-core/src/spawn-override.ts": "fdcbd0238aa007b3aa26318648ba492fbd99e1fe78c271de1266e0cf87bcf9bb",
       "packages/engine-core/src/species-roster.ts": "1a665d3e9d251d152fa9e7292eb06accf44398605c4a226768d32c5a66bf3525",
@@ -7894,7 +7894,7 @@
       "packages/engine-core/src/streaming/chunk-streamer.ts": "a5545bb287ac869aa1d799235a3cfb842999e95d36a7f40cf66147e3f2e4ee76",
       "packages/engine-core/src/strings.ts": "cdf48481b09a601a083e70b3196447efda4b92ea70e85f8202e57561978b0a6e",
       "packages/engine-core/src/system-access.ts": "1839a4535a6747aae20370b33da70b909be82a9ce96c67e69af0774d678a9010",
-      "packages/engine-core/src/systems.ts": "edc5d928061f43f6c161b2eb603f98dd68deaaf94eeb0aa2b7b114c1768e65e1",
+      "packages/engine-core/src/systems.ts": "8cdd2558f07d5b893df011537dd0445c94c48c8eff74f8d3d6db54cf3be8a166",
       "packages/engine-core/src/terrain-tool.ts": "78ca79d4281a2c49e79e5371257c5ffec584a105ef2f5a216a918fe180fa3594",
       "packages/engine-core/src/terrain/biome-lookup.ts": "78177f332a55c5c50444e906ed567ba9ea18d31fd95cac48bdc295c2dff38690",
       "packages/engine-core/src/terrain/biomes.ts": "db7389601e61fac6e5a073345465c38832c4f9903ed107ae2be7dbda87304db4",
@@ -7935,7 +7935,7 @@
       "packages/engine-core/src/tick-timings.ts": "2b210ad06690b033a72cf02deff28500f0f173607904715f2e11b88e13006b98",
       "packages/engine-core/src/vocabulary.ts": "e34babf60731ec3557b018d17f7072213423075237a354416e18bb472da2938c",
       "packages/engine-core/src/world-snapshot.ts": "13ddac1eaf6dd096fb836fbe0c49def38529bf8ff90dbea5a59e7ebe2324a3d2",
-      "packages/engine-core/src/world.ts": "cef8742e397da21cb04c67f142325a2a27b96a722afab38263c8ba3e6db46484",
+      "packages/engine-core/src/world.ts": "a61a940eb88056868970cbc025a9017b148e3988f47ca2302e9f58d5150a61f0",
       "packages/engine-core/src/world/atomic-ops.ts": "4712121c446e54b1af8a260e4a54e846b9d736a0a114f238340b55347aaa6b47",
       "packages/engine-core/src/world/character-sync.ts": "ddbe1fbcec9ede4cbad56cf9e982ccf96908a1b625f1ccc8450fdc385aa79d7a",
       "packages/engine-core/src/world/client.ts": "e5bcf05b46ac3d5260b82d214b5346f3387ff2463b49d7556564469a3102fc17",
@@ -12359,7 +12359,7 @@
       "name": "physics",
       "role": "simulation",
       "simName": "physics",
-      "source": "packages/engine-core/src/systems.ts:680",
+      "source": "packages/engine-core/src/systems.ts:686",
       "tickIndex": 25
     },
     {
@@ -12385,7 +12385,7 @@
       "name": "prop-collision",
       "role": "simulation",
       "simName": "prop-collision",
-      "source": "packages/engine-core/src/prop-collision.ts:198",
+      "source": "packages/engine-core/src/prop-collision.ts:255",
       "tickIndex": 30
     },
     {
