@@ -5065,7 +5065,7 @@
       "confidence": "extracted",
       "from": "system:infra-net-interest",
       "kind": "reads",
-      "source": "packages/engine-core/src/net/interest.ts:795",
+      "source": "packages/engine-core/src/net/interest.ts:818",
       "to": "component:Health"
     },
     {
@@ -7583,7 +7583,7 @@
     }
   ],
   "meta": {
-    "builtFromCommit": "b2026e9a818f9dc3198ddcbc8a3b33b9f21b6b57",
+    "builtFromCommit": "8a09f4a654713a718a8a2987959912a19416f8fa",
     "counts": {
       "byEdgeKind": {
         "contributedBy": 39,
@@ -7612,7 +7612,7 @@
       "edges": 1083,
       "nodes": 425,
       "simulationSystems": 33,
-      "unresolved": 13
+      "unresolved": 11
     },
     "coverage": [
       {
@@ -7664,7 +7664,7 @@
         "status": "extracted"
       }
     ],
-    "graphHash": "f0c1852a8301245ed816bce34fb317116386861e2a3f60e4ce0768d1bf2db2bf",
+    "graphHash": "a08bdf9a01f979191d20a46593111746313ccfb9a4a492230644d157058f74d3",
     "schemaVersion": 1,
     "sourceHashes": {
       "apps/editor/src/authoring/relevance.ts": "add105a6e86caffa211c1f50438c3af930d5707e043e5c5916e1abaab1bf47b1",
@@ -7808,7 +7808,7 @@
       "packages/engine-core/src/net/gateway.ts": "961e8ac8fda57d11964f6f0905d7284c1d1c7b6248987a80594f7527ebede244",
       "packages/engine-core/src/net/health.ts": "c948dff73fda0816ca0dd64b403a227e70ed9947722228d6e172e3576ab26e6d",
       "packages/engine-core/src/net/intent.ts": "33c0cbcef59870c980c864a95744492cee5889a552e9030ec58a8929c292df76",
-      "packages/engine-core/src/net/interest.ts": "88a8061cbcc65a63f802d20c6bbd9bd0bac342d2df609c7f2e275d54cb85941a",
+      "packages/engine-core/src/net/interest.ts": "d7ab9e89909ef1eb979a712297690b92fb5290ec7dabcef3cc1bb0cb99517b64",
       "packages/engine-core/src/net/native-fanout.ts": "a6ee7243ee1abed8b13a44a534ac705bd71eebb7ef85e6018df2c7225f28713e",
       "packages/engine-core/src/net/ports.ts": "c57b077e0a4fdd0d4c9bbc8cb89d048ed12cd96ae013c1940eef449b7331eb0f",
       "packages/engine-core/src/net/requests.ts": "bb973ba47511d49e4af67fd5178b3e3ca59dd8efa08daf80fcb4f9df711cf876",
@@ -8020,33 +8020,21 @@
         "system": "infra-admin-find"
       },
       {
-        "expression": "comp",
-        "reason": "defineQuery term could not be resolved statically to an ECS component",
-        "site": "packages/engine-core/src/net/interest.ts:488",
+        "expression": "hasComponent(sim.ecs, comp, eid)",
+        "reason": "hasComponent component argument resolved dynamically",
+        "site": "packages/engine-core/src/net/interest.ts:530",
         "system": "infra-net-interest"
       },
       {
         "expression": "hasComponent(sim.ecs, comp, eid)",
         "reason": "hasComponent component argument resolved dynamically",
-        "site": "packages/engine-core/src/net/interest.ts:529",
-        "system": "infra-net-interest"
-      },
-      {
-        "expression": "hasComponent(sim.ecs, KEYS[ki][1], eid)",
-        "reason": "hasComponent component argument resolved dynamically",
-        "site": "packages/engine-core/src/net/interest.ts:557",
+        "site": "packages/engine-core/src/net/interest.ts:769",
         "system": "infra-net-interest"
       },
       {
         "expression": "hasComponent(sim.ecs, comp, eid)",
         "reason": "hasComponent component argument resolved dynamically",
-        "site": "packages/engine-core/src/net/interest.ts:746",
-        "system": "infra-net-interest"
-      },
-      {
-        "expression": "hasComponent(sim.ecs, comp, eid)",
-        "reason": "hasComponent component argument resolved dynamically",
-        "site": "packages/engine-core/src/net/interest.ts:792",
+        "site": "packages/engine-core/src/net/interest.ts:815",
         "system": "infra-net-interest"
       },
       {

@@ -13,7 +13,7 @@
  * ring of their own (spec `chunkM`) when terrain bytes show up in B7.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { defineQuery, enterQuery, exitQuery, hasComponent } from "bitecs";
+import { defineQuery, hasComponent } from "bitecs";
 import { DeltaSetKind, GLOBAL_SECTOR, type DeltaSetEntry } from "@mmo-engine/protocol";
 import * as C from "../components.js";
 import { encodeEidsFromSim, fullEidLists, spawnedSlotsOf, type DeltaTracker, type DiffResult, type SoAEidLists } from "../snapshot.js";
@@ -472,45 +472,45 @@ export function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
 }
 
 /**
- * Each sector's members, kept across ticks (PF11): a sector's full state lists its own members
- * instead of scanning every entity (bucketAll cost ~1.6 ms with ~16,000 props, and a walking player
- * needs a new sector's full state nearly every tick). An entity's home sector changes only when its
- * Transform or Chunk values change (the tick's diff), when it gains or loses a row component (the
- * enter/exit queries), or when it despawns; each such entity is placed again from its current state.
+ * Each positional sector's members, kept across ticks (PF11): a sector's full state lists its own
+ * members instead of scanning every entity (bucketAll cost ~1.6 ms with ~16,000 props, and a walking
+ * player needs a new sector's full state nearly every tick). Only Transform and Chunk entities live
+ * in a positional sector, and an entity's sector changes only when its Transform or Chunk values
+ * change (the tick's diff) or it gains or loses one of the two, despawns included (a change in the
+ * Transform or Chunk query, found by comparing each with last frame's copy). Each such entity is
+ * placed again from its current state. bitECS's enter/exit queries would say the same, but they made
+ * every spawn and despawn several times slower.
+ *
  * That holds while every committed tick's diff reaches update(): when the tracker committed other
- * than once since the last update (a tick with no frame), or the chunk size changed, it rebuilds
- * from the scan. The domain is the entities with at
- * least one row component, as in bucketAll.
+ * than once since the last update (a tick with no frame), or the chunk size changed, it rebuilds.
+ * The global sector (entities with neither) is still listed by the scan: its full state is needed
+ * when a session joins, not as players walk.
  */
 class SectorMembers {
-  // Own queries: their entered/exited lists are drained by this index alone.
-  private readonly watch = KEYS.map(([, comp]) => {
-    const q = defineQuery([comp]);
-    return { comp, entered: enterQuery(q), exited: exitQuery(q) };
-  });
   private sec: Array<string | undefined> = [];
   private readonly bySector = new Map<string, Set<number>>();
   private tracker: DeltaTracker | null = null;
   private commits = -1;
   private builtFor = Number.NaN;
+  /** Last frame's Transform and Chunk query members. */
+  private readonly prev = [new Int32Array(0), new Int32Array(0)];
+  private readonly prevLen = [0, 0];
+  private stamp = new Uint32Array(0);
+  private seq = 0;
 
   update(sim: SimWorld, tracker: DeltaTracker, diff: DiffResult): void {
-    const touched: number[] = [];
-    for (const w of this.watch) {
-      const a = w.entered(sim.ecs);
-      for (let i = 0; i < a.length; i++) touched.push(a[i]);
-      const b = w.exited(sim.ecs);
-      for (let i = 0; i < b.length; i++) touched.push(b[i]);
-    }
+    const all = fullEidLists(sim);
+    const now = [all.transforms, all.chunks];
     if (tracker !== this.tracker || tracker.commits !== this.commits + 1 || chunkWorldSize !== this.builtFor) {
-      this.rebuild(sim);
+      this.rebuild(sim, now);
     } else {
-      for (let i = 0; i < touched.length; i++) this.place(sim, touched[i]);
+      for (let qi = 0; qi < 2; qi++) this.joinedOrLeft(sim, qi, now[qi]);
       const t = diff.transforms;
       for (let i = 0; i < t.length; i++) this.place(sim, t[i]);
       const c = diff.chunks;
       for (let i = 0; i < c.length; i++) this.place(sim, c[i]);
     }
+    for (let qi = 0; qi < 2; qi++) this.remember(qi, now[qi]);
     this.tracker = tracker;
     this.commits = tracker.commits;
   }
@@ -520,6 +520,7 @@ class SectorMembers {
   }
 
   lists(sim: SimWorld, sector: string): Record<Key, number[]> {
+    if (sector === GLOBAL_SECTOR) return bucketAll(sim).get(GLOBAL_SECTOR) ?? emptyLists();
     const out = emptyLazyLists();
     const m = this.bySector.get(sector);
     if (m === undefined) return out;
@@ -532,33 +533,55 @@ class SectorMembers {
     return out;
   }
 
-  private rebuild(sim: SimWorld): void {
+  /** Place every entity that joined or left query `qi` since last frame (no work when it is unchanged). */
+  private joinedOrLeft(sim: SimWorld, qi: number, cur: ArrayLike<number>): void {
+    const prev = this.prev[qi];
+    const n = this.prevLen[qi];
+    if (cur.length === n) {
+      let i = 0;
+      while (i < n && prev[i] === cur[i]) i++;
+      if (i === n) return;
+    }
+    let bound = 0;
+    for (let i = 0; i < cur.length; i++) if (cur[i] >= bound) bound = cur[i] + 1;
+    for (let i = 0; i < n; i++) if (prev[i] >= bound) bound = prev[i] + 1;
+    if (this.stamp.length < bound) this.stamp = new Uint32Array(Math.max(bound * 2, 1024));
+    const stamp = this.stamp;
+    let a = this.nextSeq();
+    for (let i = 0; i < cur.length; i++) stamp[cur[i]] = a;
+    for (let i = 0; i < n; i++) if (stamp[prev[i]] !== a) this.place(sim, prev[i]); // left
+    a = this.nextSeq();
+    for (let i = 0; i < n; i++) stamp[prev[i]] = a;
+    for (let i = 0; i < cur.length; i++) if (stamp[cur[i]] !== a) this.place(sim, cur[i]); // joined
+  }
+
+  private nextSeq(): number {
+    let s = (this.seq + 1) >>> 0;
+    if (s === 0) {
+      this.stamp.fill(0);
+      s = 1;
+    }
+    this.seq = s;
+    return s;
+  }
+
+  private remember(qi: number, cur: ArrayLike<number>): void {
+    if (this.prev[qi].length < cur.length) this.prev[qi] = new Int32Array(Math.max(cur.length * 2, 1024));
+    const p = this.prev[qi];
+    for (let i = 0; i < cur.length; i++) p[i] = cur[i];
+    this.prevLen[qi] = cur.length;
+  }
+
+  private rebuild(sim: SimWorld, now: ArrayLike<number>[]): void {
     this.bySector.clear();
     this.sec = [];
-    for (const [s, lists] of bucketAll(sim)) {
-      const set = new Set<number>();
-      for (const [k] of KEYS) {
-        const l = lists[k];
-        for (let i = 0; i < l.length; i++) {
-          set.add(l[i]);
-          this.sec[l[i]] = s;
-        }
-      }
-      this.bySector.set(s, set);
-    }
+    for (const list of now) for (let i = 0; i < list.length; i++) this.place(sim, list[i]);
     this.builtFor = chunkWorldSize;
   }
 
-  /** Put `eid` where its current state homes it (nowhere: despawned, or no row component). */
+  /** Put `eid` where its current state homes it: nowhere without a Transform or Chunk (the global sector is listed by the scan). */
   private place(sim: SimWorld, eid: number): void {
-    // A despawned entity has no components left (bitECS clears its masks), so it goes nowhere.
-    let now: string | undefined;
-    for (let ki = 0; ki < KEYS.length; ki++) {
-      if (hasComponent(sim.ecs, KEYS[ki][1], eid)) {
-        now = homeSector(sim, eid);
-        break;
-      }
-    }
+    const now = hasComponent(sim.ecs, C.Chunk, eid) || hasComponent(sim.ecs, C.Transform, eid) ? homeSector(sim, eid) : undefined;
     const was = this.sec[eid];
     if (was === now) return;
     if (was !== undefined) {
