@@ -198,21 +198,32 @@ export function heightsFingerprint(heights: Float32Array): number {
  * function of those inputs, so repeat requests (every network snapshot,
  * every reconnect, grounding, baking) copy 256 floats instead of
  * re-running native noise. Bounded LRU: at most `capacity` chunks
- * (~1 KiB each) stay resident, so a streaming world can't grow it
+ * (~1 KiB each, CHUNK_CACHE_CAPACITY by default) stay resident, so a streaming world can't grow it
  * without limit. Callers still own `out` — cached arrays never escape.
  */
 export function createCachedChunkSource<T extends ChunkDataSource>(
   inner: T,
-  capacity = 1024,
+  capacity = CHUNK_CACHE_CAPACITY,
 ): T {
   if (!Number.isInteger(capacity) || capacity < 1) {
     throw new RangeError(`chunk cache capacity must be a positive integer (got ${capacity})`);
   }
-  const cache = new Map<string, Float32Array>();
+  // One LRU map. The world's seed (the first one asked for) keys by a number, with no string built
+  // per call (PF11); any other seed, or coordinates or a level of detail out of the number's range,
+  // keys by the string it always used.
+  const cache = new Map<number | string, Float32Array>();
+  let mainSeed: bigint | null = null;
+  const keyOf = (seed: bigint, cx: number, cz: number, lod: number): number | string => {
+    mainSeed ??= seed;
+    if (seed === mainSeed && (cx + KEY_OFFSET) >>> 0 < KEY_SPAN && (cz + KEY_OFFSET) >>> 0 < KEY_SPAN && lod >>> 0 < 8 && Number.isInteger(cx) && Number.isInteger(cz) && Number.isInteger(lod)) {
+      return ((cx + KEY_OFFSET) * KEY_SPAN + (cz + KEY_OFFSET)) * 8 + lod;
+    }
+    return `${seed}:${cx}:${cz}:${lod}`;
+  };
   return {
     ...inner,
     generateChunk(seed, cx, cz, lod, out) {
-      const key = `${seed}:${cx}:${cz}:${lod}`;
+      const key = keyOf(seed, cx, cz, lod);
       let heights = cache.get(key);
       if (heights !== undefined) {
         cache.delete(key); // refresh recency
@@ -220,7 +231,7 @@ export function createCachedChunkSource<T extends ChunkDataSource>(
         heights = new Float32Array(inner.chunkSamples);
         inner.generateChunk(seed, cx, cz, lod, heights);
         if (cache.size >= capacity) {
-          cache.delete(cache.keys().next().value as string);
+          cache.delete(cache.keys().next().value as number | string);
         }
       }
       cache.set(key, heights);
@@ -228,6 +239,15 @@ export function createCachedChunkSource<T extends ChunkDataSource>(
     },
   };
 }
+
+/**
+ * Chunks createCachedChunkSource keeps by default (~1 KiB each): more than a 49x49-chunk world, so a
+ * streamed world's loaded chunks stay resident (PF11: 1,024 thrashed with 2,401 loaded).
+ */
+export const CHUNK_CACHE_CAPACITY = 4096;
+// The numeric key's range: |cx|, |cz| < 2^20 chunks, lod < 8 (under 2^53).
+const KEY_OFFSET = 0x100000;
+const KEY_SPAN = 0x200000;
 
 /**
  * Pack (cx, cz) int32 chunk coordinates into a u64 chunk id:

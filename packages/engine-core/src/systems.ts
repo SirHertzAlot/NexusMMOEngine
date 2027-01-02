@@ -145,8 +145,11 @@ export const MAX_FLIGHT_HEIGHT = DEFAULT_MOVEMENT.flightCeilingM;
 /** Water surface height at world (x, z), or null where there is no water. */
 export type WaterSurface = (x: number, z: number) => number | null;
 
-/** Heightfields CharacterSystem keeps resident (~1 KiB each). */
-const CHARACTER_HEIGHT_CACHE_CHUNKS = 64;
+/**
+ * Heightfields CharacterSystem keeps resident (~1 KiB each): one for every chunk a player may stand
+ * in (PF11: 64 missed every tick once players spread over more chunks than that).
+ */
+const CHARACTER_HEIGHT_CACHE_CHUNKS = 4096;
 
 /**
  * Terrain surface height at chunk-local (lx, lz) — the one surface the
