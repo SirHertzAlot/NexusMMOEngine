@@ -625,8 +625,15 @@ export class DeltaTracker {
     return out;
   }
 
+  /** commit() calls so far (SectorIndex checks it saw every committed tick's diff). */
+  get commits(): number {
+    return this.commitCount;
+  }
+  private commitCount = 0;
+
   /** Copy current field values into the baseline. */
   commit(sim: SimWorld): void {
+    this.commitCount++;
     const bound = sim.maxSlotSeen + 1;
     for (let ti = 0; ti < TRACKED.length; ti++) {
       const prevs = this.baselines(ti, bound);
