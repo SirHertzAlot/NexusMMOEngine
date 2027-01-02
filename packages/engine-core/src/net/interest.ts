@@ -344,6 +344,8 @@ export class SectorFrame {
     private readonly sim: SimWorld,
     readonly tick: number,
     private readonly chunkSource: ChunkDataSource | null,
+    /** The index's sector members, current for this tick; without it, sectors come from a whole-world scan. */
+    private readonly members: SectorMembers | null = null,
   ) {}
 
   /** A sector's Delta this tick, or undefined when nothing in it changed. */
@@ -419,16 +421,23 @@ export class SectorFrame {
 
   /** Every sector something lives in now, plus "g" (the `all` mode's interest set). */
   occupied(): Set<string> {
+    if (this.members) return new Set([GLOBAL_SECTOR, ...this.members.sectors()]);
     this.buckets ??= bucketAll(this.sim);
     return new Set([GLOBAL_SECTOR, ...this.buckets.keys()]);
+  }
+
+  /** Every entity homed in `sector`, per row kind (the lists a full state encodes). */
+  sectorLists(sector: string): Record<Key, number[]> {
+    if (this.members) return this.members.lists(this.sim, sector);
+    this.buckets ??= bucketAll(this.sim);
+    return this.buckets.get(sector) ?? emptyLists();
   }
 
   /** A sector's full state now (every entity homed there, all rows), encoded once per tick. */
   full(sector: string): Uint8Array {
     let b = this.fulls.get(sector);
     if (!b) {
-      this.buckets ??= bucketAll(this.sim);
-      const lists = this.buckets.get(sector) ?? emptyLists();
+      const lists = this.sectorLists(sector);
       b = encodeEidsFromSim(this.sim, this.tick, 0, lists, { spawned: [], despawned: [] }, this.chunkSource);
       this.fulls.set(sector, b);
     }
@@ -436,7 +445,11 @@ export class SectorFrame {
   }
 }
 
-function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
+/**
+ * Every entity, by home sector and row kind, from a scan of the whole world: SectorMembers' rebuild,
+ * and the reference its incremental upkeep is tested against.
+ */
+export function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
   const out = new Map<string, Record<Key, number[]>>();
   const bound = sim.maxSlotSeen + 1;
   const memo = new Array<Record<Key, number[]> | undefined>(bound);
@@ -458,6 +471,133 @@ function bucketAll(sim: SimWorld): Map<string, Record<Key, number[]>> {
   return out;
 }
 
+/**
+ * Each positional sector's members, kept across ticks (PF11): a sector's full state lists its own
+ * members instead of scanning every entity (bucketAll cost ~1.6 ms with ~16,000 props, and a walking
+ * player needs a new sector's full state nearly every tick). Only Transform and Chunk entities live
+ * in a positional sector, and an entity's sector changes only when its Transform or Chunk values
+ * change (the tick's diff) or it gains or loses one of the two, despawns included (a change in the
+ * Transform or Chunk query, found by comparing each with last frame's copy). Each such entity is
+ * placed again from its current state. bitECS's enter/exit queries would say the same, but they made
+ * every spawn and despawn several times slower.
+ *
+ * That holds while every committed tick's diff reaches update(): when the tracker committed other
+ * than once since the last update (a tick with no frame), or the chunk size changed, it rebuilds.
+ * The global sector (entities with neither) is still listed by the scan: its full state is needed
+ * when a session joins, not as players walk.
+ */
+class SectorMembers {
+  private sec: Array<string | undefined> = [];
+  private readonly bySector = new Map<string, Set<number>>();
+  private tracker: DeltaTracker | null = null;
+  private commits = -1;
+  private builtFor = Number.NaN;
+  /** Last frame's Transform and Chunk query members. */
+  private readonly prev = [new Int32Array(0), new Int32Array(0)];
+  private readonly prevLen = [0, 0];
+  private stamp = new Uint32Array(0);
+  private seq = 0;
+
+  update(sim: SimWorld, tracker: DeltaTracker, diff: DiffResult): void {
+    const all = fullEidLists(sim);
+    const now = [all.transforms, all.chunks];
+    if (tracker !== this.tracker || tracker.commits !== this.commits + 1 || chunkWorldSize !== this.builtFor) {
+      this.rebuild(sim, now);
+    } else {
+      for (let qi = 0; qi < 2; qi++) this.joinedOrLeft(sim, qi, now[qi]);
+      const t = diff.transforms;
+      for (let i = 0; i < t.length; i++) this.place(sim, t[i]);
+      const c = diff.chunks;
+      for (let i = 0; i < c.length; i++) this.place(sim, c[i]);
+    }
+    for (let qi = 0; qi < 2; qi++) this.remember(qi, now[qi]);
+    this.tracker = tracker;
+    this.commits = tracker.commits;
+  }
+
+  sectors(): IterableIterator<string> {
+    return this.bySector.keys();
+  }
+
+  lists(sim: SimWorld, sector: string): Record<Key, number[]> {
+    if (sector === GLOBAL_SECTOR) return bucketAll(sim).get(GLOBAL_SECTOR) ?? emptyLists();
+    const out = emptyLazyLists();
+    const m = this.bySector.get(sector);
+    if (m === undefined) return out;
+    for (const eid of m) {
+      for (let ki = 0; ki < KEYS.length; ki++) {
+        const [k, comp] = KEYS[ki];
+        if (hasComponent(sim.ecs, comp, eid)) pushEid(out, k, eid);
+      }
+    }
+    return out;
+  }
+
+  /** Place every entity that joined or left query `qi` since last frame (no work when it is unchanged). */
+  private joinedOrLeft(sim: SimWorld, qi: number, cur: ArrayLike<number>): void {
+    const prev = this.prev[qi];
+    const n = this.prevLen[qi];
+    if (cur.length === n) {
+      let i = 0;
+      while (i < n && prev[i] === cur[i]) i++;
+      if (i === n) return;
+    }
+    let bound = 0;
+    for (let i = 0; i < cur.length; i++) if (cur[i] >= bound) bound = cur[i] + 1;
+    for (let i = 0; i < n; i++) if (prev[i] >= bound) bound = prev[i] + 1;
+    if (this.stamp.length < bound) this.stamp = new Uint32Array(Math.max(bound * 2, 1024));
+    const stamp = this.stamp;
+    let a = this.nextSeq();
+    for (let i = 0; i < cur.length; i++) stamp[cur[i]] = a;
+    for (let i = 0; i < n; i++) if (stamp[prev[i]] !== a) this.place(sim, prev[i]); // left
+    a = this.nextSeq();
+    for (let i = 0; i < n; i++) stamp[prev[i]] = a;
+    for (let i = 0; i < cur.length; i++) if (stamp[cur[i]] !== a) this.place(sim, cur[i]); // joined
+  }
+
+  private nextSeq(): number {
+    let s = (this.seq + 1) >>> 0;
+    if (s === 0) {
+      this.stamp.fill(0);
+      s = 1;
+    }
+    this.seq = s;
+    return s;
+  }
+
+  private remember(qi: number, cur: ArrayLike<number>): void {
+    if (this.prev[qi].length < cur.length) this.prev[qi] = new Int32Array(Math.max(cur.length * 2, 1024));
+    const p = this.prev[qi];
+    for (let i = 0; i < cur.length; i++) p[i] = cur[i];
+    this.prevLen[qi] = cur.length;
+  }
+
+  private rebuild(sim: SimWorld, now: ArrayLike<number>[]): void {
+    this.bySector.clear();
+    this.sec = [];
+    for (const list of now) for (let i = 0; i < list.length; i++) this.place(sim, list[i]);
+    this.builtFor = chunkWorldSize;
+  }
+
+  /** Put `eid` where its current state homes it: nowhere without a Transform or Chunk (the global sector is listed by the scan). */
+  private place(sim: SimWorld, eid: number): void {
+    const now = hasComponent(sim.ecs, C.Chunk, eid) || hasComponent(sim.ecs, C.Transform, eid) ? homeSector(sim, eid) : undefined;
+    const was = this.sec[eid];
+    if (was === now) return;
+    if (was !== undefined) {
+      const m = this.bySector.get(was)!;
+      m.delete(eid);
+      if (m.size === 0) this.bySector.delete(was);
+    }
+    this.sec[eid] = now;
+    if (now !== undefined) {
+      let m = this.bySector.get(now);
+      if (m === undefined) this.bySector.set(now, (m = new Set()));
+      m.add(eid);
+    }
+  }
+}
+
 /** Keeps every entity's home sector across ticks and cuts each tick into sector deltas. */
 /** Frames kept for IM7's windows (the widest rate period it can read is this many ticks). */
 export const RATE_HISTORY = 8;
@@ -473,6 +613,7 @@ export class SectorIndex {
   private frameSeq = 0;
   private recent: SectorFrame[] = [];
   private seeded = false;
+  private readonly members = new SectorMembers();
 
   private ensureCapacity(bound: number): void {
     if (this.homeSlotWid.length < bound) {
@@ -499,7 +640,7 @@ export class SectorIndex {
 
   /** This tick's sector deltas. Read-only w.r.t. the tracker (the caller commits after). */
   frame(sim: SimWorld, tick: number, tracker: DeltaTracker, chunkSource: ChunkDataSource | null): SectorFrame {
-    const f = new SectorFrame(sim, tick, chunkSource);
+    const f = new SectorFrame(sim, tick, chunkSource, this.members);
     // Only the newest frame reads `prior` (rateDelta). Clear the old newest's, or each frame keeps
     // its predecessor's list alive and every frame since boot stays reachable.
     if (this.recent[0]) this.recent[0].prior = [];
@@ -521,6 +662,7 @@ export class SectorIndex {
     const spawnedSlots = spawnedSlotsOf(sim);
     const hasSpawned = spawnedSlots.size !== 0;
     const diff: DiffResult = tracker.diff(sim, spawnedSlots);
+    this.members.update(sim, tracker, diff);
     let seq = (this.frameSeq + 1) >>> 0;
     if (seq === 0) {
       seq = 1;
