@@ -2298,7 +2298,7 @@ export class Gateway {
   private tickQuestExt: QuestExtension | null | undefined = undefined;
 
   /**
-   * Fan one tick's state out to every connected session (broadcast). With MMO_UWS_CORK=1 the uWS
+   * Fan one tick's state out to every connected session (broadcast). Unless MMO_UWS_CORK=0, the uWS
    * transport batches each socket's sends for the tick into one corked write (see UwsBatch).
    */
   private broadcast(tick: number, deltaBytes: Uint8Array, namesEnv: Uint8Array | null, dropsEnv: Uint8Array | null = null, frame: SectorFrame | null = null): void {
