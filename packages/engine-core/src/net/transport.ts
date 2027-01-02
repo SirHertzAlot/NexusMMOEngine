@@ -128,7 +128,7 @@ export interface Transport {
    */
   publish(topic: string, bytes: Uint8Array): void;
   /**
-   * Optional per-tick send batching (uWS only, opt-in): between beginBatch() and endBatch() a socket's
+   * Optional per-tick send batching (uWS only, on by default): between beginBatch() and endBatch() a socket's
    * sends may be held and written together; publish() writes held sends first so order is kept.
    */
   beginBatch?(): void;
@@ -465,7 +465,7 @@ const STATUS_TEXT: Record<number, string> = {
 const decoder = new TextDecoder();
 
 /**
- * Per-tick send batching for uWS (MMO_UWS_CORK=1). Outside a uWS callback every ws.send is its own
+ * Per-tick send batching for uWS (on by default; MMO_UWS_CORK=0 turns it off). Outside a uWS callback every ws.send is its own
  * write syscall; a session gets several messages a tick (names, delta, stats). While active, sends are
  * copied into one reusable arena (producers may reuse their buffers, so references are not held),
  * and flush() writes each socket's contiguous run inside one ws.cork. Sends are only ever delayed to
@@ -713,8 +713,12 @@ export class UwsTransport implements Transport {
   private token: unknown = null;
   private app: UwsApp | null = null;
   private readonly sockets = new Set<UwsSocket>();
-  /** Opt-in (MMO_UWS_CORK=1): batch each socket's per-tick sends into one corked write. Off by default until measured on real uWS. */
-  private readonly batch: UwsBatch | null = process.env.MMO_UWS_CORK === "1" ? new UwsBatch() : null;
+  /**
+   * Batch each socket's per-tick sends into one corked write: on by default (PF11), MMO_UWS_CORK=0
+   * turns it off. Its ordering gate passed at 1,000 sessions; at 300 spread players it took the tick
+   * average from 34.5 to 31.7 ms.
+   */
+  private readonly batch: UwsBatch | null = process.env.MMO_UWS_CORK === "0" ? null : new UwsBatch();
 
   constructor(private readonly uws: UwsModule) {}
 

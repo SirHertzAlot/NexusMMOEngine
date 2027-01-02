@@ -207,8 +207,8 @@ async function main(): Promise<void> {
   const seconds = Number(flag("--seconds", "8"));
   const out = flag("--out", "");
   const modes: Mode[] = args.includes("--multi") ? ["multi"] : args.includes("--send-only") ? ["send"] : args.includes("--publish-only") ? ["publish"] : args.includes("--tiered") ? ["tiered"] : ["send", "publish"];
-  // --cork: turn on uWS send batching (MMO_UWS_CORK) for this run; compare `--multi` with and without it.
-  if (args.includes("--cork")) process.env.MMO_UWS_CORK = "1";
+  // --cork: uWS send batching (MMO_UWS_CORK) on for this run, off without it (it is on by default in the server); compare `--multi` with and without.
+  process.env.MMO_UWS_CORK = args.includes("--cork") ? "1" : "0";
   const counts = args.filter((a) => !a.startsWith("--")).map(Number);
   const finalCounts = counts.length ? counts : [100, 250, 500, 1000];
   const kinds: Array<"uws" | "ws"> = loadUws() ? ["uws", "ws"] : ["ws"];

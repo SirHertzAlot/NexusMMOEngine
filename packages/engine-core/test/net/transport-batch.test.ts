@@ -18,15 +18,16 @@ interface FakeWs {
   unsubscribe(): boolean;
 }
 
-async function rig(cork: boolean): Promise<{
+/** `env`: MMO_UWS_CORK's value for this transport, undefined for unset. */
+async function rig(env: string | undefined): Promise<{
   t: UwsTransport;
   log: string[];
   open(ip: string): WireSocket;
   deliver(s: WireSocket, ab: ArrayBuffer): void;
 }> {
   const prev = process.env.MMO_UWS_CORK;
-  if (cork) process.env.MMO_UWS_CORK = "1";
-  else delete process.env.MMO_UWS_CORK;
+  if (env === undefined) delete process.env.MMO_UWS_CORK;
+  else process.env.MMO_UWS_CORK = env;
   const log: string[] = [];
   let behavior: { open(ws: FakeWs): void; message?(ws: FakeWs, m: ArrayBuffer): void } | null = null;
   const wsMap = new Map<WireSocket, FakeWs>();
@@ -81,8 +82,18 @@ async function rig(cork: boolean): Promise<{
 }
 
 describe("UwsTransport send batching (MMO_UWS_CORK)", () => {
-  it("is off by default: sends go straight out", async () => {
-    const { t, log, open } = await rig(false);
+  it("is on by default: sends are held until endBatch", async () => {
+    const { t, log, open } = await rig(undefined);
+    const a = open("a");
+    t.beginBatch?.();
+    a.send(Uint8Array.of(1));
+    assert.deepEqual(log, []);
+    t.endBatch?.();
+    assert.deepEqual(log, ["a:cork", "a:1", "a:uncork"]);
+  });
+
+  it("MMO_UWS_CORK=0 turns it off: sends go straight out", async () => {
+    const { t, log, open } = await rig("0");
     const a = open("a");
     t.beginBatch?.();
     a.send(Uint8Array.of(1));
@@ -91,7 +102,7 @@ describe("UwsTransport send batching (MMO_UWS_CORK)", () => {
   });
 
   it("holds sends until endBatch, one cork per socket, order kept", async () => {
-    const { t, log, open } = await rig(true);
+    const { t, log, open } = await rig("1");
     const a = open("a");
     const b = open("b");
     t.beginBatch!();
@@ -109,7 +120,7 @@ describe("UwsTransport send batching (MMO_UWS_CORK)", () => {
   });
 
   it("publish flushes held sends first so it cannot overtake them", async () => {
-    const { t, log, open } = await rig(true);
+    const { t, log, open } = await rig("1");
     const a = open("a");
     t.beginBatch!();
     a.send(Uint8Array.of(1));
@@ -119,7 +130,7 @@ describe("UwsTransport send batching (MMO_UWS_CORK)", () => {
   });
 
   it("grows past the initial arena and index capacity", async () => {
-    const { t, log, open } = await rig(true);
+    const { t, log, open } = await rig("1");
     const a = open("a");
     t.beginBatch!();
     const big = new Uint8Array(1 << 20).fill(5);
@@ -130,7 +141,7 @@ describe("UwsTransport send batching (MMO_UWS_CORK)", () => {
   });
 
   it("deliver copies by default without ArrayBuffer.slice, and passes a zero-copy view when borrowMessage is true", async () => {
-    const { open, deliver } = await rig(false);
+    const { open, deliver } = await rig(undefined);
     const s = open("a");
     const scratch = new Uint8Array([10, 20, 30]);
     let seen: Uint8Array | null = null;
